@@ -32,7 +32,7 @@
 ```bash
 # (once the package is extracted and structure is in place)
 npm install   # or pnpm / yarn
-npm run dev
+npm run dev'''
 
 Contributing
 Issues and pull requests are welcome. Please open an issue first for larger changes.
