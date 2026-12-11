@@ -128,3 +128,9 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Files touched**: `src/persistence/Storage.js`, `src/persistence/LivingField.js`, `src/renderer/VisualEngine.js`, `test/Storage.test.js`, `test/LivingField.test.js`, `package.json`, `package-lock.json`, `.github/workflows/ci.yml`, `README.md`, `docs/DEVELOPMENT.md`, `docs/CORE_PREMISE_AND_AI_PROTOCOL.md`
 - **Signed**: GitHub Copilot
 
+### 2026-12-11 — Independent review handoff
+- **What changed**: Added a concise PR handoff with architecture pointers, verification evidence, known limitations, and targeted regression-review areas.
+- **Why it fits the premise**: Makes the refactor and its risks easier for an independent reviewer to assess without changing the product's behavior.
+- **Files touched**: `INDEPENDENT-REVIEW.md`, `docs/CORE_PREMISE_AND_AI_PROTOCOL.md`
+- **Signed**: GitHub Copilot
+
