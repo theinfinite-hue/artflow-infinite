@@ -134,3 +134,9 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Files touched**: `INDEPENDENT-REVIEW.md`, `docs/CORE_PREMISE_AND_AI_PROTOCOL.md`
 - **Signed**: GitHub Copilot
 
+### 2026-12-11 — Automated production delivery and Android install
+- **What changed**: Added a 30-day production build artifact, a GitHub Pages deployment workflow for the feature branch, and simple Chrome-on-Android installation instructions.
+- **Why it fits the premise**: Makes the mobile-first studio directly installable while preserving the existing PWA, offline shell, and review branch.
+- **Files touched**: `.github/workflows/ci.yml`, `README.md`, `docs/CORE_PREMISE_AND_AI_PROTOCOL.md`
+- **Signed**: GitHub Copilot
+

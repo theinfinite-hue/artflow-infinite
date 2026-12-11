@@ -18,6 +18,14 @@ npm run dev
 Open on your phone (same network or deployed). Add to Home Screen for a full-screen feel.
 Run `npm test` for storage and audio lifecycle regression tests, or `npm run build` to create the production PWA.
 
+## Install on Android
+
+1. Open [ARTFLOW INFINITE](https://theinfinite-hue.github.io/artflow-infinite/) in Chrome on Android.
+2. Tap **Install app** if prompted, or open Chrome's menu and choose **Install app** / **Add to Home screen**.
+3. Confirm the prompt to add the app to your launcher.
+
+The installable app is served over HTTPS. If installation is not offered immediately, load the page once while online and check Chrome's menu again.
+
 ## What makes it different
 
 - **LivingForms** — every shape has energy, mood, age, memory, autonomy.
