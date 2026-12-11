@@ -140,3 +140,9 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Files touched**: `.github/workflows/ci.yml`, `README.md`, `docs/CORE_PREMISE_AND_AI_PROTOCOL.md`
 - **Signed**: GitHub Copilot
 
+### 2026-12-11 — Scope Pages deployment to production
+- **What changed**: Restricted Pages deployment to pushes and manual runs on `main`, and documented the one-time repository Pages setup required before deployment.
+- **Why it fits the premise**: Keeps validation available on feature branches while preventing non-production runs from attempting privileged site configuration.
+- **Files touched**: `.github/workflows/ci.yml`, `docs/DEVELOPMENT.md`, `docs/CORE_PREMISE_AND_AI_PROTOCOL.md`
+- **Signed**: GitHub Copilot
+

@@ -26,6 +26,10 @@ npx serve .
 
 Because the app uses ES modules + Three.js, it must be served over HTTP (localhost is fine). Opening `index.html` directly via `file://` will break imports.
 
+## GitHub Pages deployment
+
+CI tests and builds every push and pull request. Pages deployment is limited to pushes or manual runs on `main`; feature-branch pushes only build and test. Before the first deployment, a repository administrator must enable GitHub Pages in **Settings → Pages** and select **GitHub Actions** as the build and deployment source. The workflow token cannot enable Pages for the repository.
+
 ## Architecture at a Glance
 
 ```
