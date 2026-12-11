@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1" />
+  <meta name="theme-color" content="#060a12" />
+  <meta name="description" content="ARTFLOW INFINITE — expansive free-forming audiovisual creative exploration." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/png" href="./public/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./public/icons/apple-touch-icon.png" />
+  <title>ARTFLOW INFINITE — Creative Geometry Studio</title>
+  <link rel="stylesheet" href="./src/style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="intro" class="intro">
+    <div class="intro-inner">
+      <div class="intro-mark" id="intro-mark">◉</div>
+      <h1 class="intro-title">ARTFLOW <span>INFINITE</span></h1>
+      <p class="intro-sub">Free-form audiovisual exploration</p>
+      <div class="intro-progress"><div class="intro-bar" id="intro-bar"></div></div>
+      <button id="enter-app" class="enter-btn" hidden>ENTER STUDIO</button>
+    </div>
+  </div>
+  <div id="app" class="app" hidden>
+    <header class="chrome top">
+      <div class="brand" title="ARTFLOW INFINITE">
+        <div class="brand-mark">◉</div>
+        <div class="brand-text"><strong>ARTFLOW</strong><small>INFINITE</small></div>
+      </div>
+      <div class="transport">
+        <label class="bpm-wrap">BPM <input id="bpm" type="number" min="40" max="240" value="110" /></label>
+        <button id="play" class="primary pulse-btn">▶ START</button>
+        <button id="record" class="ghost">● REC</button>
+        <span id="engine-status" class="status">STANDBY</span>
+      </div>
+      <div class="chrome-actions">
+        <button id="toggle-panel" class="icon-btn" title="Toggle controls">☰</button>
+        <button id="fullscreen" class="icon-btn" title="Fullscreen">⛶</button>
+      </div>
+    </header>
+    <div id="stage-wrap" class="stage-wrap">
+      <div id="visual-stage" class="visual-stage" tabindex="0">
+        <div class="stage-overlay">
+          <span id="mode-label">HYBRID REACTIVE</span>
+          <span id="fps-label">LIVE</span>
+          <span id="shape-count">0 shapes</span>
+        </div>
+        <div id="selection-hud" class="selection-hud" hidden>
+          <span id="sel-name">Shape</span>
+          <button id="sel-delete" class="danger-sm">✕</button>
+        </div>
+      </div>
+      <aside id="toolbox" class="float-panel left">
+        <div class="panel-section">
+          <div class="section-label">ADD FORM</div>
+          <div class="shape-grid" id="shape-palette">
+            <button data-shape="metatron" title="Metatron">◈</button>
+            <button data-shape="flower" title="Flower">✿</button>
+            <button data-shape="icosahedron" title="Icosa">▲</button>
+            <button data-shape="torus" title="Torus">◎</button>
+            <button data-shape="merkabah" title="Merkabah">✦</button>
+            <button data-shape="hypercube" title="Hypercube">▣</button>
+            <button data-shape="sphere" title="Sphere">●</button>
+            <button data-shape="box" title="Cube">■</button>
+            <button data-shape="octahedron" title="Octa">◆</button>
+            <button data-shape="particles" title="Particles">∴</button>
+          </div>
+        </div>
+        <div class="panel-section">
+          <div class="section-label">TOOLS</div>
+          <div class="tool-row">
+            <button class="tool active" data-tool="select" title="Select">↖</button>
+            <button class="tool" data-tool="draw" title="Draw">✎</button>
+            <button class="tool" data-tool="brush" title="Brush">🖌</button>
+            <button class="tool" data-tool="orbit" title="Orbit">↻</button>
+          </div>
+        </div>
+        <div class="panel-section compact">
+          <button id="clear-scene" class="ghost full">CLEAR ALL</button>
+          <button id="randomize" class="ghost full">RANDOMIZE</button>
+        </div>
+      </aside>
+      <aside id="rack" class="float-panel right open">
+        <div class="panel-head"><span>CONTROLS</span><button id="close-rack" class="icon-btn sm">›</button></div>
+        <div class="rack-scroll">
+          <div class="panel-section">
+            <div class="section-label">COLOR FORGE</div>
+            <div class="color-search-wrap">
+              <input id="color-search" type="search" placeholder="Search color…" />
+              <div id="color-suggestions" class="suggestions" hidden></div>
+            </div>
+            <div class="color-row">
+              <input id="color-primary" type="color" value="#37e5ef" />
+              <input id="color-secondary" type="color" value="#f04a9a" />
+              <button id="apply-color" class="sm primary">APPLY TO SEL</button>
+            </div>
+            <label class="control">Hue <output id="hue-out">180°</output><input id="hue" type="range" min="0" max="360" value="180" /></label>
+            <label class="control">Sat <output id="sat-out">80%</output><input id="sat" type="range" min="0" max="100" value="80" /></label>
+            <label class="control">Light <output id="light-out">55%</output><input id="light" type="range" min="5" max="95" value="55" /></label>
+            <div class="swatch-row" id="palette-swatches"></div>
+          </div>
+          <div class="panel-section">
+            <div class="section-label">AUDIO ENGINE</div>
+            <label class="control">Beat (Hz) <output id="beat-out">7.8 Hz</output><input id="beat" type="range" min="0.5" max="40" step="0.1" value="7.8" /></label>
+            <label class="control">Carrier <output id="carrier-out">216 Hz</output><input id="carrier" type="range" min="80" max="600" value="216" /></label>
+            <label class="control">Tone <output id="tone-out">528 Hz</output><input id="tone" type="range" min="110" max="880" value="528" /></label>
+            <label class="control">Volume <output id="volume-out">20%</output><input id="volume" type="range" min="0" max="0.6" step="0.01" value="0.2" /></label>
+            <label class="control">Filter <output id="filter-out">8,000 Hz</output><input id="filter" type="range" min="200" max="16000" step="50" value="8000" /></label>
+            <label class="toggle"><input id="iso" type="checkbox" checked /> Isochronic pulse</label>
+            <label class="toggle"><input id="noise" type="checkbox" /> Soft noise bed</label>
+          </div>
+          <div class="panel-section">
+            <div class="section-label">VISUAL REACTIVITY</div>
+            <label class="control">Visual mode
+              <select id="visual-mode">
+                <option value="hybrid">Hybrid</option>
+                <option value="audio">Audio reactive</option>
+                <option value="independent">Independent</option>
+              </select>
+            </label>
+            <label class="control">Pulse Hz <output id="pulse-out">7.8 Hz</output><input id="pulse" type="range" min="0.1" max="20" step="0.1" value="7.8" /></label>
+            <label class="control">Rotation <output id="rotation-out">45%</output><input id="rotation" type="range" min="0" max="1" step="0.01" value="0.45" /></label>
+            <label class="control">Depth <output id="depth-out">50%</output><input id="depth" type="range" min="0" max="1" step="0.01" value="0.5" /></label>
+            <label class="control">Brightness <output id="brightness-out">60%</output><input id="brightness" type="range" min="0.15" max="1" step="0.01" value="0.6" /></label>
+            <label class="control">Bass map <output id="bass-map-out">70%</output><input id="bass-map" type="range" min="0" max="1.5" step="0.01" value="0.7" /></label>
+            <label class="control">Mid map <output id="mid-map-out">60%</output><input id="mid-map" type="range" min="0" max="1.5" step="0.01" value="0.6" /></label>
+            <label class="control">High map <output id="high-map-out">35%</output><input id="high-map" type="range" min="0" max="1.5" step="0.01" value="0.35" /></label>
+          </div>
+          <div class="panel-section">
+            <div class="section-label">SAMPLES & INSTRUMENTS</div>
+            <input type="file" id="sample-import" accept="audio/*" multiple hidden />
+            <div class="btn-row">
+              <button id="btn-import-sample" class="ghost">IMPORT AUDIO</button>
+              <button id="btn-mic-record" class="ghost">● MIC REC</button>
+            </div>
+            <div id="sample-list" class="sample-list"></div>
+            <p class="hint">Tap a sample then a track name to assign. Samples layer freely.</p>
+            <div class="btn-row">
+              <button id="btn-export-pack" class="ghost">EXPORT PACK</button>
+              <button id="btn-import-pack" class="ghost">IMPORT PACK</button>
+            </div>
+            <input type="file" id="pack-import" accept=".json,application/json" hidden />
+          </div>
+
+          <div class="panel-section">
+            <div class="section-label">EXPORT & SESSION</div>
+            <div class="btn-row">
+              <button id="snapshot" class="ghost">SAVE PNG</button>
+              <button id="lab-record" class="primary">● RECORD A/V</button>
+            </div>
+            <span id="record-state" class="hint">Ready</span>
+            <label class="control">Session name<input id="session-name" type="text" value="Infinite study" /></label>
+            <div class="btn-row">
+              <button id="save-preset" class="ghost">SAVE JSON</button>
+              <button id="load-preset" class="ghost">LOAD LAST</button>
+            </div>
+            <textarea id="notes" rows="3" placeholder="Session notes…"></textarea>
+          </div>
+          <p class="hint warning">Safety: comfortable brightness & motion only. Avoid intense flashing.</p>
+        </div>
+      </aside>
+    </div>
+    <section class="sequencer-bar" id="sequencer-bar">
+      <div class="seq-head">
+        <span class="section-label" id="seq-label">16-STEP · 8 VOICES · SCROLLABLE</span>
+        <div class="seq-actions">
+          <button id="btn-extend" class="sm" title="Double pattern length">＋ LENGTH</button>
+          <button id="clear" class="sm">CLEAR</button>
+          <button id="random" class="sm">GENERATE</button>
+          <button id="toggle-seq" class="sm">▴</button>
+        </div>
+      </div>
+      <div class="seq-scroll-wrap">
+        <div id="sequencer" class="sequencer"></div>
+      </div>
+    </section>
+    <footer class="chrome bottom">
+      <span>ARTFLOW INFINITE · Free-form reactive geometry & audio</span>
+      <span class="muted">Creative parameters · not clinical tools</span>
+    </footer>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
