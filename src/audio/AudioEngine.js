@@ -51,6 +51,18 @@ export class AudioEngine {
     await this.ctx.resume();
   }
 
+  async resume() {
+    if (!this.ctx) {
+      await this.init();
+      return;
+    }
+    if (this.ctx.state === 'suspended') await this.ctx.resume();
+  }
+
+  async suspend() {
+    if (this.ctx?.state === 'running') await this.ctx.suspend();
+  }
+
   createBinaural() {
     const merger = this.ctx.createChannelMerger(2);
     this.left = this.ctx.createOscillator();
@@ -240,12 +252,12 @@ export class AudioEngine {
     const rec = new MediaRecorder(stream);
     const chunks = [];
     rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-    const stopped = new Promise(resolve => {
+    const stopped = new Promise((resolve, reject) => {
       rec.onstop = async () => {
         stream.getTracks().forEach(t => t.stop());
         const blob = new Blob(chunks, { type: 'audio/webm' });
-        const arrayBuffer = await blob.arrayBuffer();
         try {
+          const arrayBuffer = await blob.arrayBuffer();
           const audioBuffer = await this.ctx.decodeAudioData(arrayBuffer.slice(0));
           const id = 'rec_' + Date.now();
           this.samples.set(id, {
@@ -257,7 +269,7 @@ export class AudioEngine {
           });
           resolve(id);
         } catch (err) {
-          resolve(null);
+          reject(err);
         }
       };
     });

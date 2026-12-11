@@ -116,3 +116,33 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Files touched**: docs/CORE_PREMISE_AND_AI_PROTOCOL.md, README.md (reference), re-zip
 - **Signed**: Grok (xAI)
 
+### 2026-12-11 — Phase 2/3 modularity, persistence, and mobile audio
+- **What changed**: Split app bootstrap, renderer, UI, sensors, and persistence into focused modules; replaced native alerts with accessible in-app dialogs; added versioned localStorage migration and quota reporting; added audio visibility/page lifecycle recovery; secured sample-name rendering; added storage/audio regression tests and CI checks.
+- **Why it fits the premise**: Keeps the living-form and private-language experience intact while making its state durable, its mobile audio resilient, and its interaction errors legible without interrupting the creative flow.
+- **Files touched**: `src/main.js`, `src/appState.js`, `src/renderer/VisualEngine.js`, `src/ui/`, `src/sensors/`, `src/persistence/`, `src/audio/`, `src/visual/PrivateLanguage.js`, `src/style.css`, `test/`, `package.json`, `package-lock.json`, `.github/workflows/ci.yml`, `README.md`, `docs/DEVELOPMENT.md`, `docs/CORE_PREMISE_AND_AI_PROTOCOL.md`
+- **Signed**: GitHub Copilot
+
+### 2026-12-11 — Production-readiness review fixes
+- **What changed**: Kept legacy data readable when quota blocks migration; reject malformed storage envelopes and safely persist special keys; bind organism export to the selected shape and keep drawn/removed forms in sync; stop the Cultivate timer when disabled; update the PWA build toolchain and GitHub Actions runtime to patched releases; remove references to an untracked reverse-engineering report.
+- **Why it fits the premise**: Preserves organisms' existing histories under storage pressure, keeps each form's export aligned with the user's selection, and makes the mobile-first studio more reliable to build and use.
+- **Files touched**: `src/persistence/Storage.js`, `src/persistence/LivingField.js`, `src/renderer/VisualEngine.js`, `test/Storage.test.js`, `test/LivingField.test.js`, `package.json`, `package-lock.json`, `.github/workflows/ci.yml`, `README.md`, `docs/DEVELOPMENT.md`, `docs/CORE_PREMISE_AND_AI_PROTOCOL.md`
+- **Signed**: GitHub Copilot
+
+### 2026-12-11 — Independent review handoff
+- **What changed**: Added a concise PR handoff with architecture pointers, verification evidence, known limitations, and targeted regression-review areas.
+- **Why it fits the premise**: Makes the refactor and its risks easier for an independent reviewer to assess without changing the product's behavior.
+- **Files touched**: `INDEPENDENT-REVIEW.md`, `docs/CORE_PREMISE_AND_AI_PROTOCOL.md`
+- **Signed**: GitHub Copilot
+
+### 2026-12-11 — Automated production delivery and Android install
+- **What changed**: Added a 30-day production build artifact, a GitHub Pages deployment workflow for the feature branch, and simple Chrome-on-Android installation instructions.
+- **Why it fits the premise**: Makes the mobile-first studio directly installable while preserving the existing PWA, offline shell, and review branch.
+- **Files touched**: `.github/workflows/ci.yml`, `README.md`, `docs/CORE_PREMISE_AND_AI_PROTOCOL.md`
+- **Signed**: GitHub Copilot
+
+### 2026-12-11 — Scope Pages deployment to production
+- **What changed**: Restricted Pages deployment to pushes and manual runs on `main`, and documented the one-time repository Pages setup required before deployment.
+- **Why it fits the premise**: Keeps validation available on feature branches while preventing non-production runs from attempting privileged site configuration.
+- **Files touched**: `.github/workflows/ci.yml`, `docs/DEVELOPMENT.md`, `docs/CORE_PREMISE_AND_AI_PROTOCOL.md`
+- **Signed**: GitHub Copilot
+
