@@ -128,6 +128,9 @@ export class VisualEngine {
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
     this.shapes = []; // { id, mesh, baseScale, ... }
+    this.onShapeAdded = null;
+    this.onShapeRemoved = null;
+    this.onFrame = null;
     this.drawingPoints = [];
     this.drawLine = null;
     this.bgParticles = null;
@@ -176,6 +179,7 @@ export class VisualEngine {
     };
     this.shapes.push(entry);
     state.shapes = this.shapes;
+    this.onShapeAdded?.(entry);
     this.updateShapeCount();
     this.select(entry.id);
     uiSound.whoosh();
@@ -207,6 +211,7 @@ export class VisualEngine {
     const idx = this.shapes.findIndex((s) => s.id === state.selectedId);
     if (idx < 0) return;
     const [removed] = this.shapes.splice(idx, 1);
+    this.onShapeRemoved?.(removed);
     this.root.remove(removed.mesh);
     removed.mesh.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
@@ -352,14 +357,16 @@ export class VisualEngine {
     );
     tube.userData = { type: 'drawing', id: shapeIdCounter++, name: 'drawing', reactive: true };
     this.root.add(tube);
-    this.shapes.push({
+    const entry = {
       id: tube.userData.id,
       mesh: tube,
       type: 'drawing',
       baseScale: 1,
       color1: state.primaryColor,
       color2: state.secondaryColor
-    });
+    };
+    this.shapes.push(entry);
+    this.onShapeAdded?.(entry);
     if (this.drawLine) {
       this.root.remove(this.drawLine);
       this.drawLine.geometry.dispose();
@@ -388,6 +395,7 @@ export class VisualEngine {
     const t = this.clock.elapsedTime;
     const fft = state.audio?.fft();
     const bands = this.bands(fft);
+    this.onFrame?.(dt, bands);
     const active = state.visualMode !== 'independent';
     const pulse = state.visualMode === 'audio' && active ? 0 : Math.sin(t * Math.PI * 2 * state.pulse);
     const audioExpand = active ? bands.bass * state.bassMap : 0;

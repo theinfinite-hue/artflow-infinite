@@ -4,6 +4,8 @@ This document is written so you (or any future collaborator / AI) can continue d
 
 ## Quick Start (no prior knowledge required)
 
+Requires Node.js 20.19.0 or newer.
+
 ```bash
 # Install, test, and run
 git clone https://github.com/theinfinite-hue/artflow-infinite.git
@@ -106,7 +108,7 @@ File: `src/audio/AudioEngine.js`
 ### 6. Native Android packaging later
 The original APK was a pure WebView shell. You can:
 - Keep serving as PWA, or
-- Drop the built `dist/` into a simple WebView Activity (see original reverse-engineering report), or
+- Drop the built `dist/` into a simple WebView Activity, or
 - Use Capacitor: `npm i @capacitor/core @capacitor/cli @capacitor/android && npx cap init && npx cap add android`
 
 ## Shipped capabilities

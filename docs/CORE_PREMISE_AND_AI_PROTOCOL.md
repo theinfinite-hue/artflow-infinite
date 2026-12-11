@@ -122,3 +122,9 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Files touched**: `src/main.js`, `src/appState.js`, `src/renderer/VisualEngine.js`, `src/ui/`, `src/sensors/`, `src/persistence/`, `src/audio/`, `src/visual/PrivateLanguage.js`, `src/style.css`, `test/`, `package.json`, `package-lock.json`, `.github/workflows/ci.yml`, `README.md`, `docs/DEVELOPMENT.md`, `docs/CORE_PREMISE_AND_AI_PROTOCOL.md`
 - **Signed**: GitHub Copilot
 
+### 2026-12-11 — Production-readiness review fixes
+- **What changed**: Kept legacy data readable when quota blocks migration; reject malformed storage envelopes and safely persist special keys; bind organism export to the selected shape and keep drawn/removed forms in sync; stop the Cultivate timer when disabled; update the PWA build toolchain and GitHub Actions runtime to patched releases; remove references to an untracked reverse-engineering report.
+- **Why it fits the premise**: Preserves organisms' existing histories under storage pressure, keeps each form's export aligned with the user's selection, and makes the mobile-first studio more reliable to build and use.
+- **Files touched**: `src/persistence/Storage.js`, `src/persistence/LivingField.js`, `src/renderer/VisualEngine.js`, `test/Storage.test.js`, `test/LivingField.test.js`, `package.json`, `package-lock.json`, `.github/workflows/ci.yml`, `README.md`, `docs/DEVELOPMENT.md`, `docs/CORE_PREMISE_AND_AI_PROTOCOL.md`
+- **Signed**: GitHub Copilot
+

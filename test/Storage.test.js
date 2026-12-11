@@ -48,6 +48,8 @@ test('migrates schema v0 entries into the current schema without changing values
 
 test('rejects malformed envelopes and schemas newer than this app', () => {
   assert.throws(() => migrateStorageData({ schemaVersion: 0 }), StorageSchemaError);
+  assert.throws(() => migrateStorageData({ schemaVersion: 0, entries: [] }), StorageSchemaError);
+  assert.throws(() => migrateStorageData({ schemaVersion: -1, entries: {} }), StorageSchemaError);
   assert.throws(
     () => migrateStorageData({ schemaVersion: CURRENT_SCHEMA_VERSION + 1, entries: {} }),
     /newer than this app supports/
@@ -56,15 +58,20 @@ test('rejects malformed envelopes and schemas newer than this app', () => {
 
 test('imports existing legacy keys into a versioned envelope and retains originals', () => {
   const legacyPreset = JSON.stringify({ name: 'Legacy session' });
+  const legacyField = JSON.stringify({ forms: [{ id: 'legacy-form' }] });
   const legacyLexicon = JSON.stringify({ firstSpawn: { signal: 'scalePulse' } });
   const backing = new MemoryStorage({
     'artflow-infinite-preset': legacyPreset,
+    'artflow-living-field': legacyField,
     'artflow-lang-org-7': legacyLexicon,
     unrelated: 'leave-me-alone'
   });
   const storage = new VersionedStorage(backing);
 
   assert.equal(JSON.parse(storage.getItem('artflow-infinite-preset')).name, 'Legacy session');
+  assert.deepEqual(JSON.parse(storage.getItem('artflow-living-field')), {
+    forms: [{ id: 'legacy-form' }]
+  });
   assert.deepEqual(JSON.parse(storage.getItem('artflow-lang-org-7')), {
     firstSpawn: { signal: 'scalePulse' }
   });
@@ -72,8 +79,22 @@ test('imports existing legacy keys into a versioned envelope and retains origina
   const envelope = JSON.parse(backing.getItem(STORAGE_KEY));
   assert.equal(envelope.schemaVersion, CURRENT_SCHEMA_VERSION);
   assert.equal(backing.getItem('artflow-infinite-preset'), legacyPreset);
+  assert.equal(backing.getItem('artflow-living-field'), legacyField);
   assert.equal(backing.getItem('artflow-lang-org-7'), legacyLexicon);
   assert.equal(backing.getItem('unrelated'), 'leave-me-alone');
+});
+
+test('migrates a persisted v0 envelope and writes the new schema', () => {
+  const backing = new MemoryStorage({
+    [STORAGE_KEY]: JSON.stringify({
+      schemaVersion: 0,
+      entries: { 'artflow-infinite-preset': { name: 'Saved v0' } }
+    })
+  });
+  const storage = new VersionedStorage(backing);
+
+  assert.deepEqual(JSON.parse(storage.getItem('artflow-infinite-preset')), { name: 'Saved v0' });
+  assert.equal(JSON.parse(backing.getItem(STORAGE_KEY)).schemaVersion, CURRENT_SCHEMA_VERSION);
 });
 
 test('persists and reloads values through the versioned envelope', () => {
@@ -99,15 +120,27 @@ test('reports quota failures and throws a typed error', () => {
   assert.match(reported[0].message, /storage is full/i);
 });
 
-test('does not remove legacy values when quota prevents migration', () => {
+test('keeps legacy values readable when quota prevents migration', () => {
   const legacy = JSON.stringify({ name: 'Keep me' });
+  const reported = [];
   const backing = new MemoryStorage({ 'artflow-infinite-preset': legacy });
   backing.writeError = Object.assign(new Error('disk full'), { name: 'QuotaExceededError' });
-  const storage = new VersionedStorage(backing);
+  const storage = new VersionedStorage(backing, (error) => reported.push(error));
 
-  assert.throws(() => storage.getItem('artflow-infinite-preset'), StorageQuotaError);
+  assert.deepEqual(JSON.parse(storage.getItem('artflow-infinite-preset')), { name: 'Keep me' });
+  assert.deepEqual(JSON.parse(storage.getItem('artflow-infinite-preset')), { name: 'Keep me' });
   assert.equal(backing.getItem('artflow-infinite-preset'), legacy);
   assert.equal(backing.getItem(STORAGE_KEY), null);
+  assert.equal(reported.length, 1);
+  assert.ok(reported[0] instanceof StorageQuotaError);
+});
+
+test('persists keys that would otherwise mutate an entries object prototype', () => {
+  const storage = new VersionedStorage(new MemoryStorage());
+
+  storage.setItem('__proto__', JSON.stringify({ retained: true }));
+
+  assert.deepEqual(JSON.parse(storage.getItem('__proto__')), { retained: true });
 });
 
 test('reports corrupt legacy JSON instead of silently dropping it', () => {

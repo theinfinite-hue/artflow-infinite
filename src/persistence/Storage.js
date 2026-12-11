@@ -31,7 +31,14 @@ function migrateV0ToV1(data) {
 const migrations = [migrateV0ToV1];
 
 export function migrateStorageData(data) {
-  if (!data || !Number.isInteger(data.schemaVersion) || !data.entries || typeof data.entries !== 'object') {
+  if (
+    !data ||
+    !Number.isInteger(data.schemaVersion) ||
+    data.schemaVersion < 0 ||
+    !data.entries ||
+    typeof data.entries !== 'object' ||
+    Array.isArray(data.entries)
+  ) {
     throw new StorageSchemaError('Stored data does not have a valid schema envelope.');
   }
   if (data.schemaVersion > CURRENT_SCHEMA_VERSION) {
@@ -51,6 +58,7 @@ export class VersionedStorage {
   constructor(storage, onError = () => {}) {
     this.storage = storage;
     this.onError = onError;
+    this.migrationWriteBlocked = false;
   }
 
   _report(error) {
@@ -66,6 +74,16 @@ export class VersionedStorage {
       this.storage.setItem(STORAGE_KEY, JSON.stringify(data));
     } catch (error) {
       throw this._report(error);
+    }
+  }
+
+  _writeMigration(data) {
+    if (this.migrationWriteBlocked) return;
+    try {
+      this._write(data);
+    } catch (error) {
+      if (!(error instanceof StorageQuotaError)) throw error;
+      this.migrationWriteBlocked = true;
     }
   }
 
@@ -101,7 +119,7 @@ export class VersionedStorage {
     if (raw === null) {
       const entries = this._legacyEntries();
       const data = migrateStorageData({ schemaVersion: 0, entries });
-      if (Object.keys(entries).length) this._write(data);
+      if (Object.keys(entries).length) this._writeMigration(data);
       return data;
     }
 
@@ -118,7 +136,7 @@ export class VersionedStorage {
     } catch (error) {
       throw this._report(error);
     }
-    if (migrated.schemaVersion !== parsed.schemaVersion) this._write(migrated);
+    if (migrated.schemaVersion !== parsed.schemaVersion) this._writeMigration(migrated);
     return migrated;
   }
 
@@ -135,7 +153,12 @@ export class VersionedStorage {
       throw new TypeError(`Storage value for "${key}" must be valid JSON: ${error.message}`);
     }
     const data = this._read();
-    data.entries[key] = parsed;
+    Object.defineProperty(data.entries, key, {
+      configurable: true,
+      enumerable: true,
+      value: parsed,
+      writable: true
+    });
     this._write(data);
   }
 }

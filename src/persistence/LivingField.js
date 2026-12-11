@@ -1,11 +1,17 @@
 import { LivingForm } from '../visual/LivingForm.js';
 
+export function findSelectedLivingForm(forms, shapes, selectedShapeId) {
+  const selectedLivingId = shapes.find((entry) => entry.id === selectedShapeId)?.livingId;
+  return forms.find((form) => form.id === selectedLivingId) || null;
+}
+
 export function createLivingSystem({ state, storage, uiSound }) {
   const living = {
     forms: [],
     cultivate: false,
     lastCultivateSave: 0
   };
+  let cultivateInterval = null;
 
   function addLivingForm(entry, type = entry.type) {
     if (!entry?.mesh || entry.livingId) return;
@@ -22,20 +28,15 @@ export function createLivingSystem({ state, storage, uiSound }) {
 
   function attach(visualEngine) {
     if (!visualEngine) return;
-    const originalAddShape = visualEngine.addShape.bind(visualEngine);
-    visualEngine.addShape = function(type) {
-      const entry = originalAddShape(type);
-      addLivingForm(entry, type);
-      return entry;
+    visualEngine.onShapeAdded = (entry) => addLivingForm(entry);
+    visualEngine.onShapeRemoved = (entry) => {
+      const index = living.forms.findIndex((form) => form.id === entry.livingId);
+      if (index >= 0) living.forms.splice(index, 1);
     };
-
+    visualEngine.onFrame = (dt, bands) => {
+      living.forms.forEach((form) => form.tick(dt, bands, state.pulse));
+    };
     visualEngine.shapes.forEach((entry) => addLivingForm(entry));
-    const originalAnimate = visualEngine.animate.bind(visualEngine);
-    visualEngine.animate = function() {
-      const bands = visualEngine.bands?.(state.audio?.fft()) || { bass: 0, mid: 0, high: 0 };
-      living.forms.forEach((form) => form.tick(0.016, bands, state.pulse));
-      originalAnimate();
-    };
     window.__living = living;
 
     try {
@@ -83,11 +84,15 @@ export function createLivingSystem({ state, storage, uiSound }) {
       button.textContent = living.cultivate ? '● CULTIVATING' : 'CULTIVATE';
       button.classList.toggle('primary', living.cultivate);
     }
-    if (!living.cultivate) return;
+    if (!living.cultivate) {
+      clearInterval(cultivateInterval);
+      cultivateInterval = null;
+      return;
+    }
 
     uiSound.whoosh();
-    if (!window.__cultivateInterval) {
-      window.__cultivateInterval = setInterval(() => {
+    if (!cultivateInterval) {
+      cultivateInterval = setInterval(() => {
         if (!living.cultivate) return;
         const bands = {
           bass: 0.1 + Math.random() * 0.15,
@@ -113,8 +118,9 @@ export function createLivingSystem({ state, storage, uiSound }) {
     toolbox.appendChild(section);
     document.getElementById('btn-cultivate').onclick = toggleCultivate;
     document.getElementById('btn-export-organism').onclick = () => {
-      if (state.selectedId && living.forms.length) {
-        exportOrganism(living.forms[living.forms.length - 1].id);
+      const selectedForm = findSelectedLivingForm(living.forms, state.shapes, state.selectedId);
+      if (selectedForm) {
+        exportOrganism(selectedForm.id);
         uiSound.click();
       }
     };

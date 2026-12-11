@@ -6,6 +6,8 @@ A mobile-first evolution of ARTFLOW STUDIO. Full-bleed canvas, multi-shape free-
 
 ## Run in 30 seconds
 
+Requires Node.js 20.19.0 or newer.
+
 ```bash
 git clone https://github.com/theinfinite-hue/artflow-infinite.git
 cd artflow-infinite
@@ -69,7 +71,7 @@ It contains architecture, exact extension points, roadmap, and design invariants
 
 ## Original lineage
 
-Built on the recovered ARTFLOW STUDIO WebView architecture (see the reverse-engineering report). Fully client-side. Compatible with simple WebView packaging or Capacitor when you want a native APK.
+Built on the recovered ARTFLOW STUDIO WebView architecture. Fully client-side. Compatible with simple WebView packaging or Capacitor when you want a native APK.
 
 ## Safety
 
