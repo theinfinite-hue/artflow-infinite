@@ -97,6 +97,22 @@ test('migrates a persisted v0 envelope and writes the new schema', () => {
   assert.equal(JSON.parse(backing.getItem(STORAGE_KEY)).schemaVersion, CURRENT_SCHEMA_VERSION);
 });
 
+test('keeps a persisted v0 envelope readable when quota blocks its schema upgrade', () => {
+  const backing = new MemoryStorage({
+    [STORAGE_KEY]: JSON.stringify({
+      schemaVersion: 0,
+      entries: { 'artflow-infinite-preset': { name: 'Keep v0 readable' } }
+    })
+  });
+  backing.writeError = Object.assign(new Error('disk full'), { name: 'QuotaExceededError' });
+  const storage = new VersionedStorage(backing);
+
+  assert.deepEqual(JSON.parse(storage.getItem('artflow-infinite-preset')), {
+    name: 'Keep v0 readable'
+  });
+  assert.equal(JSON.parse(backing.getItem(STORAGE_KEY)).schemaVersion, 0);
+});
+
 test('persists and reloads values through the versioned envelope', () => {
   const backing = new MemoryStorage();
   const first = new VersionedStorage(backing);
