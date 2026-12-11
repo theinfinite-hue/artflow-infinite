@@ -1,28 +1,28 @@
-#### B. Recommended Labels
+name: CI
 
-| Name            | Color    | Description                     |
-|-----------------|----------|---------------------------------|
-| `bug`           | `d73a4a` | Something isn't working         |
-| `documentation` | `0075ca` | Improvements or additions to docs |
-| `enhancement`   | `a2eeef` | New feature or request          |
-| `good first issue` | `7057ff` | Good for newcomers            |
-| `help wanted`   | `008672` | Extra attention is needed       |
-| `priority: high`| `b60205` | High priority                   |
-| `status: blocked`| `e4e669` | Blocked by something else      |
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
 
-#### C. Bootstrap Issue Title + Body
+permissions:
+  contents: read
 
-**Title:**  
-`Bootstrap project: extract core, structure, docs, and CI`
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
 
-**Body:**
-```markdown
-### Goals
-- [ ] Extract and inspect `artflow-infinite-living-core.zip`
-- [ ] Define project structure
-- [ ] Add polished README + LICENSE
-- [ ] Set up basic labels
-- [ ] Add GitHub Actions CI workflow
-- [ ] Create first milestone
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
 
-This is the main tracking issue for turning the repository into a proper development base.
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build application
+        run: npm run build
