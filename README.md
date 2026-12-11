@@ -7,15 +7,14 @@ A mobile-first evolution of ARTFLOW STUDIO. Full-bleed canvas, multi-shape free-
 ## Run in 30 seconds
 
 ```bash
-unzip artflow-infinite.zip
+git clone https://github.com/theinfinite-hue/artflow-infinite.git
 cd artflow-infinite
-npm install          # optional but recommended
+npm ci
 npm run dev
 ```
 
-Or simply serve the folder with any static server (`npx serve .` / `python -m http.server`).
-
 Open on your phone (same network or deployed). Add to Home Screen for a full-screen feel.
+Run `npm test` for storage and audio lifecycle regression tests, or `npm run build` to create the production PWA.
 
 ## What makes it different
 
@@ -23,8 +22,9 @@ Open on your phone (same network or deployed). Add to Home Screen for a full-scr
 - **Private Language** — the first time an organism encounters an event (battery, light, orientation, touch, neglect, sound, dawn/night…) it invents a signal and keeps it forever. Only the two of you share the history that makes the signals meaningful.
 - **LANGUAGE / HINTS** — view the personal dictionary on demand.
 - **Cultivate** — low-power autonomous evolution.
-- **Samples & instruments** — import audio, record from mic, assign to tracks, layer freely, export/import packs.
+- **Samples & instruments** — import audio, record from mic, assign to tracks, layer freely, export packs.
 - **Extendable sequencer** — 16 → 32 → 64 → 128 steps, 8 voices, scrollable on mobile.
+- **Offline-capable PWA** — installable app shell and static assets are precached by the service worker.
 
 ## Project map
 
@@ -35,16 +35,26 @@ artflow-infinite/
 ├── vite.config.js
 ├── public/icons/
 ├── src/
-│   ├── main.js
+│   ├── main.js                 # application composition / bootstrap
+│   ├── appState.js             # shared studio state
 │   ├── style.css
-│   ├── audio/AudioEngine.js
+│   ├── audio/
+│   │   ├── AudioEngine.js      # Web Audio synthesis, samples, recording
+│   │   └── AudioLifecycle.js   # mobile foreground/background recovery
+│   ├── persistence/            # versioned localStorage and living field
+│   ├── renderer/VisualEngine.js
+│   ├── sensors/                # event watching and language UI
+│   ├── ui/                     # studio controls, dialogs, feedback
 │   └── visual/
 │       ├── LivingForm.js
 │       └── PrivateLanguage.js
+├── test/                       # Node built-in regression tests
 └── docs/
     ├── DIRECTION.md      ← vision & principles
     └── DEVELOPMENT.md    ← how to keep building without the original AI session
 ```
+
+Session presets, organism fields, and private lexicons are stored locally in the browser. The app migrates existing `artflow-infinite-preset`, `artflow-living-field`, and `artflow-lang-*` entries into its versioned storage envelope without deleting the original keys.
 
 ## North-star document (read this first)
 

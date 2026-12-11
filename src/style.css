@@ -474,3 +474,45 @@ textarea {
   }
   .sample-list { max-height: 110px; }
 }
+
+.message-panel {
+  width: min(520px, calc(100vw - 32px));
+  max-height: min(80dvh, 640px);
+  padding: 0;
+  color: var(--text);
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 24px 80px #000a;
+}
+
+.message-panel::backdrop {
+  background: #02050bcc;
+  backdrop-filter: blur(4px);
+}
+
+.message-panel-content {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+}
+
+.message-panel h2 {
+  margin: 0;
+  color: var(--accent);
+  font-size: 1.1rem;
+}
+
+.message-panel-body {
+  max-height: 55dvh;
+  margin: 0;
+  overflow: auto;
+  color: var(--text);
+  font: 0.9rem/1.6 var(--font);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.message-panel-close {
+  justify-self: end;
+}

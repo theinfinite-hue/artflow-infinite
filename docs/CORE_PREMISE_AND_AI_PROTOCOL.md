@@ -116,3 +116,9 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Files touched**: docs/CORE_PREMISE_AND_AI_PROTOCOL.md, README.md (reference), re-zip
 - **Signed**: Grok (xAI)
 
+### 2026-12-11 — Phase 2/3 modularity, persistence, and mobile audio
+- **What changed**: Split app bootstrap, renderer, UI, sensors, and persistence into focused modules; replaced native alerts with accessible in-app dialogs; added versioned localStorage migration and quota reporting; added audio visibility/page lifecycle recovery; secured sample-name rendering; added storage/audio regression tests and CI checks.
+- **Why it fits the premise**: Keeps the living-form and private-language experience intact while making its state durable, its mobile audio resilient, and its interaction errors legible without interrupting the creative flow.
+- **Files touched**: `src/main.js`, `src/appState.js`, `src/renderer/VisualEngine.js`, `src/ui/`, `src/sensors/`, `src/persistence/`, `src/audio/`, `src/visual/PrivateLanguage.js`, `src/style.css`, `test/`, `package.json`, `package-lock.json`, `.github/workflows/ci.yml`, `README.md`, `docs/DEVELOPMENT.md`, `docs/CORE_PREMISE_AND_AI_PROTOCOL.md`
+- **Signed**: GitHub Copilot
+

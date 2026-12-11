@@ -5,16 +5,16 @@ This document is written so you (or any future collaborator / AI) can continue d
 ## Quick Start (no prior knowledge required)
 
 ```bash
-# 1. Unzip and enter
-unzip artflow-infinite.zip
+# Install, test, and run
+git clone https://github.com/theinfinite-hue/artflow-infinite.git
 cd artflow-infinite
-
-# 2. Install (optional but recommended)
-npm install
-
-# 3. Run
+npm ci
+npm test
 npm run dev
 # → open the URL shown (usually http://localhost:5173)
+
+# Production build
+npm run build
 
 # Alternative (no Node required)
 # Serve the folder with any static server, e.g.:
@@ -28,24 +28,44 @@ Because the app uses ES modules + Three.js, it must be served over HTTP (localho
 
 ```
 src/
-├── main.js                 # App bootstrap, UI binding, living-system glue
+├── main.js                 # App composition and startup
+├── appState.js             # Shared studio state and sequencer defaults
 ├── style.css               # Layout + mobile ideal-reach panels
 ├── audio/
-│   └── AudioEngine.js      # Web Audio: synths, samples, mic, recording
+│   ├── AudioEngine.js      # Web Audio: synths, samples, mic, recording
+│   └── AudioLifecycle.js   # Suspend/resume around mobile page lifecycle
+├── persistence/
+│   ├── Storage.js          # Versioned localStorage envelope + migrations
+│   └── LivingField.js      # Organism runtime, cultivate, field snapshots
+├── renderer/
+│   └── VisualEngine.js     # Three.js canvas, shapes, drawing, interaction
+├── sensors/
+│   ├── EventWatcher.js     # Device/environment event sources
+│   └── LanguageController.js # Sensor-to-language and dictionary UI
+├── ui/
+│   ├── StudioUI.js         # Sequencer, controls, intro, event bindings
+│   ├── MessagePanel.js     # Accessible in-app messages
+│   └── feedback.js         # Haptics, UI sounds, interaction splash
 └── visual/
     ├── LivingForm.js       # Organism: energy, mood, memory, autonomy, tick()
-    └── PrivateLanguage.js  # Signal invention + EventWatcher (sensors)
+    └── PrivateLanguage.js  # Signal invention and lexicon
+test/
+├── AudioLifecycle.test.js
+└── Storage.test.js
 ```
 
 **Core loops**
 - `LivingForm.tick(dt, bands, pulse)` — called every frame / cultivate interval
 - `PrivateLanguage.communicate(eventType, intensity, form)` — invents or replays a signal
-- `EventWatcher` — listens to battery, light, orientation, touch, neglect, time, audio spikes
+- `EventWatcher` — listens to battery, light, orientation, touch, neglect, and time
+- `AudioLifecycle` — suspends on background and resumes/rebases active playback on foreground
 
 **Persistence**
-- Organism field → `localStorage['artflow-living-field']`
-- Each organism’s private lexicon → `localStorage['artflow-lang-<organismId>']`
-- Session presets → `localStorage['artflow-infinite-preset']` + downloadable JSON
+- Current app data is stored in `localStorage['artflow-infinite-storage']` with schema version 1.
+- The v0 → v1 migration imports legacy session presets, organism fields, and per-organism lexicons.
+- Legacy keys are retained after migration; migration writes the new envelope before making it active.
+- Existing session export/download remains available. Organism-field snapshots are saved during Cultivate; restoring a field into the live canvas is not yet implemented.
+- Storage quota, access, and schema errors are surfaced in the in-app message dialog.
 
 ## How to Extend (most common tasks)
 
@@ -89,26 +109,31 @@ The original APK was a pure WebView shell. You can:
 - Drop the built `dist/` into a simple WebView Activity (see original reverse-engineering report), or
 - Use Capacitor: `npm i @capacitor/core @capacitor/cli @capacitor/android && npx cap init && npx cap add android`
 
-## Roadmap Suggestions (priority order)
+## Shipped capabilities
 
-**Near-term (can be done in one focused session)**
-- [ ] Name organisms (persist with the organism file)
-- [ ] Visible energy / mood indicator on selected form
-- [ ] Better cultivate mode (pause when battery critical, richer overnight journal)
-- [ ] Import `.organism.json` files via file picker
-- [ ] Simple “What are you noticing?” long-press that speaks current sensor state in private language + optional plain text
+- Three.js canvas with selectable geometric forms, freehand drawing, color tools, and audio-reactive modes.
+- Web Audio synthesis, sample import, microphone recording, track assignment/layering, and audio/video recording.
+- Eight-voice sequencer that extends from 16 to 128 steps; session and sample-pack export.
+- Living-form state and autonomous motion, Cultivate while the page is running, and `.organism.json` export.
+- Per-organism private lexicons with signals for supported battery, ambient-light, orientation, touch, neglect, and time events.
+- Accessible in-app message dialogs, versioned browser storage with legacy-key migration, and mobile audio foreground recovery.
 
-**Medium-term**
-- [ ] Cross-organism influence (two forms in the same field affect each other’s mood/energy)
-- [ ] Background evolution while charging (Service Worker + periodic background sync where allowed)
-- [ ] Cleaner dictionary UI (not `alert()` — a proper panel)
-- [ ] Voice or gesture trigger for “explain that signal”
+## Planned capabilities
 
-**Longer arc (partner / safety / eyes)**
-- [ ] Web Bluetooth / WebUSB sensor hooks → feed into `EventWatcher.broadcast`
-- [ ] Optional camera frame analysis (on-device or mediated) that only emits high-level events into the private language
-- [ ] Research / context lookup that is still filtered through the organism’s personality and lexicon
-- [ ] Navigation / soft guidance expressed as private signals rather than turn-by-turn instructions
+**Next**
+- [ ] Restore saved organism fields into the live canvas and support `.organism.json` import.
+- [ ] Wire up the existing sample-pack import control and validate imported pack data.
+- [ ] Name organisms and show a small energy/mood indicator for the selected form.
+- [ ] Improve Cultivate behavior (battery-aware pauses and an overnight change journal).
+- [ ] Add a “What are you noticing?” interaction with private signals and optional plain-language hints.
+
+**Later**
+- [ ] Cross-organism influence and longer-term bonding metrics.
+- [ ] Background evolution while charging, where browser/platform scheduling allows it.
+- [ ] Voice or gesture trigger for explaining a signal.
+- [ ] Web Bluetooth/WebUSB sensor hooks that broadcast consent-aware high-level events.
+- [ ] Optional on-device camera observations, filtered through the private language.
+- [ ] Research/context lookup and soft navigation cues translated into organism signals.
 
 ## Design Invariants (do not break lightly)
 
@@ -123,9 +148,13 @@ The original APK was a pure WebView shell. You can:
 | Concern                    | Primary file(s)                  |
 |---------------------------|----------------------------------|
 | Organism life & behavior  | `LivingForm.js`                  |
-| Private signals & sensors | `PrivateLanguage.js`             |
+| Private signal vocabulary | `visual/PrivateLanguage.js`      |
+| Sensor sources / wiring   | `sensors/EventWatcher.js`, `sensors/LanguageController.js` |
 | Audio / samples / mic     | `AudioEngine.js`                 |
-| UI wiring & bootstrap     | `main.js`                        |
+| Mobile audio lifecycle    | `audio/AudioLifecycle.js`        |
+| Renderer                 | `renderer/VisualEngine.js`       |
+| Storage and migrations   | `persistence/Storage.js`         |
+| UI and bootstrap         | `ui/StudioUI.js`, `main.js`      |
 | Layout & mobile feel      | `style.css`, `index.html`        |
 | Vision & principles       | `docs/DIRECTION.md`              |
 | How to keep building      | `docs/DEVELOPMENT.md` (this file)|
