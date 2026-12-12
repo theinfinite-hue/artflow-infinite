@@ -39,6 +39,12 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Set up Java 21 for Capacitor
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21.0.9+10'
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
