@@ -193,3 +193,11 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - Files touched: src/visual/LivingForm.js, src/main.js, index.html, docs/DEVELOPMENT.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - Verification: Pending CI on the resulting branch head.
 - Signed: Codex (GPT-6)
+
+
+### 2026-12-12 — Fix saved-field restore hook ordering
+- What changed: Initialized the bound deletion hook before saved-field restoration can invoke it.
+- Why it fits the premise: Returning users must reliably recover their existing organisms and private histories instead of failing during startup.
+- Files touched: src/main.js, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- Verification: Pending CI on the resulting branch head.
+- Signed: Codex (GPT-6)
