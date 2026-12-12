@@ -116,3 +116,8 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Files touched**: docs/CORE_PREMISE_AND_AI_PROTOCOL.md, README.md (reference), re-zip
 - **Signed**: Grok (xAI)
 
+### 2026-12-12 — Restore and synchronize living forms
+- **What changed**: Register the initial scene shapes as LivingForms, restore saved organism state into scene meshes, and remove deleted organisms from the active field.
+- **Why it fits the premise**: Reliable restore preserves each organism’s internal state and private-language identity across sessions; keeping deletion synchronized prevents removed forms from continuing their shared history off-scene.
+- **Files touched**: src/main.js, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: Codex (GPT-6)
