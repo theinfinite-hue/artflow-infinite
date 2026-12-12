@@ -127,3 +127,9 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Keeps the same cultivated field continuous across sessions without accumulating duplicate bodies.
 - **Files touched**: src/main.js, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: Codex (GPT-6)
+
+### 2026-12-12 — Preserve restored scale and deletions
+- **What changed**: Apply saved base scale to both the LivingForm and its scene entry, and save the field immediately after a form is deleted.
+- **Why it fits the premise**: Restored forms keep their embodied proportions, and deliberate removals persist across sessions.
+- **Files touched**: src/main.js, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: Codex (GPT-6)
