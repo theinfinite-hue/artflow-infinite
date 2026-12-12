@@ -32,16 +32,17 @@ jobs:
       - name: Install dependencies
         run: npm ci --include=dev --no-audit --no-fund
 
+      - name: Ensure Capacitor CLI is installed locally
+        run: |
+          npm install --no-save --include=dev --no-package-lock --no-audit --no-fund @capacitor/cli@9.1.1
+          npm ls @capacitor/cli @capacitor/android --depth=0
+          test -x ./node_modules/.bin/cap
+
       - name: Build web application
         run: npm run build
 
       - name: Sync web assets to Android
-        run: |
-          if [ ! -x ./node_modules/.bin/cap ]; then
-            echo "::error::Capacitor CLI binary is missing; verify @capacitor/cli is installed by npm ci."
-            exit 1
-          fi
-          ./node_modules/.bin/cap sync android
+        run: ./node_modules/.bin/cap sync android
 
       - name: Set up Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -57,7 +58,7 @@ jobs:
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           cmdline-tools-version: 15859902
-          packages: platform-tools platforms;android-36 build-tools;36.0.0
+          packages: platform-tools platforms;android-37 build-tools;37.0.0
           accept-android-sdk-licenses: true
 
       - name: Build Android debug APK
