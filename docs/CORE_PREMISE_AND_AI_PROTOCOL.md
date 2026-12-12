@@ -139,3 +139,9 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Keeps the cultivated field faithful to the user’s edits and preserves the organism’s embodied behavior in the shared scene.
 - **Files touched**: src/main.js, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: Codex (GPT-6)
+
+### 2026-12-12 — Persist newly added organisms immediately
+- **What changed**: Save the living field when a palette shape is added, including when Cultivate mode is off.
+- **Why it fits the premise**: A new organism becomes part of the shared field immediately and survives a reload without waiting for background cultivation.
+- **Files touched**: src/main.js, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: Codex (GPT-6)
