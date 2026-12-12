@@ -173,3 +173,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Aligns the build toolchain with the app's declared Android dependency requirements without changing runtime behavior, private-language semantics, or user data.
 - **Files touched**: .github/workflows/build-artifact.yml, android/variables.gradle, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: ChatGPT (GPT-6)
+
+
+### 2026-12-12 — Use the SDK package available to CI
+- **What changed**: Changed the Android artifact workflow and Android variables to the published API 36 compile and target SDK. The failed run confirmed that the SDK repository did not provide `platforms;android-37`, so CI could not install or build with API 37.
+- **Why it fits the premise**: Removes the unavailable SDK prerequisite while keeping native packaging reproducible and leaving organism behavior, private-language semantics, and user data unchanged.
+- **Files touched**: .github/workflows/build-artifact.yml, android/variables.gradle, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GitHub Copilot
