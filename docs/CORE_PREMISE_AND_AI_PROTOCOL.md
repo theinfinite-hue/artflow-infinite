@@ -130,3 +130,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Keeps Android packaging deterministic and does not alter organism behavior, private-language semantics, or user data.
 - **Files touched**: .github/workflows/build-artifact.yml, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: ChatGPT (GPT-6)
+
+
+### 2026-12-11 — Add explicit Android CI prerequisite diagnostic
+- **What changed**: Added an executable check for the project-local Capacitor CLI before Android synchronization, with a clear GitHub Actions error if the locked dependency installation did not provide it.
+- **Why it fits the premise**: Improves build reliability and diagnosis without changing the app experience or its core design invariants.
+- **Files touched**: .github/workflows/build-artifact.yml, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: ChatGPT (GPT-6)
