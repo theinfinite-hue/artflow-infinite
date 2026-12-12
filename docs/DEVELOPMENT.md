@@ -92,7 +92,7 @@ The original APK was a pure WebView shell. You can:
 ## Roadmap Suggestions (priority order)
 
 **Near-term (can be done in one focused session)**
-- [ ] Name organisms (persist with the organism file)
+- [x] Name organisms (persist with the organism file)
 - [x] Visible energy / mood indicator on selected form
 - [ ] Better cultivate mode (pause when battery critical, richer overnight journal)
 - [x] Import `.organism.json` files via file picker
