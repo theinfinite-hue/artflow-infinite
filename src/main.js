@@ -1354,6 +1354,8 @@ function attachLivingSystem(visualEngine) {
         });
     form.mesh = entry.mesh;
     form.baseScale = saved?.baseScale ?? entry.baseScale ?? entry.mesh.scale.x;
+    entry.baseScale = form.baseScale;
+    entry.mesh.scale.setScalar(form.baseScale);
     entry.livingId = form.id;
     living.forms.push(form);
     return form;
@@ -1380,6 +1382,7 @@ function attachLivingSystem(visualEngine) {
       originalDeleteSelected();
       if (entry?.livingId) {
         living.forms = living.forms.filter(form => form.id !== entry.livingId);
+        saveLivingField();
       }
     };
   }
