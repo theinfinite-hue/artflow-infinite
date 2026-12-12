@@ -171,3 +171,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Makes internal organism state visible without replacing the embodied visual language or adding a separate control surface.
 - **Files touched**: index.html, src/main.js, src/style.css, docs/DEVELOPMENT.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: Codex (GPT-6)
+
+
+### 2026-12-12 — Add living HUD motion treatment
+- **What changed**: Added restrained scanline and orbital overlays, animated selection-HUD halo and breathing glow, and reduced-motion fallbacks.
+- **Why it fits the premise**: Gives the organism state surface a richer audiovisual identity while keeping motion subtle, pointer-safe, and accessible.
+- **Files touched**: src/style.css, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: Codex (GPT-6)
