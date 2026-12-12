@@ -159,3 +159,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Makes native packaging deterministic while preserving Android API 37 and leaving organism behavior, private-language semantics, and user data unchanged.
 - **Files touched**: .github/workflows/build-artifact.yml, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: ChatGPT (GPT-6)
+
+
+### 2026-12-12 — Keep API 37 target while using available compile platform
+- **What changed**: The CI SDK repository did not publish `platforms;android-37` or Build Tools 37.0.0 at validation time. The workflow now provisions the available Android 36 platform and Build Tools 36.0.0, while the app retains targetSdkVersion 37. This will be verified by the Android Gradle build.
+- **Why it fits the premise**: Avoids an unavailable SDK dependency and preserves the intended Android 17 target behavior without changing the organism experience or user data.
+- **Files touched**: .github/workflows/build-artifact.yml, android/variables.gradle, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: ChatGPT (GPT-6)
