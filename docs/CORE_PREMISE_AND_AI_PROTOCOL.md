@@ -145,3 +145,9 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: A new organism becomes part of the shared field immediately and survives a reload without waiting for background cultivation.
 - **Files touched**: src/main.js, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: Codex (GPT-6)
+
+### 2026-12-12 — Import exported organisms
+- **What changed**: Added `.organism` file import with validation, duplicate identity protection, scene restoration, selection, and immediate field persistence; corrected export selection to follow the selected scene form.
+- **Why it fits the premise**: Organisms can now travel between fields and continue their private identity and lived state.
+- **Files touched**: src/main.js, docs/DEVELOPMENT.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: Codex (GPT-6)
