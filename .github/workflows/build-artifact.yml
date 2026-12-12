@@ -42,7 +42,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools platforms;android-37
+          packages: platform-tools platforms;android-36
 
       - name: Build Android APK
         run: cd android && ./gradlew assembleDebug
