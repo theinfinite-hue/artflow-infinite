@@ -157,3 +157,11 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: The guidance protects organism identity, private-language history, user control, and stable modular development across future contributors.
 - **Files touched**: .github/copilot-instructions.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: Codex (GPT-6)
+
+### 2026-12-12 — Repository instruction paths and verification
+- **What changed**: Added path-specific instructions for confirmed UI and audio areas plus a provisional core-contracts file; connected the Copilot guide to those rules and verified repository paths against the actual tree and package scripts.
+- **Why it fits the premise**: Makes future changes safer and keeps privacy, persistence, modularity, accessibility, and validation rules visible to every coding agent.
+- **Files touched**: .github/copilot-instructions.md, .github/instructions/visual-identity.instructions.md, .github/instructions/media-generation.instructions.md, .github/instructions/core-contracts.instructions.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: Codex (GPT-6)
+
+- **Open gap**: `AGENTS.md` was not added because the repository write review rejected that file creation; no source or runtime files were changed.
