@@ -180,3 +180,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Removes the unavailable SDK prerequisite while keeping native packaging reproducible and leaving organism behavior, private-language semantics, and user data unchanged.
 - **Files touched**: .github/workflows/build-artifact.yml, android/variables.gradle, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: GitHub Copilot
+
+
+### 2026-12-12 — Keep Android API 37 target with API 36 compile SDK
+- **What changed**: Kept the hosted runner on its available Android API 36 platform and Build Tools 36.0.0, restored targetSdkVersion 37, and pinned AndroidX Core to 1.17.0. AndroidX Core 1.18.0 raises compileSdk to API 36.1, while 1.17.0 predates that increase. Added an explicit CI preflight for the selected platform and build-tools directories.
+- **Why it fits the premise**: Preserves the intended Android 17 target behavior while using a reproducible SDK package available to CI; does not change the living-organism experience, private-language semantics, or user data.
+- **Files touched**: android/variables.gradle, .github/workflows/build-artifact.yml, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: ChatGPT (GPT-6)
