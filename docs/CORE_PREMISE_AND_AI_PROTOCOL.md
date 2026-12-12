@@ -185,3 +185,11 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Protects continuity of organism identity and lived state across reloads, imports, and startup timing.
 - **Files touched**: src/main.js, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: Codex (GPT-6)
+
+
+### 2026-12-12 — Add persistent organism naming
+- What changed: Added editable selected-organism names, persisted in field autosaves and .organism export/import, and shown in the selection HUD.
+- Why it fits the premise: Gives each living form a human-readable identity without replacing its generated organism ID or private language identity.
+- Files touched: src/visual/LivingForm.js, src/main.js, index.html, docs/DEVELOPMENT.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- Verification: Pending CI on the resulting branch head.
+- Signed: Codex (GPT-6)
