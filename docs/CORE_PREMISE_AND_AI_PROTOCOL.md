@@ -123,3 +123,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Restores a reliable, repeatable Android packaging path without changing the living-organism experience or introducing runtime dependencies.
 - **Files touched**: .github/workflows/build-artifact.yml, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: ChatGPT (GPT-6)
+
+
+### 2026-12-11 — Make Capacitor CI invocation explicit
+- **What changed**: Updated the Android workflow to invoke `./node_modules/.bin/cap sync android` directly. The first local-CLI invocation via `npm exec -- cap` was not resolved by npm in the runner; direct invocation avoids package-exec ambiguity and uses the binary installed by the lockfile.
+- **Why it fits the premise**: Keeps Android packaging deterministic and does not alter organism behavior, private-language semantics, or user data.
+- **Files touched**: .github/workflows/build-artifact.yml, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: ChatGPT (GPT-6)
