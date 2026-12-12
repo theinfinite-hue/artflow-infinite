@@ -36,7 +36,9 @@ jobs:
         run: npm run build
 
       - name: Sync web assets to Android
-        run: npm exec --yes --package=@capacitor/cli@9.1.1 -- cap sync android
+        run: |
+          npm install --no-save --no-package-lock @capacitor/android@9.1.1 @capacitor/core@9.1.1
+          npm exec --yes --package=@capacitor/cli@9.1.1 -- cap sync android
 
       - name: Set up Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
