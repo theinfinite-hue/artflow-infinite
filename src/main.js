@@ -697,6 +697,10 @@ class VisualEngine {
     const fft = state.audio?.fft();
     const bands = this.bands(fft);
     this.shapes.forEach(s => s.livingForm?.tick(dt, bands, state.pulse));
+    if (window.__living && Date.now() - living.lastCultivateSave > 30000) {
+      saveLivingField();
+      living.lastCultivateSave = Date.now();
+    }
     const active = state.visualMode !== 'independent';
     const pulse = state.visualMode === 'audio' && active ? 0 : Math.sin(t * Math.PI * 2 * state.pulse);
     const audioExpand = active ? bands.bass * state.bassMap : 0;
@@ -1315,6 +1319,7 @@ async function runIntro() {
       // seed a couple of starter forms
       visual.addShape('metatron');
       visual.addShape('flower');
+      visual.__starterIds = new Set(visual.shapes.map(shape => shape.id));
       visual.select(null);
       $('rack').classList.add('open');
     }, 100);
@@ -1373,6 +1378,14 @@ function attachLivingSystem(visualEngine) {
     form.baseScale = saved?.baseScale ?? entry.baseScale ?? entry.mesh.scale.x;
     entry.baseScale = form.baseScale;
     entry.mesh.scale.setScalar(form.baseScale);
+    entry.color1 = form.color1;
+    entry.color2 = form.color2;
+    let materialIndex = 0;
+    entry.mesh.traverse(object => {
+      if (object.material?.color) {
+        object.material.color.set(materialIndex++ % 2 === 0 ? form.color1 : form.color2);
+      }
+    });
     entry.livingId = form.id;
     entry.livingForm = form;
     living.forms.push(form);
@@ -1383,8 +1396,17 @@ function attachLivingSystem(visualEngine) {
   if (originalAddShape) {
     // Use the saved field in place of starter shapes to avoid duplicating it
     // on every reload. Keep the starters for a new, empty field.
-    if (hasSavedField) visualEngine.clearAll?.();
-    else (visualEngine.shapes || []).forEach(entry => registerShape(entry));
+    if (hasSavedField) {
+      const starterIds = visualEngine.__starterIds || new Set();
+      starterIds.forEach(id => {
+        state.selectedId = id;
+        originalDeleteSelected?.();
+      });
+      (visualEngine.shapes || []).forEach(entry => registerShape(entry));
+    } else {
+      (visualEngine.shapes || []).forEach(entry => registerShape(entry));
+      saveLivingField();
+    }
     visualEngine.addShape = function(type) {
       const entry = originalAddShape(type);
       registerShape(entry);
@@ -1425,7 +1447,7 @@ function attachLivingSystem(visualEngine) {
   }
 
   living.importOrganism = (data) => {
-    if (!data || typeof data.type !== 'string' || !data.id) {
+    if (!data || typeof data.type !== 'string' || typeof data.id !== 'string' || !data.id) {
       throw new Error('Invalid organism file');
     }
     if (living.forms.some(form => form.id === data.id)) {
