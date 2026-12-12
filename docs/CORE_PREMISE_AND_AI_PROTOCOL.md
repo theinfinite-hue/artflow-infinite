@@ -133,3 +133,9 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Restored forms keep their embodied proportions, and deliberate removals persist across sessions.
 - **Files touched**: src/main.js, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: Codex (GPT-6)
+
+### 2026-12-12 — Preserve empty fields, colors, and living animation
+- **What changed**: Distinguish an intentionally empty saved field from no saved field, persist painted colors in LivingForms, and run living updates within the visual frame so their scale and motion survive rendering.
+- **Why it fits the premise**: Keeps the cultivated field faithful to the user’s edits and preserves the organism’s embodied behavior in the shared scene.
+- **Files touched**: src/main.js, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: Codex (GPT-6)
