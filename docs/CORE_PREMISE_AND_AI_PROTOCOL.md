@@ -178,3 +178,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Gives the organism state surface a richer audiovisual identity while keeping motion subtle, pointer-safe, and accessible.
 - **Files touched**: src/style.css, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: Codex (GPT-6)
+
+
+### 2026-12-12 — Harden organism persistence and import
+- **What changed**: Persist fresh starter fields, autosave live organism state outside Cultivate, restore imported materials with saved colors, reject non-string IDs, and preserve user-added shapes during delayed startup attachment.
+- **Why it fits the premise**: Protects continuity of organism identity and lived state across reloads, imports, and startup timing.
+- **Files touched**: src/main.js, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: Codex (GPT-6)
