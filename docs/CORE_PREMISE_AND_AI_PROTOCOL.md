@@ -166,3 +166,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Avoids an unavailable SDK dependency and preserves the intended Android 17 target behavior without changing the organism experience or user data.
 - **Files touched**: .github/workflows/build-artifact.yml, android/variables.gradle, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: ChatGPT (GPT-6)
+
+
+### 2026-12-12 — Align Android compile SDK with dependency metadata
+- **What changed**: Restored compileSdkVersion 37 and configured CI to install Android API 37 while retaining Build Tools 36.0.0; the prior APK attempt showed androidx.core 1.19.1 requires compile SDK 37 or later.
+- **Why it fits the premise**: Aligns the build toolchain with the app's declared Android dependency requirements without changing runtime behavior, private-language semantics, or user data.
+- **Files touched**: .github/workflows/build-artifact.yml, android/variables.gradle, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: ChatGPT (GPT-6)
