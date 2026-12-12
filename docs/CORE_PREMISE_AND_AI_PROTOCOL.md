@@ -116,3 +116,104 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Files touched**: docs/CORE_PREMISE_AND_AI_PROTOCOL.md, README.md (reference), re-zip
 - **Signed**: Grok (xAI)
 
+### 2026-12-12 — Restore and synchronize living forms
+- **What changed**: Register the initial scene shapes as LivingForms, restore saved organism state into scene meshes, and remove deleted organisms from the active field.
+- **Why it fits the premise**: Reliable restore preserves each organism’s internal state and private-language identity across sessions; keeping deletion synchronized prevents removed forms from continuing their shared history off-scene.
+- **Files touched**: src/main.js, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: Codex (GPT-6)
+
+### 2026-12-12 — Avoid duplicating restored starter forms
+- **What changed**: When a saved field contains organisms, replace the startup starter shapes with the restored organisms instead of adding both sets.
+- **Why it fits the premise**: Keeps the same cultivated field continuous across sessions without accumulating duplicate bodies.
+- **Files touched**: src/main.js, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: Codex (GPT-6)
+
+### 2026-12-12 — Preserve restored scale and deletions
+- **What changed**: Apply saved base scale to both the LivingForm and its scene entry, and save the field immediately after a form is deleted.
+- **Why it fits the premise**: Restored forms keep their embodied proportions, and deliberate removals persist across sessions.
+- **Files touched**: src/main.js, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: Codex (GPT-6)
+
+### 2026-12-12 — Preserve empty fields, colors, and living animation
+- **What changed**: Distinguish an intentionally empty saved field from no saved field, persist painted colors in LivingForms, and run living updates within the visual frame so their scale and motion survive rendering.
+- **Why it fits the premise**: Keeps the cultivated field faithful to the user’s edits and preserves the organism’s embodied behavior in the shared scene.
+- **Files touched**: src/main.js, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: Codex (GPT-6)
+
+### 2026-12-12 — Persist newly added organisms immediately
+- **What changed**: Save the living field when a palette shape is added, including when Cultivate mode is off.
+- **Why it fits the premise**: A new organism becomes part of the shared field immediately and survives a reload without waiting for background cultivation.
+- **Files touched**: src/main.js, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: Codex (GPT-6)
+
+### 2026-12-12 — Import exported organisms
+- **What changed**: Added `.organism` file import with validation, duplicate identity protection, scene restoration, selection, and immediate field persistence; corrected export selection to follow the selected scene form.
+- **Why it fits the premise**: Organisms can now travel between fields and continue their private identity and lived state.
+- **Files touched**: src/main.js, docs/DEVELOPMENT.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: Codex (GPT-6)
+
+### 2026-12-12 — Add Copilot project guidance
+- **What changed**: Added `.github/copilot-instructions.md` with project priorities, data-consent rules, validation expectations, repository map, and current fragile areas.
+- **Why it fits the premise**: The guidance protects organism identity, private-language history, user control, and stable modular development across future contributors.
+- **Files touched**: .github/copilot-instructions.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: Codex (GPT-6)
+
+### 2026-12-12 — Repository instruction paths and verification
+- **What changed**: Added path-specific instructions for confirmed UI and audio areas plus a provisional core-contracts file; connected the Copilot guide to those rules and verified repository paths against the actual tree and package scripts.
+- **Why it fits the premise**: Makes future changes safer and keeps privacy, persistence, modularity, accessibility, and validation rules visible to every coding agent.
+- **Files touched**: .github/copilot-instructions.md, .github/instructions/visual-identity.instructions.md, .github/instructions/media-generation.instructions.md, .github/instructions/core-contracts.instructions.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: Codex (GPT-6)
+
+- **Open gap**: `AGENTS.md` was not added because the repository write review rejected that file creation; no source or runtime files were changed.
+
+### 2026-12-12 — Add live organism state readout
+- **What changed**: Added an accessible selection-HUD readout showing the selected organism’s current energy and mood, updated during the visual frame.
+- **Why it fits the premise**: Makes internal organism state visible without replacing the embodied visual language or adding a separate control surface.
+- **Files touched**: index.html, src/main.js, src/style.css, docs/DEVELOPMENT.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: Codex (GPT-6)
+
+
+### 2026-12-12 — Add living HUD motion treatment
+- **What changed**: Added restrained scanline and orbital overlays, animated selection-HUD halo and breathing glow, and reduced-motion fallbacks.
+- **Why it fits the premise**: Gives the organism state surface a richer audiovisual identity while keeping motion subtle, pointer-safe, and accessible.
+- **Files touched**: src/style.css, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: Codex (GPT-6)
+
+
+### 2026-12-12 — Harden organism persistence and import
+- **What changed**: Persist fresh starter fields, autosave live organism state outside Cultivate, restore imported materials with saved colors, reject non-string IDs, and preserve user-added shapes during delayed startup attachment.
+- **Why it fits the premise**: Protects continuity of organism identity and lived state across reloads, imports, and startup timing.
+- **Files touched**: src/main.js, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: Codex (GPT-6)
+
+
+### 2026-12-12 — Add persistent organism naming
+- What changed: Added editable selected-organism names, persisted in field autosaves and .organism export/import, and shown in the selection HUD.
+- Why it fits the premise: Gives each living form a human-readable identity without replacing its generated organism ID or private language identity.
+- Files touched: src/visual/LivingForm.js, src/main.js, index.html, docs/DEVELOPMENT.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- Verification: Pending CI on the resulting branch head.
+- Signed: Codex (GPT-6)
+
+
+### 2026-12-12 — Fix saved-field restore hook ordering
+- What changed: Initialized the bound deletion hook before saved-field restoration can invoke it.
+- Why it fits the premise: Returning users must reliably recover their existing organisms and private histories instead of failing during startup.
+- Files touched: src/main.js, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- Verification: Pending CI on the resulting branch head.
+- Signed: Codex (GPT-6)
+
+
+### 2026-12-12 — Throttle living HUD announcements
+- What changed: Separated the frame-rate visual energy/mood readout from a screen-reader-only polite announcement updated at most every two seconds.
+- Why it fits the premise: Keeps organism state visible and expressive without flooding assistive technology users with animation-frame updates.
+- Files touched: index.html, src/main.js, src/style.css, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- Verification: CI passed on the prior head; re-running after this accessibility refinement.
+- Signed: Codex (GPT-6)
+
+
+### 2026-12-12 — Version and validate organism data
+- What changed: Added explicit organism schema/version metadata, backward-compatible validation for legacy files, bounded IDs/types/names/memory/lineage/state values, and safe skipping of malformed saved organisms.
+- Why it fits the premise: Long-lived creative organisms need portable contracts and predictable recovery without silently accepting corrupted or unsafe state.
+- Files touched: src/visual/LivingForm.js, src/main.js, docs/DEVELOPMENT.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- Verification: CI pending on the resulting branch head.
+- Signed: Codex (GPT-6)

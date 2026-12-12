@@ -499,7 +499,7 @@ class VisualEngine {
     const hud = $('selection-hud');
     if (id) {
       const s = this.shapes.find((x) => x.id === id);
-      $('sel-name').textContent = s ? `${s.type} #${s.id}` : 'Shape';
+      $('sel-name').textContent = s?.livingForm?.name?.trim() || (s ? `${s.type} #${s.id}` : 'Shape');
       hud.hidden = false;
     } else {
       hud.hidden = true;
@@ -538,6 +538,10 @@ class VisualEngine {
     if (!s) return;
     s.color1 = c1;
     s.color2 = c2 || c1;
+    if (s.livingForm) {
+      s.livingForm.color1 = s.color1;
+      s.livingForm.color2 = s.color2;
+    }
     const col1 = new THREE.Color(c1);
     const col2 = new THREE.Color(c2 || c1);
     let i = 0;
@@ -692,17 +696,38 @@ class VisualEngine {
     const t = this.clock.elapsedTime;
     const fft = state.audio?.fft();
     const bands = this.bands(fft);
+    this.shapes.forEach(s => s.livingForm?.tick(dt, bands, state.pulse));
+    if (window.__living && Date.now() - living.lastCultivateSave > 30000) {
+      saveLivingField();
+      living.lastCultivateSave = Date.now();
+    }
     const active = state.visualMode !== 'independent';
     const pulse = state.visualMode === 'audio' && active ? 0 : Math.sin(t * Math.PI * 2 * state.pulse);
     const audioExpand = active ? bands.bass * state.bassMap : 0;
 
+    const selectedShape = this.shapes.find(shape => shape.id === state.selectedId);
+    const selectedForm = selectedShape?.livingForm;
+    const stateEl = $('sel-state');
+    if (stateEl) {
+      const stateText = selectedForm
+        ? `energy ${Math.round(selectedForm.energy * 100)}% · mood ${selectedForm.mood >= 0 ? '+' : ''}${selectedForm.mood.toFixed(2)}`
+        : '';
+      stateEl.textContent = stateText;
+      if (selectedForm && Date.now() - living.lastStateAnnouncement > 2000) {
+        const liveState = $('sel-state-live');
+        if (liveState) liveState.textContent = stateText;
+        living.lastStateAnnouncement = Date.now();
+      }
+    }
+
     this.shapes.forEach((s, i) => {
       const mesh = s.mesh;
-      const scale = s.baseScale * (1 + audioExpand * 0.45 + pulse * 0.03 * state.depth);
+      const lifeScale = s.livingForm ? mesh.scale.x : s.baseScale;
+      const scale = lifeScale * (1 + audioExpand * 0.45 + pulse * 0.03 * state.depth);
       mesh.scale.setScalar(scale);
       mesh.rotation.y += dt * (0.06 + bands.mid * state.midMap * 0.7) * state.rotation * (i % 2 ? 1 : -0.85);
       mesh.rotation.x += dt * (0.03 + bands.high * state.highMap * 0.35);
-      mesh.rotation.z = Math.sin(t * 0.11 + i) * 0.1 * state.depth;
+      if (!s.livingForm) mesh.rotation.z = Math.sin(t * 0.11 + i) * 0.1 * state.depth;
     });
 
     if (this.bgParticles) {
@@ -1058,6 +1083,7 @@ function bindUI() {
   });
 
   $('sel-delete').onclick = () => visual?.deleteSelected();
+  if ($('sel-rename')) $('sel-rename').onclick = () => renameSelectedOrganism();
   $('clear-scene').onclick = () => {
     visual?.clearAll();
     uiSound.whoosh();
@@ -1300,6 +1326,7 @@ async function runIntro() {
       // seed a couple of starter forms
       visual.addShape('metatron');
       visual.addShape('flower');
+      visual.__starterIds = new Set(visual.shapes.map(shape => shape.id));
       visual.select(null);
       $('rack').classList.add('open');
     }, 100);
@@ -1324,50 +1351,133 @@ import { LivingForm } from './visual/LivingForm.js';
 const living = {
   forms: [],          // LivingForm instances
   cultivate: false,   // autonomous evolution loop
-  lastCultivateSave: 0
+  lastCultivateSave: 0,
+  lastStateAnnouncement: 0
 };
 
-// Monkey-patch / extend the existing visual engine after it is created
+// Connect scene shapes to their persistent LivingForm state.
 function attachLivingSystem(visualEngine) {
   if (!visualEngine) return;
 
-  // When a shape is added through the normal palette, wrap it as LivingForm
-  const originalAddShape = visualEngine.addShape?.bind(visualEngine);
-  if (originalAddShape) {
-    visualEngine.addShape = function(type) {
-      const entry = originalAddShape(type);
-      if (entry && entry.mesh) {
-        const lf = new LivingForm({
-          type,
-          color1: state.primaryColor,
-          color2: state.secondaryColor,
+  let savedForms = [];
+  let hasSavedField = false;
+  try {
+    const raw = localStorage.getItem('artflow-living-field');
+    const data = raw && JSON.parse(raw);
+    if (Array.isArray(data?.forms)) {
+      hasSavedField = true;
+      savedForms = data.forms.filter(saved => {
+        try {
+          LivingForm.validateData(saved);
+          return true;
+        } catch (error) {
+          console.warn('[Living] Skipping invalid saved organism', error.message);
+          return false;
+        }
+      });
+    }
+  } catch (error) {
+    console.warn('[Living] Could not read saved field', error);
+  }
+
+  const registerShape = (entry, saved = null) => {
+    if (!entry?.mesh || entry.livingId) return null;
+    const form = saved
+      ? LivingForm.fromJSON(saved, () => entry.mesh)
+      : new LivingForm({
+          type: entry.type,
+          color1: entry.color1 || state.primaryColor,
+          color2: entry.color2 || state.secondaryColor,
           mesh: entry.mesh
         });
-        lf.baseScale = entry.baseScale || entry.mesh.scale.x;
-        living.forms.push(lf);
-        entry.livingId = lf.id;
-        console.log('[Living] New organism born:', lf.id, type);
+    form.mesh = entry.mesh;
+    form.baseScale = saved?.baseScale ?? entry.baseScale ?? entry.mesh.scale.x;
+    entry.baseScale = form.baseScale;
+    entry.mesh.scale.setScalar(form.baseScale);
+    entry.color1 = form.color1;
+    entry.color2 = form.color2;
+    let materialIndex = 0;
+    entry.mesh.traverse(object => {
+      if (object.material?.color) {
+        object.material.color.set(materialIndex++ % 2 === 0 ? form.color1 : form.color2);
       }
+    });
+    entry.livingId = form.id;
+    entry.livingForm = form;
+    living.forms.push(form);
+    return form;
+  };
+
+  const originalDeleteSelected = visualEngine.deleteSelected?.bind(visualEngine);
+  const originalAddShape = visualEngine.addShape?.bind(visualEngine);
+  if (originalAddShape) {
+    // Use the saved field in place of starter shapes to avoid duplicating it
+    // on every reload. Keep the starters for a new, empty field.
+    if (hasSavedField) {
+      const starterIds = visualEngine.__starterIds || new Set();
+      starterIds.forEach(id => {
+        state.selectedId = id;
+        originalDeleteSelected?.();
+      });
+      (visualEngine.shapes || []).forEach(entry => registerShape(entry));
+    } else {
+      (visualEngine.shapes || []).forEach(entry => registerShape(entry));
+      saveLivingField();
+    }
+    visualEngine.addShape = function(type) {
+      const entry = originalAddShape(type);
+      registerShape(entry);
+      saveLivingField();
       return entry;
     };
   }
 
-  // Hook into the animation loop by wrapping animate if possible
-  const originalAnimate = visualEngine.animate?.bind(visualEngine);
-  if (originalAnimate) {
-    visualEngine.animate = function() {
-      // Call original first so rendering still happens
-      // (we inject living tick just before render by also running here)
-      const bands = visualEngine.bands?.(state.audio?.fft()) || { bass: 0, mid: 0, high: 0 };
-      living.forms.forEach(f => f.tick(0.016, bands, state.pulse));
-      originalAnimate();
+  // Keep the organism list in step with scene deletion and clear operations.
+  if (originalDeleteSelected) {
+    visualEngine.deleteSelected = function() {
+      const entry = visualEngine.shapes?.find(shape => shape.id === state.selectedId);
+      originalDeleteSelected();
+      if (entry?.livingId) {
+        living.forms = living.forms.filter(form => form.id !== entry.livingId);
+        saveLivingField();
+      }
     };
   }
 
-  // Expose for UI
+  // Rebuild the saved field after hooks are installed, so restored shapes join
+  // the same lifecycle as shapes created in this session.
+  savedForms.forEach(saved => {
+    const previousColors = [state.primaryColor, state.secondaryColor];
+    state.primaryColor = saved.color1 || previousColors[0];
+    state.secondaryColor = saved.color2 || previousColors[1];
+    let entry;
+    try {
+      entry = originalAddShape?.(saved.type);
+    } finally {
+      [state.primaryColor, state.secondaryColor] = previousColors;
+    }
+    registerShape(entry, saved);
+  });
+  if (savedForms.length) {
+    console.log('[Living] Restored field with', savedForms.length, 'organisms');
+  }
+
+  living.importOrganism = (data) => {
+    LivingForm.validateData(data);
+    if (living.forms.some(form => form.id === data.id)) {
+      throw new Error('This organism is already in the field');
+    }
+    const entry = originalAddShape?.(data.type);
+    const form = registerShape(entry, data);
+    if (!form) throw new Error('Could not create organism');
+    entry.color1 = form.color1;
+    entry.color2 = form.color2;
+    entry.baseScale = form.baseScale;
+    saveLivingField();
+    return form;
+  };
   window.__living = living;
 }
-
 // Cultivate mode — low-power autonomous evolution
 function toggleCultivate() {
   living.cultivate = !living.cultivate;
@@ -1392,6 +1502,17 @@ function toggleCultivate() {
       }, 250);
     }
   }
+}
+
+function renameSelectedOrganism() {
+  const shape = visual?.shapes?.find(s => s.id === state.selectedId);
+  const form = shape?.livingForm;
+  if (!form) return;
+  const next = window.prompt('Name this organism', form.name || '');
+  if (next === null) return;
+  form.name = next.trim().slice(0, 48);
+  visual.select(shape.id);
+  saveLivingField();
 }
 
 function saveLivingField() {
@@ -1430,14 +1551,6 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => {
           if (typeof visual !== 'undefined' && visual) {
             attachLivingSystem(visual);
-            // Restore any previously cultivated field
-            try {
-              const raw = localStorage.getItem('artflow-living-field');
-              if (raw) {
-                const data = JSON.parse(raw);
-                console.log('[Living] Restored field with', data.forms?.length || 0, 'organisms');
-              }
-            } catch (_) {}
           }
         }, 400);
       };
@@ -1456,10 +1569,36 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('btn-cultivate').onclick = toggleCultivate;
       document.getElementById('btn-export-organism').onclick = () => {
         if (state.selectedId && living.forms.length) {
-          // export the most recently interacted or first
-          const f = living.forms[living.forms.length - 1];
+          const f = living.forms.find(form => form.id === visual?.shapes?.find(shape => shape.id === state.selectedId)?.livingId) || living.forms[living.forms.length - 1];
           exportOrganism(f.id);
           uiSound?.click?.();
+        }
+      };
+      const importInput = document.createElement('input');
+      importInput.type = 'file';
+      importInput.accept = '.organism,.json,application/json';
+      importInput.hidden = true;
+      importInput.id = 'organism-import';
+      document.body.appendChild(importInput);
+      const importButton = document.createElement('button');
+      importButton.id = 'btn-import-organism';
+      importButton.className = 'ghost full';
+      importButton.title = 'Continue an exported organism in this field';
+      importButton.textContent = 'IMPORT .ORGANISM';
+      sec.appendChild(importButton);
+      importButton.onclick = () => importInput.click();
+      importInput.onchange = async (event) => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file) return;
+        try {
+          const data = JSON.parse(await file.text());
+          const form = window.__living?.importOrganism?.(data);
+          visual?.select(visual.shapes.find(shape => shape.livingId === form.id)?.id || null);
+          $('record-state').textContent = 'Organism imported.';
+          uiSound?.whoosh?.();
+        } catch (error) {
+          $('record-state').textContent = error.message || 'Could not import organism.';
         }
       };
     }
