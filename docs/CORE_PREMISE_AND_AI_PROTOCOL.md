@@ -121,3 +121,9 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Reliable restore preserves each organism’s internal state and private-language identity across sessions; keeping deletion synchronized prevents removed forms from continuing their shared history off-scene.
 - **Files touched**: src/main.js, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: Codex (GPT-6)
+
+### 2026-12-12 — Avoid duplicating restored starter forms
+- **What changed**: When a saved field contains organisms, replace the startup starter shapes with the restored organisms instead of adding both sets.
+- **Why it fits the premise**: Keeps the same cultivated field continuous across sessions without accumulating duplicate bodies.
+- **Files touched**: src/main.js, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: Codex (GPT-6)
