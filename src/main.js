@@ -701,6 +701,15 @@ class VisualEngine {
     const pulse = state.visualMode === 'audio' && active ? 0 : Math.sin(t * Math.PI * 2 * state.pulse);
     const audioExpand = active ? bands.bass * state.bassMap : 0;
 
+    const selectedShape = this.shapes.find(shape => shape.id === state.selectedId);
+    const selectedForm = selectedShape?.livingForm;
+    const stateEl = $('sel-state');
+    if (stateEl) {
+      stateEl.textContent = selectedForm
+        ? `energy ${Math.round(selectedForm.energy * 100)}% · mood ${selectedForm.mood >= 0 ? '+' : ''}${selectedForm.mood.toFixed(2)}`
+        : '';
+    }
+
     this.shapes.forEach((s, i) => {
       const mesh = s.mesh;
       const lifeScale = s.livingForm ? mesh.scale.x : s.baseScale;
