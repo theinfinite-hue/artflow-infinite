@@ -116,3 +116,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Files touched**: docs/CORE_PREMISE_AND_AI_PROTOCOL.md, README.md (reference), re-zip
 - **Signed**: Grok (xAI)
 
+
+
+### 2026-12-11 — Repair Android Capacitor synchronization in CI
+- **What changed**: Updated the Android artifact workflow to invoke the Capacitor CLI installed by the repository's locked npm dependencies instead of an isolated temporary CLI package; this ensures the CLI resolves the local `@capacitor/android` platform package installed by `npm ci`.
+- **Why it fits the premise**: Restores a reliable, repeatable Android packaging path without changing the living-organism experience or introducing runtime dependencies.
+- **Files touched**: .github/workflows/build-artifact.yml, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: ChatGPT (GPT-6)
