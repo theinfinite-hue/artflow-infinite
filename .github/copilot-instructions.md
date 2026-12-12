@@ -11,6 +11,8 @@ ARTFlow.INFINITE is a creative environment that brings writing, visual design, m
 3. Build the few user jobs that matter most before adding new ones.
 4. Add visual and experiential identity within accessibility and performance limits.
 
+Path-specific rules live in `.github/instructions/` and apply in addition to this file. The current repository has confirmed UI, audio, and provisional core patterns there.
+
 ## Before changing code
 
 - Read the directories relevant to the issue and summarize what you found in the PR description.
