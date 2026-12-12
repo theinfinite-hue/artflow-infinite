@@ -137,3 +137,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Improves build reliability and diagnosis without changing the app experience or its core design invariants.
 - **Files touched**: .github/workflows/build-artifact.yml, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: ChatGPT (GPT-6)
+
+
+### 2026-12-11 — Install development dependencies in Android CI
+- **What changed**: Made the artifact workflow explicitly run `npm ci --include=dev` so the locally declared Capacitor CLI development dependency is installed even when the runner environment requests production-only dependencies.
+- **Why it fits the premise**: Ensures the native packaging toolchain is reproducible in CI while keeping development tooling out of the shipped application bundle.
+- **Files touched**: .github/workflows/build-artifact.yml, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: ChatGPT (GPT-6)
