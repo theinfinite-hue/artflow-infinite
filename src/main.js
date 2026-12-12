@@ -1415,6 +1415,22 @@ function attachLivingSystem(visualEngine) {
     console.log('[Living] Restored field with', savedForms.length, 'organisms');
   }
 
+  living.importOrganism = (data) => {
+    if (!data || typeof data.type !== 'string' || !data.id) {
+      throw new Error('Invalid organism file');
+    }
+    if (living.forms.some(form => form.id === data.id)) {
+      throw new Error('This organism is already in the field');
+    }
+    const entry = originalAddShape?.(data.type);
+    const form = registerShape(entry, data);
+    if (!form) throw new Error('Could not create organism');
+    entry.color1 = form.color1;
+    entry.color2 = form.color2;
+    entry.baseScale = form.baseScale;
+    saveLivingField();
+    return form;
+  };
   window.__living = living;
 }
 // Cultivate mode — low-power autonomous evolution
@@ -1497,10 +1513,36 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('btn-cultivate').onclick = toggleCultivate;
       document.getElementById('btn-export-organism').onclick = () => {
         if (state.selectedId && living.forms.length) {
-          // export the most recently interacted or first
-          const f = living.forms[living.forms.length - 1];
+          const f = living.forms.find(form => form.id === visual?.shapes?.find(shape => shape.id === state.selectedId)?.livingId) || living.forms[living.forms.length - 1];
           exportOrganism(f.id);
           uiSound?.click?.();
+        }
+      };
+      const importInput = document.createElement('input');
+      importInput.type = 'file';
+      importInput.accept = '.organism,.json,application/json';
+      importInput.hidden = true;
+      importInput.id = 'organism-import';
+      document.body.appendChild(importInput);
+      const importButton = document.createElement('button');
+      importButton.id = 'btn-import-organism';
+      importButton.className = 'ghost full';
+      importButton.title = 'Continue an exported organism in this field';
+      importButton.textContent = 'IMPORT .ORGANISM';
+      sec.appendChild(importButton);
+      importButton.onclick = () => importInput.click();
+      importInput.onchange = async (event) => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file) return;
+        try {
+          const data = JSON.parse(await file.text());
+          const form = window.__living?.importOrganism?.(data);
+          visual?.select(visual.shapes.find(shape => shape.livingId === form.id)?.id || null);
+          $('record-state').textContent = 'Organism imported.';
+          uiSound?.whoosh?.();
+        } catch (error) {
+          $('record-state').textContent = error.message || 'Could not import organism.';
         }
       };
     }
