@@ -209,3 +209,11 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - Files touched: index.html, src/main.js, src/style.css, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - Verification: CI passed on the prior head; re-running after this accessibility refinement.
 - Signed: Codex (GPT-6)
+
+
+### 2026-12-12 — Version and validate organism data
+- What changed: Added explicit organism schema/version metadata, backward-compatible validation for legacy files, bounded IDs/types/names/memory/lineage/state values, and safe skipping of malformed saved organisms.
+- Why it fits the premise: Long-lived creative organisms need portable contracts and predictable recovery without silently accepting corrupted or unsafe state.
+- Files touched: src/visual/LivingForm.js, src/main.js, docs/DEVELOPMENT.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- Verification: CI pending on the resulting branch head.
+- Signed: Codex (GPT-6)
