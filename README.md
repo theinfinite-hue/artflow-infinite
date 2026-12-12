@@ -17,19 +17,6 @@ Or simply serve the folder with any static server (`npx serve .` / `python -m ht
 
 Open on your phone (same network or deployed). Add to Home Screen for a full-screen feel.
 
-## Android APK
-
-The `Build and Upload Artifact` workflow builds a debug APK on pushes to `main` or `phase-2-3-refactor`, or when manually triggered. Download the `artflow-infinite-android-apk` artifact from the workflow run; it contains `app-debug.apk`. To build locally with Node.js 24, JDK 17, and the Android SDK:
-
-```bash
-npm install
-npm run build
-npx cap sync android
-cd android && ./gradlew assembleDebug
-```
-
-The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
-
 ## What makes it different
 
 - **LivingForms** — every shape has energy, mood, age, memory, autonomy.
