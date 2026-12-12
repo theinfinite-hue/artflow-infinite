@@ -709,9 +709,15 @@ class VisualEngine {
     const selectedForm = selectedShape?.livingForm;
     const stateEl = $('sel-state');
     if (stateEl) {
-      stateEl.textContent = selectedForm
+      const stateText = selectedForm
         ? `energy ${Math.round(selectedForm.energy * 100)}% · mood ${selectedForm.mood >= 0 ? '+' : ''}${selectedForm.mood.toFixed(2)}`
         : '';
+      stateEl.textContent = stateText;
+      if (selectedForm && Date.now() - living.lastStateAnnouncement > 2000) {
+        const liveState = $('sel-state-live');
+        if (liveState) liveState.textContent = stateText;
+        living.lastStateAnnouncement = Date.now();
+      }
     }
 
     this.shapes.forEach((s, i) => {
@@ -1345,7 +1351,8 @@ import { LivingForm } from './visual/LivingForm.js';
 const living = {
   forms: [],          // LivingForm instances
   cultivate: false,   // autonomous evolution loop
-  lastCultivateSave: 0
+  lastCultivateSave: 0,
+  lastStateAnnouncement: 0
 };
 
 // Connect scene shapes to their persistent LivingForm state.
