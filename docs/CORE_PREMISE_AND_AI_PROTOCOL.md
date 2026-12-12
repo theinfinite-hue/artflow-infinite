@@ -116,3 +116,74 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Files touched**: docs/CORE_PREMISE_AND_AI_PROTOCOL.md, README.md (reference), re-zip
 - **Signed**: Grok (xAI)
 
+
+
+### 2026-12-11 — Repair Android Capacitor synchronization in CI
+- **What changed**: Updated the Android artifact workflow to invoke the Capacitor CLI installed by the repository's locked npm dependencies instead of an isolated temporary CLI package; this ensures the CLI resolves the local `@capacitor/android` platform package installed by `npm ci`.
+- **Why it fits the premise**: Restores a reliable, repeatable Android packaging path without changing the living-organism experience or introducing runtime dependencies.
+- **Files touched**: .github/workflows/build-artifact.yml, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: ChatGPT (GPT-6)
+
+
+### 2026-12-11 — Make Capacitor CI invocation explicit
+- **What changed**: Updated the Android workflow to invoke `./node_modules/.bin/cap sync android` directly. The first local-CLI invocation via `npm exec -- cap` was not resolved by npm in the runner; direct invocation avoids package-exec ambiguity and uses the binary installed by the lockfile.
+- **Why it fits the premise**: Keeps Android packaging deterministic and does not alter organism behavior, private-language semantics, or user data.
+- **Files touched**: .github/workflows/build-artifact.yml, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: ChatGPT (GPT-6)
+
+
+### 2026-12-11 — Add explicit Android CI prerequisite diagnostic
+- **What changed**: Added an executable check for the project-local Capacitor CLI before Android synchronization, with a clear GitHub Actions error if the locked dependency installation did not provide it.
+- **Why it fits the premise**: Improves build reliability and diagnosis without changing the app experience or its core design invariants.
+- **Files touched**: .github/workflows/build-artifact.yml, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: ChatGPT (GPT-6)
+
+
+### 2026-12-11 — Install development dependencies in Android CI
+- **What changed**: Made the artifact workflow explicitly run `npm ci --include=dev` so the locally declared Capacitor CLI development dependency is installed even when the runner environment requests production-only dependencies.
+- **Why it fits the premise**: Ensures the native packaging toolchain is reproducible in CI while keeping development tooling out of the shipped application bundle.
+- **Files touched**: .github/workflows/build-artifact.yml, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: ChatGPT (GPT-6)
+
+
+### 2026-12-12 — Make Android CI install and verify Capacitor CLI; preserve API 37
+- **What changed**: Added an explicit project-local Capacitor CLI installation and dependency verification after the locked install; updated Android CI to provision API 37 and restored compileSdkVersion/targetSdkVersion to 37.
+- **Why it fits the premise**: Repairs the native packaging pipeline without changing organism behavior, private-language semantics, or stored user data; preserves the project's existing Android target instead of downgrading it to make CI pass.
+- **Files touched**: .github/workflows/build-artifact.yml, android/variables.gradle, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: ChatGPT (GPT-6)
+
+
+
+### 2026-12-12 — Install the complete Capacitor runtime toolchain in Android CI
+- **What changed**: Updated the Android artifact workflow to explicitly install the pinned Capacitor core, Android platform, and CLI packages together, then verify both the CLI executable and Android platform directory before synchronization.
+- **Why it fits the premise**: Makes native packaging deterministic while preserving Android API 37 and leaving organism behavior, private-language semantics, and user data unchanged.
+- **Files touched**: .github/workflows/build-artifact.yml, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: ChatGPT (GPT-6)
+
+
+### 2026-12-12 — Keep API 37 target while using available compile platform
+- **What changed**: The CI SDK repository did not publish `platforms;android-37` or Build Tools 37.0.0 at validation time. The workflow now provisions the available Android 36 platform and Build Tools 36.0.0, while the app retains targetSdkVersion 37. This will be verified by the Android Gradle build.
+- **Why it fits the premise**: Avoids an unavailable SDK dependency and preserves the intended Android 17 target behavior without changing the organism experience or user data.
+- **Files touched**: .github/workflows/build-artifact.yml, android/variables.gradle, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: ChatGPT (GPT-6)
+
+
+### 2026-12-12 — Align Android compile SDK with dependency metadata
+- **What changed**: Restored compileSdkVersion 37 and configured CI to install Android API 37 while retaining Build Tools 36.0.0; the prior APK attempt showed androidx.core 1.19.1 requires compile SDK 37 or later.
+- **Why it fits the premise**: Aligns the build toolchain with the app's declared Android dependency requirements without changing runtime behavior, private-language semantics, or user data.
+- **Files touched**: .github/workflows/build-artifact.yml, android/variables.gradle, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: ChatGPT (GPT-6)
+
+
+### 2026-12-12 — Use the SDK package available to CI
+- **What changed**: Changed the Android artifact workflow and Android variables to the published API 36 compile and target SDK. The failed run confirmed that the SDK repository did not provide `platforms;android-37`, so CI could not install or build with API 37.
+- **Why it fits the premise**: Removes the unavailable SDK prerequisite while keeping native packaging reproducible and leaving organism behavior, private-language semantics, and user data unchanged.
+- **Files touched**: .github/workflows/build-artifact.yml, android/variables.gradle, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GitHub Copilot
+
+
+### 2026-12-12 — Keep Android API 37 target with API 36 compile SDK
+- **What changed**: Kept the hosted runner on its available Android API 36 platform and Build Tools 36.0.0, restored targetSdkVersion 37, and pinned AndroidX Core to 1.17.0. AndroidX Core 1.18.0 raises compileSdk to API 36.1, while 1.17.0 predates that increase. Added an explicit CI preflight for the selected platform and build-tools directories.
+- **Why it fits the premise**: Preserves the intended Android 17 target behavior while using a reproducible SDK package available to CI; does not change the living-organism experience, private-language semantics, or user data.
+- **Files touched**: android/variables.gradle, .github/workflows/build-artifact.yml, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: ChatGPT (GPT-6)
