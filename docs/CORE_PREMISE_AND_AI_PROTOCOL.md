@@ -201,3 +201,11 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - Files touched: src/main.js, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - Verification: Pending CI on the resulting branch head.
 - Signed: Codex (GPT-6)
+
+
+### 2026-12-12 — Throttle living HUD announcements
+- What changed: Separated the frame-rate visual energy/mood readout from a screen-reader-only polite announcement updated at most every two seconds.
+- Why it fits the premise: Keeps organism state visible and expressive without flooding assistive technology users with animation-frame updates.
+- Files touched: index.html, src/main.js, src/style.css, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- Verification: CI passed on the prior head; re-running after this accessibility refinement.
+- Signed: Codex (GPT-6)
