@@ -1348,6 +1348,9 @@ window.addEventListener('beforeunload', () => {
 // ─────────────────────────────────────────────────────────────
 import { LivingForm } from './visual/LivingForm.js';
 
+const LIVING_STORAGE_KEY = 'artflow-living-field';
+const LIVING_BACKUP_KEY = 'artflow-living-field-backup';
+
 const living = {
   forms: [],          // LivingForm instances
   cultivate: false,   // autonomous evolution loop
@@ -1361,10 +1364,17 @@ function attachLivingSystem(visualEngine) {
 
   let savedForms = [];
   let hasSavedField = false;
-  try {
-    const raw = localStorage.getItem('artflow-living-field');
-    const data = raw && JSON.parse(raw);
-    if (Array.isArray(data?.forms)) {
+  const savedRaw = [LIVING_STORAGE_KEY, LIVING_BACKUP_KEY].map(key => {
+    try { return localStorage.getItem(key); } catch (error) {
+      console.warn('[Living] Could not read', key, error);
+      return null;
+    }
+  });
+  for (const raw of savedRaw) {
+    if (!raw) continue;
+    try {
+      const data = JSON.parse(raw);
+      if (!Array.isArray(data?.forms)) continue;
       hasSavedField = true;
       savedForms = data.forms.filter(saved => {
         try {
@@ -1375,9 +1385,10 @@ function attachLivingSystem(visualEngine) {
           return false;
         }
       });
+      break;
+    } catch (error) {
+      console.warn('[Living] Could not parse saved field', error);
     }
-  } catch (error) {
-    console.warn('[Living] Could not read saved field', error);
   }
 
   const registerShape = (entry, saved = null) => {
@@ -1521,7 +1532,16 @@ function saveLivingField() {
     savedAt: new Date().toISOString(),
     forms: living.forms.map(f => f.toJSON())
   };
-  localStorage.setItem('artflow-living-field', JSON.stringify(data));
+  const serialized = JSON.stringify(data);
+  try {
+    const previous = localStorage.getItem(LIVING_STORAGE_KEY);
+    if (previous) localStorage.setItem(LIVING_BACKUP_KEY, previous);
+    localStorage.setItem(LIVING_STORAGE_KEY, serialized);
+    return true;
+  } catch (error) {
+    console.warn('[Living] Could not save field; previous backup retained', error);
+    return false;
+  }
 }
 
 function exportOrganism(id) {
