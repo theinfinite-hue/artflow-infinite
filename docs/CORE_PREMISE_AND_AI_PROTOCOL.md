@@ -144,3 +144,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Ensures the native packaging toolchain is reproducible in CI while keeping development tooling out of the shipped application bundle.
 - **Files touched**: .github/workflows/build-artifact.yml, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: ChatGPT (GPT-6)
+
+
+### 2026-12-12 — Make Android CI install and verify Capacitor CLI; preserve API 37
+- **What changed**: Added an explicit project-local Capacitor CLI installation and dependency verification after the locked install; updated Android CI to provision API 37 and restored compileSdkVersion/targetSdkVersion to 37.
+- **Why it fits the premise**: Repairs the native packaging pipeline without changing organism behavior, private-language semantics, or stored user data; preserves the project's existing Android target instead of downgrading it to make CI pass.
+- **Files touched**: .github/workflows/build-artifact.yml, android/variables.gradle, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: ChatGPT (GPT-6)
