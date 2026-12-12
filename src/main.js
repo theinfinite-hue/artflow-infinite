@@ -1366,7 +1366,15 @@ function attachLivingSystem(visualEngine) {
     const data = raw && JSON.parse(raw);
     if (Array.isArray(data?.forms)) {
       hasSavedField = true;
-      savedForms = data.forms.filter(saved => saved && typeof saved.type === 'string');
+      savedForms = data.forms.filter(saved => {
+        try {
+          LivingForm.validateData(saved);
+          return true;
+        } catch (error) {
+          console.warn('[Living] Skipping invalid saved organism', error.message);
+          return false;
+        }
+      });
     }
   } catch (error) {
     console.warn('[Living] Could not read saved field', error);
@@ -1455,9 +1463,7 @@ function attachLivingSystem(visualEngine) {
   }
 
   living.importOrganism = (data) => {
-    if (!data || typeof data.type !== 'string' || typeof data.id !== 'string' || !data.id) {
-      throw new Error('Invalid organism file');
-    }
+    LivingForm.validateData(data);
     if (living.forms.some(form => form.id === data.id)) {
       throw new Error('This organism is already in the field');
     }
