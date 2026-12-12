@@ -32,11 +32,12 @@ jobs:
       - name: Install dependencies
         run: npm ci --include=dev --no-audit --no-fund
 
-      - name: Ensure Capacitor CLI is installed locally
+      - name: Ensure Capacitor packages are installed locally
         run: |
-          npm install --no-save --include=dev --no-package-lock --no-audit --no-fund @capacitor/cli@9.1.1
-          npm ls @capacitor/cli @capacitor/android --depth=0
+          npm install --no-save --include=dev --no-package-lock --no-audit --no-fund @capacitor/core@9.1.1 @capacitor/android@9.1.1 @capacitor/cli@9.1.1
+          npm ls @capacitor/core @capacitor/android @capacitor/cli --depth=0
           test -x ./node_modules/.bin/cap
+          test -d ./node_modules/@capacitor/android
 
       - name: Build web application
         run: npm run build
