@@ -538,6 +538,10 @@ class VisualEngine {
     if (!s) return;
     s.color1 = c1;
     s.color2 = c2 || c1;
+    if (s.livingForm) {
+      s.livingForm.color1 = s.color1;
+      s.livingForm.color2 = s.color2;
+    }
     const col1 = new THREE.Color(c1);
     const col2 = new THREE.Color(c2 || c1);
     let i = 0;
@@ -692,17 +696,19 @@ class VisualEngine {
     const t = this.clock.elapsedTime;
     const fft = state.audio?.fft();
     const bands = this.bands(fft);
+    this.shapes.forEach(s => s.livingForm?.tick(dt, bands, state.pulse));
     const active = state.visualMode !== 'independent';
     const pulse = state.visualMode === 'audio' && active ? 0 : Math.sin(t * Math.PI * 2 * state.pulse);
     const audioExpand = active ? bands.bass * state.bassMap : 0;
 
     this.shapes.forEach((s, i) => {
       const mesh = s.mesh;
-      const scale = s.baseScale * (1 + audioExpand * 0.45 + pulse * 0.03 * state.depth);
+      const lifeScale = s.livingForm ? mesh.scale.x : s.baseScale;
+      const scale = lifeScale * (1 + audioExpand * 0.45 + pulse * 0.03 * state.depth);
       mesh.scale.setScalar(scale);
       mesh.rotation.y += dt * (0.06 + bands.mid * state.midMap * 0.7) * state.rotation * (i % 2 ? 1 : -0.85);
       mesh.rotation.x += dt * (0.03 + bands.high * state.highMap * 0.35);
-      mesh.rotation.z = Math.sin(t * 0.11 + i) * 0.1 * state.depth;
+      if (!s.livingForm) mesh.rotation.z = Math.sin(t * 0.11 + i) * 0.1 * state.depth;
     });
 
     if (this.bgParticles) {
@@ -1332,10 +1338,12 @@ function attachLivingSystem(visualEngine) {
   if (!visualEngine) return;
 
   let savedForms = [];
+  let hasSavedField = false;
   try {
     const raw = localStorage.getItem('artflow-living-field');
     const data = raw && JSON.parse(raw);
     if (Array.isArray(data?.forms)) {
+      hasSavedField = true;
       savedForms = data.forms.filter(saved => saved && typeof saved.type === 'string');
     }
   } catch (error) {
@@ -1357,6 +1365,7 @@ function attachLivingSystem(visualEngine) {
     entry.baseScale = form.baseScale;
     entry.mesh.scale.setScalar(form.baseScale);
     entry.livingId = form.id;
+    entry.livingForm = form;
     living.forms.push(form);
     return form;
   };
@@ -1365,7 +1374,7 @@ function attachLivingSystem(visualEngine) {
   if (originalAddShape) {
     // Use the saved field in place of starter shapes to avoid duplicating it
     // on every reload. Keep the starters for a new, empty field.
-    if (savedForms.length) visualEngine.clearAll?.();
+    if (hasSavedField) visualEngine.clearAll?.();
     else (visualEngine.shapes || []).forEach(entry => registerShape(entry));
     visualEngine.addShape = function(type) {
       const entry = originalAddShape(type);
@@ -1405,14 +1414,6 @@ function attachLivingSystem(visualEngine) {
     console.log('[Living] Restored field with', savedForms.length, 'organisms');
   }
 
-  const originalAnimate = visualEngine.animate?.bind(visualEngine);
-  if (originalAnimate) {
-    visualEngine.animate = function() {
-      const bands = visualEngine.bands?.(state.audio?.fft()) || { bass: 0, mid: 0, high: 0 };
-      living.forms.forEach(form => form.tick(0.016, bands, state.pulse));
-      originalAnimate();
-    };
-  }
   window.__living = living;
 }
 // Cultivate mode — low-power autonomous evolution
