@@ -183,6 +183,11 @@ button.tool.active { background: #10303a; border-color: var(--accent); color: va
 .stage-overlay span + span { margin-left: auto; }
 #shape-count { opacity: 0.8; }
 
+.selection-state {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
 .selection-hud {
   position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
   background: #0e1726ee; border: 1px solid var(--border-strong);
