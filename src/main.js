@@ -1331,6 +1331,17 @@ const living = {
 function attachLivingSystem(visualEngine) {
   if (!visualEngine) return;
 
+  let savedForms = [];
+  try {
+    const raw = localStorage.getItem('artflow-living-field');
+    const data = raw && JSON.parse(raw);
+    if (Array.isArray(data?.forms)) {
+      savedForms = data.forms.filter(saved => saved && typeof saved.type === 'string');
+    }
+  } catch (error) {
+    console.warn('[Living] Could not read saved field', error);
+  }
+
   const registerShape = (entry, saved = null) => {
     if (!entry?.mesh || entry.livingId) return null;
     const form = saved
@@ -1350,8 +1361,10 @@ function attachLivingSystem(visualEngine) {
 
   const originalAddShape = visualEngine.addShape?.bind(visualEngine);
   if (originalAddShape) {
-    // The two initial shapes were created before this hook is attached.
-    (visualEngine.shapes || []).forEach(entry => registerShape(entry));
+    // Use the saved field in place of starter shapes to avoid duplicating it
+    // on every reload. Keep the starters for a new, empty field.
+    if (savedForms.length) visualEngine.clearAll?.();
+    else (visualEngine.shapes || []).forEach(entry => registerShape(entry));
     visualEngine.addShape = function(type) {
       const entry = originalAddShape(type);
       registerShape(entry);
@@ -1373,27 +1386,20 @@ function attachLivingSystem(visualEngine) {
 
   // Rebuild the saved field after hooks are installed, so restored shapes join
   // the same lifecycle as shapes created in this session.
-  try {
-    const raw = localStorage.getItem('artflow-living-field');
-    const data = raw && JSON.parse(raw);
-    if (Array.isArray(data?.forms)) {
-      data.forms.forEach(saved => {
-        if (!saved || typeof saved.type !== 'string') return;
-        const previousColors = [state.primaryColor, state.secondaryColor];
-        state.primaryColor = saved.color1 || previousColors[0];
-        state.secondaryColor = saved.color2 || previousColors[1];
-        let entry;
-        try {
-          entry = originalAddShape?.(saved.type);
-        } finally {
-          [state.primaryColor, state.secondaryColor] = previousColors;
-        }
-        registerShape(entry, saved);
-      });
-      console.log('[Living] Restored field with', data.forms.length, 'organisms');
+  savedForms.forEach(saved => {
+    const previousColors = [state.primaryColor, state.secondaryColor];
+    state.primaryColor = saved.color1 || previousColors[0];
+    state.secondaryColor = saved.color2 || previousColors[1];
+    let entry;
+    try {
+      entry = originalAddShape?.(saved.type);
+    } finally {
+      [state.primaryColor, state.secondaryColor] = previousColors;
     }
-  } catch (error) {
-    console.warn('[Living] Could not restore saved field', error);
+    registerShape(entry, saved);
+  });
+  if (savedForms.length) {
+    console.log('[Living] Restored field with', savedForms.length, 'organisms');
   }
 
   const originalAnimate = visualEngine.animate?.bind(visualEngine);
