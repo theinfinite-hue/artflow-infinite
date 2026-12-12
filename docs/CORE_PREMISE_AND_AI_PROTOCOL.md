@@ -165,3 +165,9 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Signed**: Codex (GPT-6)
 
 - **Open gap**: `AGENTS.md` was not added because the repository write review rejected that file creation; no source or runtime files were changed.
+
+### 2026-12-12 — Add live organism state readout
+- **What changed**: Added an accessible selection-HUD readout showing the selected organism’s current energy and mood, updated during the visual frame.
+- **Why it fits the premise**: Makes internal organism state visible without replacing the embodied visual language or adding a separate control surface.
+- **Files touched**: index.html, src/main.js, src/style.css, docs/DEVELOPMENT.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: Codex (GPT-6)
