@@ -1379,6 +1379,7 @@ function attachLivingSystem(visualEngine) {
     visualEngine.addShape = function(type) {
       const entry = originalAddShape(type);
       registerShape(entry);
+      saveLivingField();
       return entry;
     };
   }
