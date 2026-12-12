@@ -499,7 +499,7 @@ class VisualEngine {
     const hud = $('selection-hud');
     if (id) {
       const s = this.shapes.find((x) => x.id === id);
-      $('sel-name').textContent = s ? `${s.type} #${s.id}` : 'Shape';
+      $('sel-name').textContent = s?.livingForm?.name?.trim() || (s ? `${s.type} #${s.id}` : 'Shape');
       hud.hidden = false;
     } else {
       hud.hidden = true;
@@ -1077,6 +1077,7 @@ function bindUI() {
   });
 
   $('sel-delete').onclick = () => visual?.deleteSelected();
+  if ($('sel-rename')) $('sel-rename').onclick = () => renameSelectedOrganism();
   $('clear-scene').onclick = () => {
     visual?.clearAll();
     uiSound.whoosh();
@@ -1488,6 +1489,17 @@ function toggleCultivate() {
       }, 250);
     }
   }
+}
+
+function renameSelectedOrganism() {
+  const shape = visual?.shapes?.find(s => s.id === state.selectedId);
+  const form = shape?.livingForm;
+  if (!form) return;
+  const next = window.prompt('Name this organism', form.name || '');
+  if (next === null) return;
+  form.name = next.trim().slice(0, 48);
+  visual.select(shape.id);
+  saveLivingField();
 }
 
 function saveLivingField() {
