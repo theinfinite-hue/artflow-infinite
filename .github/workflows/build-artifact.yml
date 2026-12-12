@@ -62,6 +62,11 @@ jobs:
           packages: platform-tools platforms;android-36 build-tools;36.0.0
           accept-android-sdk-licenses: true
 
+      - name: Verify Android SDK prerequisites
+        run: |
+          test -d "$ANDROID_HOME/platforms/android-36" || { echo "::error::Android SDK platform API 36 is missing; setup-android did not install platforms;android-36."; exit 1; }
+          test -d "$ANDROID_HOME/build-tools/36.0.0" || { echo "::error::Android Build Tools 36.0.0 are missing."; exit 1; }
+
       - name: Build Android debug APK
         working-directory: android
         run: ./gradlew --no-daemon --build-cache --stacktrace assembleDebug
