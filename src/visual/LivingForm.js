@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { PrivateLanguage } from './PrivateLanguage.js';
 
 let nextOrganismId = 1;
+export const ORGANISM_SCHEMA = 'artflow-organism';
+export const ORGANISM_SCHEMA_VERSION = 2;
 
 export class LivingForm {
   constructor({ type = 'icosahedron', color1 = '#37e5ef', color2 = '#f04a9a', mesh = null } = {}) {
@@ -112,6 +114,8 @@ export class LivingForm {
 
   toJSON() {
     return {
+      schema: ORGANISM_SCHEMA,
+      version: ORGANISM_SCHEMA_VERSION,
       id: this.id,
       type: this.type,
       name: this.name,
@@ -129,7 +133,25 @@ export class LivingForm {
     };
   }
 
+  static validateData(data) {
+    if (!data || typeof data !== 'object') throw new Error('Invalid organism data');
+    if (data.schema && data.schema !== ORGANISM_SCHEMA) throw new Error('Unsupported organism schema');
+    if (data.version != null && (!Number.isInteger(data.version) || data.version < 1 || data.version > ORGANISM_SCHEMA_VERSION)) {
+      throw new Error('Unsupported organism version');
+    }
+    if (typeof data.id !== 'string' || data.id.length < 1 || data.id.length > 128) throw new Error('Invalid organism id');
+    if (typeof data.type !== 'string' || data.type.length < 1 || data.type.length > 64) throw new Error('Invalid organism type');
+    if (data.name != null && (typeof data.name !== 'string' || data.name.length > 48)) throw new Error('Invalid organism name');
+    if (data.memory != null && (!Array.isArray(data.memory) || data.memory.length > 256)) throw new Error('Invalid organism memory');
+    if (data.lineage != null && (!Array.isArray(data.lineage) || data.lineage.length > 128)) throw new Error('Invalid organism lineage');
+    for (const key of ['energy', 'mood', 'baseScale', 'autonomy']) {
+      if (data[key] != null && !Number.isFinite(Number(data[key]))) throw new Error('Invalid organism state');
+    }
+    return true;
+  }
+
   static fromJSON(data, meshFactory) {
+    LivingForm.validateData(data);
     const form = new LivingForm({ type: data.type, color1: data.color1, color2: data.color2 });
     form.id = data.id;
     form.name = typeof data.name === 'string' ? data.name.slice(0, 48) : '';
