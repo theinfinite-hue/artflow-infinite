@@ -1393,6 +1393,7 @@ function attachLivingSystem(visualEngine) {
     return form;
   };
 
+  const originalDeleteSelected = visualEngine.deleteSelected?.bind(visualEngine);
   const originalAddShape = visualEngine.addShape?.bind(visualEngine);
   if (originalAddShape) {
     // Use the saved field in place of starter shapes to avoid duplicating it
@@ -1417,7 +1418,6 @@ function attachLivingSystem(visualEngine) {
   }
 
   // Keep the organism list in step with scene deletion and clear operations.
-  const originalDeleteSelected = visualEngine.deleteSelected?.bind(visualEngine);
   if (originalDeleteSelected) {
     visualEngine.deleteSelected = function() {
       const entry = visualEngine.shapes?.find(shape => shape.id === state.selectedId);
