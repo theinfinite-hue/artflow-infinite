@@ -8,6 +8,7 @@ export class LivingForm {
   constructor({ type = 'icosahedron', color1 = '#37e5ef', color2 = '#f04a9a', mesh = null } = {}) {
     this.id = 'org_' + (nextOrganismId++) + '_' + Math.random().toString(36).slice(2, 6);
     this.type = type;
+    this.name = '';
     this.born = Date.now();
     this.age = 0;
     this.energy = 0.55 + Math.random() * 0.3;
@@ -113,6 +114,7 @@ export class LivingForm {
     return {
       id: this.id,
       type: this.type,
+      name: this.name,
       born: this.born,
       age: this.age,
       energy: this.energy,
@@ -130,6 +132,7 @@ export class LivingForm {
   static fromJSON(data, meshFactory) {
     const form = new LivingForm({ type: data.type, color1: data.color1, color2: data.color2 });
     form.id = data.id;
+    form.name = typeof data.name === 'string' ? data.name.slice(0, 48) : '';
     form.born = data.born;
     form.age = data.age || 0;
     form.energy = data.energy ?? 0.5;
