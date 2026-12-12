@@ -151,3 +151,9 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Organisms can now travel between fields and continue their private identity and lived state.
 - **Files touched**: src/main.js, docs/DEVELOPMENT.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: Codex (GPT-6)
+
+### 2026-12-12 — Add Copilot project guidance
+- **What changed**: Added `.github/copilot-instructions.md` with project priorities, data-consent rules, validation expectations, repository map, and current fragile areas.
+- **Why it fits the premise**: The guidance protects organism identity, private-language history, user control, and stable modular development across future contributors.
+- **Files touched**: .github/copilot-instructions.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: Codex (GPT-6)
