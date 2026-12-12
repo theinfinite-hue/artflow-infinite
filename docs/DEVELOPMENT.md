@@ -94,6 +94,7 @@ The original APK was a pure WebView shell. You can:
 **Near-term (can be done in one focused session)**
 - [x] Name organisms (persist with the organism file)
 - [x] Visible energy / mood indicator on selected form
+- [x] Versioned organism data and bounded import validation
 - [ ] Better cultivate mode (pause when battery critical, richer overnight journal)
 - [x] Import `.organism.json` files via file picker
 - [ ] Simple “What are you noticing?” long-press that speaks current sensor state in private language + optional plain text
