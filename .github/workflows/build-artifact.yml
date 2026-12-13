@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - phase-2-3-refactor
+      - feat/mobile-companion-workspace
   pull_request:
     branches:
       - main
