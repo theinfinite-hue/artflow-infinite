@@ -312,8 +312,9 @@ export class PrivateLanguage {
  * Stage-1 Environmental Nervous System
  */
 export class EventWatcher {
-  constructor(formsGetter) {
+  constructor(formsGetter, onEvent = null) {
     this.getForms = formsGetter;
+    this.onEvent = typeof onEvent === 'function' ? onEvent : null;
     this.last = { battery: null, light: null, orient: null, audio: 0, touch: Date.now() };
     this.started = false;
   }
@@ -405,6 +406,8 @@ export class EventWatcher {
   }
 
   broadcast(eventType, intensity = 0.7) {
+    // The shared companion can observe the event, but does not persist it by default.
+    this.onEvent?.({ type: eventType, intensity, source: 'environment' });
     const forms = this.getForms() || [];
     forms.forEach(f => {
       if (!f.language) {
