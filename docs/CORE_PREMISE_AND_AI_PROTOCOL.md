@@ -233,3 +233,11 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - Files touched: docs/DEVELOPMENT.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - Verification: CI status is tracked separately; browser, mobile, storage-quota, and assistive-technology checks remain explicitly open.
 - Signed: Codex (GPT-6)
+
+
+### 2026-12-13 — Lock organism state and persistence contract
+- What changed: Added a canonical organism identity/state/metadata shape, intent-event and reducer rules, persistence adapter boundary, history model, migration requirements, and explicit implementation status.
+- Why it fits the premise: Protects organism identity while separating lived state from rendering, controls, and storage.
+- Files touched: docs/ORGANISM_STATE_CONTRACT.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- Verification: Documentation-only contract; runtime reducer and adapter remain explicitly open.
+- Signed: Codex (GPT-6)
