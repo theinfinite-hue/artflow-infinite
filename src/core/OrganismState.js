@@ -39,7 +39,7 @@ export function createOrganismState({
 }
 
 export function snapshotOrganism(organism) {
-  return structuredClone ? structuredClone(organism) : JSON.parse(JSON.stringify(organism));
+  return typeof structuredClone === 'function' ? structuredClone(organism) : JSON.parse(JSON.stringify(organism));
 }
 
 export function reduceOrganism(previous, event, context = {}) {
