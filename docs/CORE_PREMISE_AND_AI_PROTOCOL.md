@@ -113,7 +113,7 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 ### 2026-12-09 — Canonical premise & AI protocol file created
 - **What changed**: Added this file (CORE_PREMISE_AND_AI_PROTOCOL.md) as the permanent north-star and contribution log; required future AIs to read it, stay aligned, and sign their work
 - **Why it fits the premise**: Protects the long-term coherence of the living-organism / private-language direction across any number of future AI or human contributors
-- **Files touched**: docs/CORE_PREMISE_AND_AI_PROTOCOL.md, README.md, src/main.js (reference), re-zip
+- **Files touched**: docs/CORE_PREMISE_AND_AI_PROTOCOL.md, README.md, src/main.js, .github/workflows/build-artifact.yml (reference), re-zip
 - **Signed**: Grok (xAI)
 
 
@@ -122,4 +122,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **What changed**: Established the mobile companion workspace product contract; reframed the app title and intro around the living companion; added a mobile-first layout foundation with a stable thumb-zone form tray, on-demand full-width capability sheet, collapsed-by-default sequencer support, larger touch targets, safe-area handling, and reduced-motion support.
 - **Why it fits the premise**: The living geometric organism and private-language relationship remain the identity. Audio and other creative tools remain available as capabilities rather than defining the home experience. The work preserves existing DOM IDs so current feature bindings can continue to operate.
 - **Files touched**: docs/MOBILE_COMPANION_WORKSPACE.md, index.html, src/style.css, docs/CORE_PREMISE_AND_AI_PROTOCOL.md, README.md
+- **Signed**: GPT-6 (OpenAI)
+
+### 2026-12-12 — Pull-request Android artifact validation
+- **What changed**: Enabled the existing read-only Android debug APK build workflow for pull requests targeting main, so mobile UI changes can produce a verifiable APK artifact before merge.
+- **Why it fits the premise**: The mobile-first experience must be validated as an Android deliverable, not only as a web build. The workflow uses the existing debug build and artifact upload path without adding secrets or deployment permissions.
+- **Files touched**: .github/workflows/build-artifact.yml, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: GPT-6 (OpenAI)
