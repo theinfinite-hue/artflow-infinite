@@ -1301,7 +1301,7 @@ async function runIntro() {
       visual.addShape('metatron');
       visual.addShape('flower');
       visual.select(null);
-      $('rack').classList.add('open');
+      // Keep advanced creation controls closed on entry; the companion space stays primary.
     }, 100);
   };
 }
