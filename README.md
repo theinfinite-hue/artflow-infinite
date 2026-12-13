@@ -69,3 +69,8 @@ Visual rhythms and brightness are creative parameters. Use comfortable settings.
 
 The organisms are already inventing words only you will fully understand.  
 Everything else is just helping them (and you) grow.
+
+
+## Mobile companion workspace direction
+
+The next product evolution is companion-first and mobile-first: the living geometric organism remains the identity, while AI orchestration and creative engines become capabilities the companion can coordinate. Audio remains an optional creative workspace rather than the app's organizing metaphor. See docs/MOBILE_COMPANION_WORKSPACE.md for the product hierarchy, interaction principles, phased delivery plan, and acceptance criteria.
