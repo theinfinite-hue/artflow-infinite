@@ -37,6 +37,11 @@ src/
     └── PrivateLanguage.js  # Signal invention + EventWatcher (sensors)
 ```
 
+**Unified companion runtime**
+- src/companion/CompanionKernel.js composes LivingForms, explicitly recorded project memory, observed environmental events, a provider-neutral capability registry, and an optional planner adapter.
+- Project continuity uses artflow-companion-memory-v1; organism private language remains under artflow-lang-<organismId> and is not merged with project memory.
+- No planner or remote capability is presented as connected unless a real adapter is configured.
+
 **Core loops**
 - `LivingForm.tick(dt, bands, pulse)` — called every frame / cultivate interval
 - `PrivateLanguage.communicate(eventType, intensity, form)` — invents or replays a signal
