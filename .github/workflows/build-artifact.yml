@@ -38,6 +38,9 @@ jobs:
           test -x ./node_modules/.bin/cap
           test -d ./node_modules/@capacitor/android
 
+      - name: Run tests
+        run: npm test
+
       - name: Build web application
         run: npm run build
 
