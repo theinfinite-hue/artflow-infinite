@@ -48,9 +48,10 @@ src/
 - `EventWatcher` — listens to battery, light, orientation, touch, neglect, time, audio spikes
 
 **Persistence**
-- Organism field → `localStorage['artflow-living-field']`
-- Each organism’s private lexicon → `localStorage['artflow-lang-<organismId>']`
-- Session presets → `localStorage['artflow-infinite-preset']` + downloadable JSON
+- Organism field → `localStorage['artflow-living-field']`; it is saved on page hide/unload and during Cultivate, then restored into the live canvas with organism IDs and per-organism language bindings.
+- Each organism’s private lexicon → `localStorage['artflow-lang-<organismId>']`; the bindings remain separate from companion project memory.
+- Session presets → `localStorage['artflow-infinite-preset']` + downloadable JSON.
+- Current organism persistence still uses the legacy field key. Schema validation, recoverable backups, named organism import/export, and complete field round-trips remain planned.
 
 ## How to Extend (most common tasks)
 
@@ -100,6 +101,7 @@ The original APK was a pure WebView shell. You can:
 - [ ] Name organisms (persist with the organism file)
 - [ ] Visible energy / mood indicator on selected form
 - [ ] Better cultivate mode (pause when battery critical, richer overnight journal)
+- [x] Restore saved organism fields into the live canvas with organism IDs and private-language identity.
 - [ ] Import `.organism.json` files via file picker
 - [ ] Simple “What are you noticing?” long-press that speaks current sensor state in private language + optional plain text
 
