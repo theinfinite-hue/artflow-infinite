@@ -127,7 +127,7 @@ A migration must:
 
 - Contract documented: implemented.
 - Existing LivingForm serialization: partially aligned.
-- Pure reducer: open.
+- Pure reducer: implemented in `src/core/OrganismState.js`; not yet wired to the legacy runtime.
 - Renderer read-only snapshots: open.
 - Persistence adapter abstraction: open.
 - Full event history: open.
