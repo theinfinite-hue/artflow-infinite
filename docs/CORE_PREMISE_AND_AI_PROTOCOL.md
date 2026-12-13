@@ -135,3 +135,9 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: The companion's embodied visual presence must remain legible and directly controllable on a phone; scale should not depend on discovering a hidden gesture or shrinking surrounding controls.
 - **Files touched**: index.html, src/style.css, src/main.js, docs/MOBILE_COMPANION_WORKSPACE.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: GPT-6 (OpenAI)
+
+### 2026-12-12 — Repair Android packaging in the companion workspace branch
+- **What changed**: Resolved the PR Android workflow failure where npx could not locate the Capacitor CLI. Aligned package.json with the existing lockfile's Capacitor core, Android, and CLI dependencies; invoked the local CLI directly; adopted the previously validated API 36 / Build Tools 36.0.0 and Java 21 CI toolchain; added explicit package and output checks; aligned CI with Node 24 and npm ci.
+- **Why it fits the premise**: The mobile-first redesign is only useful if the Android deliverable builds reproducibly. This repairs packaging without changing the living-companion model or user data.
+- **Files touched**: package.json, .github/workflows/build-artifact.yml, .github/workflows/ci.yml, android/variables.gradle, android/gradle/wrapper/gradle-wrapper.properties, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GPT-6 (OpenAI)
