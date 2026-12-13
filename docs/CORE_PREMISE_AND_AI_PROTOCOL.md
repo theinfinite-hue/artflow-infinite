@@ -189,3 +189,10 @@ The new provider-neutral runtime contract is in src/companion/CompanionKernel.js
 - **Why it fits the premise**: The companion's embodied identity and lived state must continue across sessions. Restoration preserves the existing organism IDs and each organism's independent private-language storage.
 - **Files touched**: src/main.js
 - **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-13 — Reconcile organism persistence roadmap with implementation
+- **What changed**: Updated the development guide to describe field autosave and restoration in the live canvas, and separated completed restoration from still-planned organism import/export and storage hardening.
+- **Why it fits the premise**: Keeps the documented continuity contract accurate while preserving the organism identity and private-language direction.
+- **Files touched**: docs/DEVELOPMENT.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: Codex (OpenAI)
