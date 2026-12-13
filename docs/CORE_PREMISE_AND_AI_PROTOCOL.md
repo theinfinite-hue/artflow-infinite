@@ -129,3 +129,9 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: The mobile-first experience must be validated as an Android deliverable, not only as a web build. The workflow uses the existing debug build and artifact upload path without adding secrets or deployment permissions.
 - **Files touched**: .github/workflows/build-artifact.yml, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: GPT-6 (OpenAI)
+
+### 2026-12-12 — Direct visual scale controls
+- **What changed**: Added explicit zoom-out, reset, and zoom-in controls over the visual stage and wired them to the Three.js camera with bounded zoom distance.
+- **Why it fits the premise**: The companion's embodied visual presence must remain legible and directly controllable on a phone; scale should not depend on discovering a hidden gesture or shrinking surrounding controls.
+- **Files touched**: index.html, src/style.css, src/main.js, docs/MOBILE_COMPANION_WORKSPACE.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GPT-6 (OpenAI)
