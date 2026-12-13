@@ -241,3 +241,11 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - Files touched: docs/ORGANISM_STATE_CONTRACT.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - Verification: Documentation-only contract; runtime reducer and adapter remain explicitly open.
 - Signed: Codex (GPT-6)
+
+
+### 2026-12-13 — Add pure organism state reducer
+- What changed: Added src/core/OrganismState.js with a serializable identity/state/metadata contract, immutable snapshots, deterministic intent-event reduction, numeric bounds, and explicit unknown-event rejection.
+- Why it fits the premise: Establishes a clean seam between organism behavior and rendering/storage while preserving the existing LivingForm runtime during migration.
+- Files touched: src/core/OrganismState.js, docs/ORGANISM_STATE_CONTRACT.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- Verification: CI pending; reducer is not yet wired into the legacy runtime.
+- Signed: Codex (GPT-6)
