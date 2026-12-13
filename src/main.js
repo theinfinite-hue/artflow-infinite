@@ -1333,6 +1333,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
 window.addEventListener('beforeunload', () => {
   if (state.playing) clearInterval(timer);
+  if (window.__living?.forms?.length) saveLivingField();
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -1439,8 +1440,19 @@ function saveLivingField() {
     savedAt: new Date().toISOString(),
     forms: living.forms.map(f => f.toJSON())
   };
-  localStorage.setItem('artflow-living-field', JSON.stringify(data));
+  try {
+    localStorage.setItem('artflow-living-field', JSON.stringify(data));
+    return true;
+  } catch (error) {
+    console.warn('[Living] Could not persist organism field:', error);
+    return false;
+  }
 }
+
+// Mobile browsers often suspend a page without firing beforeunload.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && living.forms.length) saveLivingField();
+});
 
 function restoreLivingField(visualEngine) {
   if (!visualEngine) return 0;
