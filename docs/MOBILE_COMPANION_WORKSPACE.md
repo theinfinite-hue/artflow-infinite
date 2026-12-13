@@ -5,6 +5,12 @@ ArtFlow Infinite is a living-companion environment with AI orchestration as a ca
 
 The living geometric organism, its persistent internal state, and its co-created private language remain the product's identity. The companion is the user's primary relationship with the system. AI models, agents, tools, and creative engines are capabilities the companion can coordinate when relevant.
 
+## Architectural identity
+
+A, B and C are inseparable dimensions of one living system, not separate modes: the Living Companion is the foundation, the Living Environment is its embodiment, and the Intelligence System is its capability architecture. All user journeys remain anchored in the same companion and its lived context.
+
+See UNIFIED_LIVING_SYSTEM_ARCHITECTURE.md for the governing layer contracts and preservation rules.
+
 ## Product hierarchy
 1. Companion / Home — primary entry point; presence, continuity, context, and a clear invitation to continue or begin.
 2. Projects — durable intentions, artifacts, conversations, decisions, and progress.
