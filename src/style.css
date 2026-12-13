@@ -474,3 +474,182 @@ textarea {
   }
   .sample-list { max-height: 110px; }
 }
+
+
+/* Mobile-first companion workspace foundation.
+   Preserve feature DOM and bindings while making the living presence primary. */
+@media (max-width: 900px) {
+  .app {
+    height: 100dvh;
+    min-height: 0;
+    max-height: none;
+    grid-template-rows: calc(56px + var(--safe-top)) minmax(0, 1fr) 42px 0;
+  }
+  .chrome.top {
+    min-height: calc(56px + var(--safe-top));
+    padding: calc(6px + var(--safe-top)) 12px 6px;
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+  .brand { flex: 0 1 auto; }
+  .brand-mark { width: 38px; height: 38px; }
+  .brand-text strong { font-size: 11px; }
+  .brand-text small { display: block; font-size: 8px; }
+  .transport {
+    flex: 0 0 auto;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    margin-left: auto;
+  }
+  .bpm-wrap, #record, #engine-status { display: none !important; }
+  #play { min-height: 44px; padding: 0 14px; }
+  .chrome-actions { flex: 0 0 auto; }
+  button.icon-btn { width: 44px; height: 44px; }
+
+  .stage-wrap { min-height: 0; }
+  .visual-stage { inset: 0; }
+  .stage-overlay {
+    top: 12px;
+    left: 14px;
+    right: 14px;
+    font-size: 10px;
+  }
+
+  /* The creative rack becomes an on-demand sheet, never a permanent rail. */
+  .float-panel.right {
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: calc(86px + var(--safe-bottom));
+    width: auto;
+    height: min(68dvh, 620px);
+    max-height: calc(100dvh - 120px - var(--safe-top) - var(--safe-bottom));
+    border-radius: 18px;
+    transform: translateY(calc(100% + 24px));
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.22s ease, opacity 0.18s ease;
+  }
+  .float-panel.right.open {
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .panel-head { min-height: 54px; padding: 8px 14px; }
+  .panel-head .icon-btn { width: 40px; height: 40px; }
+  .rack-scroll {
+    overscroll-behavior: contain;
+    padding: 12px 16px calc(20px + var(--safe-bottom));
+  }
+  .control { font-size: 12px; gap: 7px; margin-bottom: 16px; }
+  .control input[type="range"] { min-height: 28px; }
+  .control select, .control input[type="text"],
+  .color-search-wrap input { min-height: 44px; font-size: 14px; }
+  .toggle { min-height: 44px; font-size: 12px; }
+  .btn-row button { min-height: 44px; }
+
+  /* Thumb-zone form tray: fixed proportions, scroll rather than shrink. */
+  .float-panel.left {
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: calc(8px + var(--safe-bottom));
+    width: auto;
+    height: auto;
+    max-height: 112px;
+    padding: 8px;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-radius: 16px;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .float-panel.left::-webkit-scrollbar { display: none; }
+  .float-panel.left .panel-section {
+    flex: 0 0 auto;
+    margin: 0;
+  }
+  .float-panel.left .section-label {
+    margin: 0 0 5px 2px;
+    font-size: 8px;
+  }
+  .shape-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 44px);
+    grid-auto-rows: 44px;
+    gap: 5px;
+  }
+  .shape-grid button {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    padding: 0;
+    font-size: 19px;
+    border-radius: 11px;
+  }
+  .tool-row {
+    display: flex;
+    flex-direction: row;
+    gap: 5px;
+    align-items: center;
+  }
+  button.tool {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    font-size: 18px;
+  }
+  .float-panel.left .panel-section.compact {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .float-panel.left .panel-section.compact button {
+    min-height: 40px;
+    white-space: nowrap;
+    margin: 0;
+  }
+
+  .sequencer-bar {
+    min-height: 42px;
+    max-height: 42px;
+    padding: 4px 10px;
+    overflow: hidden;
+    transition: max-height 0.18s ease;
+  }
+  .sequencer-bar.collapsed { max-height: 42px; }
+  .sequencer-bar:not(.collapsed) {
+    max-height: min(34dvh, 250px);
+    padding-bottom: calc(8px + var(--safe-bottom));
+  }
+  .seq-head { min-height: 32px; margin: 0; gap: 8px; }
+  .seq-actions { gap: 5px; }
+  .seq-actions button { min-height: 36px; }
+  .seq-scroll-wrap { max-height: calc(34dvh - 46px); }
+  .step { height: 38px; min-width: 30px; }
+  .track-name { min-height: 38px; }
+
+  .chrome.bottom { display: none; }
+  .selection-hud { bottom: calc(126px + var(--safe-bottom)); }
+}
+@media (max-width: 560px) {
+  .chrome.top { padding-left: 10px; padding-right: 10px; }
+  .brand { gap: 8px; }
+  .brand-mark { width: 36px; height: 36px; }
+  .brand-text strong { letter-spacing: 0.11em; }
+  #play { min-width: 88px; font-size: 10px; }
+  .float-panel.left { max-height: 108px; }
+  .shape-grid { grid-template-columns: repeat(5, 44px); }
+  .rack-scroll { padding-left: 14px; padding-right: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
