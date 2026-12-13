@@ -520,7 +520,7 @@ textarea {
     left: 8px;
     right: 8px;
     top: auto;
-    bottom: calc(86px + var(--safe-bottom));
+    bottom: calc(128px + var(--safe-bottom));
     width: auto;
     height: min(68dvh, 620px);
     max-height: calc(100dvh - 120px - var(--safe-top) - var(--safe-bottom));
