@@ -1210,6 +1210,24 @@ function bindUI() {
     } catch (_) {}
   };
 
+  function zoomVisual(factor) {
+    if (!visual?.camera || !visual?.controls) return;
+    const target = visual.controls.target;
+    const offset = visual.camera.position.clone().sub(target);
+    const distance = clamp(offset.length() / factor, 3.5, 24);
+    visual.camera.position.copy(target).add(offset.normalize().multiplyScalar(distance));
+    visual.controls.update();
+  }
+  $('zoom-in').onclick = () => zoomVisual(1.2);
+  $('zoom-out').onclick = () => zoomVisual(1 / 1.2);
+  $('zoom-reset').onclick = () => {
+    if (!visual?.camera || !visual?.controls) return;
+    visual.controls.target.set(0, 0, 0);
+    visual.camera.position.set(0, 0.6, 9);
+    visual.camera.lookAt(0, 0, 0);
+    visual.controls.update();
+  };
+
   // Presets (simplified)
   $('save-preset').onclick = () => {
     const data = {
