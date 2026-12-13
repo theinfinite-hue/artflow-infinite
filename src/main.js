@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { AudioEngine } from "./audio/AudioEngine.js";
+import { CompanionKernel, CompanionMemoryStore, CapabilityRegistry } from './companion/CompanionKernel.js';
 
 // ─────────────────────────────────────────────────────────────
 // Utilities
@@ -1345,6 +1346,16 @@ const living = {
   lastCultivateSave: 0
 };
 
+// One companion runtime composes the living organisms with project continuity
+// and capability contracts. No AI provider or remote tool is assumed.
+const companion = new CompanionKernel({
+  getOrganisms: () => living.forms,
+  memory: new CompanionMemoryStore(),
+  capabilities: new CapabilityRegistry()
+});
+window.__companion = companion;
+
+
 // Monkey-patch / extend the existing visual engine after it is created
 function attachLivingSystem(visualEngine) {
   if (!visualEngine) return;
@@ -1493,7 +1504,10 @@ let eventWatcher = null;
 
 function ensureLanguageSystem() {
   if (eventWatcher) return;
-  eventWatcher = new EventWatcher(() => (window.__living ? window.__living.forms : []));
+  eventWatcher = new EventWatcher(
+    () => (window.__living ? window.__living.forms : []),
+    event => companion.observe(event)
+  );
   eventWatcher.start();
 
   // When user interacts with a form, notify
