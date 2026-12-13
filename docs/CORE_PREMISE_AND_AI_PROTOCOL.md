@@ -196,3 +196,10 @@ The new provider-neutral runtime contract is in src/companion/CompanionKernel.js
 - **Why it fits the premise**: Keeps the documented continuity contract accurate while preserving the organism identity and private-language direction.
 - **Files touched**: docs/DEVELOPMENT.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: Codex (OpenAI)
+
+
+### 2026-12-13 — Keep organism lifecycle actions in sync
+- **What changed**: Save the living field immediately after adding or deleting a shape, remove deleted organisms from the active field, and export the organism attached to the selected shape.
+- **Why it fits the premise**: Embodiment, identity, and continuity remain aligned through ordinary workspace actions.
+- **Files touched**: src/main.js, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: Codex (OpenAI)
