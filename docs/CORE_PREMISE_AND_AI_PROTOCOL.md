@@ -128,7 +128,7 @@ A is the foundation, B is its embodiment, and C is its intelligence and capabili
 - Preserve EventWatcher's privacy boundaries. Environmental observations are not a conversation transcript and must not be automatically persisted as project memory.
 - Keep providers and secrets out of client code; credentials belong behind trusted integrations.
 - Show actual provider and capability availability. No placeholder chat, fake agent, simulated connection, or invented completed action.
-- External, destructive, and privacy-sensitive actions require explicit permission before execution.
+- External, destructive, and privacy-sensitive actions require explicit permission before execution. Client-side approval flags are not a security boundary; connected services must enforce authorization server-side.
 - Creative workspaces, including audio, are capabilities of the companion, not its identity.
 - A/B/C are dimensions of one runtime and one relationship, not three top-level modes.
 
