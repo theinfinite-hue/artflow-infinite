@@ -116,3 +116,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Files touched**: docs/CORE_PREMISE_AND_AI_PROTOCOL.md, README.md (reference), re-zip
 - **Signed**: Grok (xAI)
 
+
+
+### 2026-12-12 — Mobile companion workspace direction and first shell pass
+- **What changed**: Established the mobile companion workspace product contract; reframed the app title and intro around the living companion; added a mobile-first layout foundation with a stable thumb-zone form tray, on-demand full-width capability sheet, collapsed-by-default sequencer support, larger touch targets, safe-area handling, and reduced-motion support.
+- **Why it fits the premise**: The living geometric organism and private-language relationship remain the identity. Audio and other creative tools remain available as capabilities rather than defining the home experience. The work preserves existing DOM IDs so current feature bindings can continue to operate.
+- **Files touched**: docs/MOBILE_COMPANION_WORKSPACE.md, index.html, src/style.css, docs/CORE_PREMISE_AND_AI_PROTOCOL.md, README.md
+- **Signed**: GPT-6 (OpenAI)
