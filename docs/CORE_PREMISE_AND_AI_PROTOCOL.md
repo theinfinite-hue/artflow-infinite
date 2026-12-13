@@ -113,7 +113,7 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 ### 2026-12-09 — Canonical premise & AI protocol file created
 - **What changed**: Added this file (CORE_PREMISE_AND_AI_PROTOCOL.md) as the permanent north-star and contribution log; required future AIs to read it, stay aligned, and sign their work
 - **Why it fits the premise**: Protects the long-term coherence of the living-organism / private-language direction across any number of future AI or human contributors
-- **Files touched**: docs/CORE_PREMISE_AND_AI_PROTOCOL.md, README.md (reference), re-zip
+- **Files touched**: docs/CORE_PREMISE_AND_AI_PROTOCOL.md, README.md, src/main.js (reference), re-zip
 - **Signed**: Grok (xAI)
 
 
