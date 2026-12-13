@@ -1,6 +1,7 @@
 // LivingForm — geometric organism with energy, mood, memory, autonomy & private language
 import * as THREE from 'three';
 import { PrivateLanguage } from './PrivateLanguage.js';
+import { createOrganismState, reduceOrganism } from '../core/OrganismState.js';
 
 let nextOrganismId = 1;
 export const ORGANISM_SCHEMA = 'artflow-organism';
@@ -31,6 +32,22 @@ export class LivingForm {
     this._orbitAmp = 0;
 
     this.language = null;
+    this.coreState = createOrganismState({
+      organismId: this.id,
+      type,
+      name: this.name,
+      createdAt: new Date(this.born).toISOString(),
+      color1,
+      color2
+    });
+  }
+
+  dispatch(event, context = {}) {
+    this.coreState = reduceOrganism(this.coreState, event, context);
+    this.name = this.coreState.identity.name;
+    Object.assign(this, this.coreState.state);
+    this.memory = new Float32Array(this.memory);
+    return this.coreState;
   }
 
   initLanguage() {
