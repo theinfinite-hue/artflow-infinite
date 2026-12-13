@@ -1386,7 +1386,23 @@ function attachLivingSystem(visualEngine) {
   const originalAddShape = visualEngine.addShape?.bind(visualEngine);
   if (originalAddShape) {
     visualEngine.addShape = function(type) {
-      return attachEntry(originalAddShape(type));
+      const entry = attachEntry(originalAddShape(type));
+      saveLivingField();
+      return entry;
+    };
+  }
+
+  const originalDeleteSelected = visualEngine.deleteSelected?.bind(visualEngine);
+  if (originalDeleteSelected) {
+    visualEngine.deleteSelected = function() {
+      const selectedId = state.selectedId;
+      const removed = visualEngine.shapes.find(shape => shape.id === selectedId);
+      originalDeleteSelected();
+      if (removed?.livingId) {
+        living.forms = living.forms.filter(form => form.id !== removed.livingId);
+        try { localStorage.removeItem(`artflow-lang-${removed.livingId}`); } catch (_) {}
+        saveLivingField();
+      }
     };
   }
   // The starter shapes predate the addShape wrapper; attach them as well.
@@ -1544,10 +1560,10 @@ document.addEventListener('DOMContentLoaded', () => {
       toolbox.appendChild(sec);
       document.getElementById('btn-cultivate').onclick = toggleCultivate;
       document.getElementById('btn-export-organism').onclick = () => {
-        if (state.selectedId && living.forms.length) {
-          // export the most recently interacted or first
-          const f = living.forms[living.forms.length - 1];
-          exportOrganism(f.id);
+        const shape = visual?.shapes.find(item => item.id === state.selectedId);
+        const form = living.forms.find(item => item.id === shape?.livingId);
+        if (form) {
+          exportOrganism(form.id);
           uiSound?.click?.();
         }
       };
