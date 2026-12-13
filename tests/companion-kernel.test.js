@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CapabilityRegistry, CompanionKernel, CompanionMemoryStore } from '../src/companion/CompanionKernel.js';
+import { EventWatcher } from '../src/visual/PrivateLanguage.js';
 function createStorage() {
   const values = new Map();
   return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)) };
@@ -55,4 +56,16 @@ test('kernel emits embodied observations without automatically storing them', ()
   kernel.observe({ type: 'ambientDark', intensity: 0.6 });
   assert.equal(received.type, 'ambientDark');
   assert.equal(memory.listRecords().length, 0);
+});
+
+test('EventWatcher forwards embodied events to the companion without changing private-language delivery', () => {
+  const delivered = [];
+  const observed = [];
+  const form = { language: { communicate: (type, intensity) => delivered.push({ type, intensity }) } };
+  const watcher = new EventWatcher(() => [form], event => observed.push(event));
+  watcher.broadcast('userTouch', 0.55);
+  assert.deepEqual(delivered, [{ type: 'userTouch', intensity: 0.55 }]);
+  assert.deepEqual(observed.map(({ type, source }) => ({ type, source })), [
+    { type: 'userTouch', source: 'environment' }
+  ]);
 });
