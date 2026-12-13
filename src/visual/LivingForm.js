@@ -45,8 +45,18 @@ export class LivingForm {
   dispatch(event, context = {}) {
     this.coreState = reduceOrganism(this.coreState, event, context);
     this.name = this.coreState.identity.name;
-    Object.assign(this, this.coreState.state);
-    this.memory = new Float32Array(this.memory);
+    const next = this.coreState.state;
+    this.type = next.type;
+    this.age = next.age;
+    this.energy = next.energy;
+    this.mood = next.mood;
+    this.memory.set(next.memory.slice(0, this.memory.length));
+    this.lineage = next.lineage;
+    this.color1 = next.color1;
+    this.color2 = next.color2;
+    this.baseScale = next.baseScale;
+    this.autonomy = next.autonomy;
+    if (this.mesh && next.position) this.mesh.position.set(next.position.x, next.position.y, next.position.z);
     return this.coreState;
   }
 
@@ -129,7 +139,18 @@ export class LivingForm {
     this.initLanguage();
   }
 
+  syncCoreState() {
+    const position = this.mesh ? { x: this.mesh.position.x, y: this.mesh.position.y, z: this.mesh.position.z } : { x: 0, y: 0, z: 0 };
+    this.coreState = {
+      identity: { organismId: this.id, createdAt: new Date(this.born).toISOString(), name: this.name },
+      state: { type: this.type, age: this.age, energy: this.energy, mood: this.mood, memory: Array.from(this.memory), lineage: this.lineage, color1: this.color1, color2: this.color2, baseScale: this.baseScale, autonomy: this.autonomy, position },
+      metadata: { schema: ORGANISM_SCHEMA, version: ORGANISM_SCHEMA_VERSION, lastSavedAt: null }
+    };
+    return this.coreState;
+  }
+
   toJSON() {
+    this.syncCoreState();
     return {
       schema: ORGANISM_SCHEMA,
       version: ORGANISM_SCHEMA_VERSION,
