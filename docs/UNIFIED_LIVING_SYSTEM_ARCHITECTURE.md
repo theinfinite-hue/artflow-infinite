@@ -33,7 +33,7 @@ The first shared runtime contract is in src/companion/CompanionKernel.js.
 - Project memory never reads, rewrites or replaces artflow-lang-<organismId> lexicons.
 - Environmental observations are delivered to subscribers but are not automatically written into project memory.
 - CapabilityRegistry exposes provider-neutral metadata and executes only registered handlers.
-- External and destructive capabilities return approval_required unless the caller supplies approval tied to that exact capability.
+- External and destructive capabilities return approval_required unless the caller supplies approval tied to that exact capability. This is an application-layer guard, not a cryptographic security boundary; connected services must also enforce authorization server-side.
 - No model provider, remote tool, agent, or autonomous external action is claimed as connected.
 - Local companion and organism behavior remains useful with no planner configured.
 
