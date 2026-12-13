@@ -653,3 +653,34 @@ textarea {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Explicit, stable visual scale controls: no hidden pinch-only requirement. */
+.view-controls {
+  position: absolute;
+  z-index: 12;
+  top: 46px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+.view-controls button {
+  min-width: 42px;
+  min-height: 42px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: #0e1726eF;
+  backdrop-filter: blur(12px);
+  font: 600 16px var(--mono);
+}
+.view-controls #zoom-reset {
+  min-width: 56px;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+}
+@media (max-width: 900px) {
+  .view-controls { top: 48px; right: 12px; gap: 6px; }
+  .view-controls button { min-width: 44px; min-height: 44px; }
+}
