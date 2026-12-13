@@ -182,3 +182,10 @@ The new provider-neutral runtime contract is in src/companion/CompanionKernel.js
 - **Why it fits the premise**: The original living-organism and private-language foundation remains the companion's identity. Embodiment and intelligence now cooperate through one runtime while project continuity and permission-aware capabilities grow without becoming competing modes or a generic chatbot.
 - **Files touched**: docs/CORE_PREMISE_AND_AI_PROTOCOL.md, docs/UNIFIED_LIVING_SYSTEM_ARCHITECTURE.md, docs/MOBILE_COMPANION_WORKSPACE.md, docs/DEVELOPMENT.md, src/companion/CompanionKernel.js, src/main.js, src/visual/PrivateLanguage.js, package.json, tests/companion-kernel.test.js
 - **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-13 — Restore and persist the living organism field
+- **What changed**: Ensured starter shapes are attached to LivingForm identities; restored serialized organisms into the live scene instead of only logging the saved count; persisted organism state when the app is backgrounded or unloaded, with guarded storage failure handling.
+- **Why it fits the premise**: The companion's embodied identity and lived state must continue across sessions. Restoration preserves the existing organism IDs and each organism's independent private-language storage.
+- **Files touched**: src/main.js
+- **Signed**: GPT-6 (OpenAI)
