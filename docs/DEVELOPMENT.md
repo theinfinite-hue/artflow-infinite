@@ -92,10 +92,11 @@ The original APK was a pure WebView shell. You can:
 ## Roadmap Suggestions (priority order)
 
 **Near-term (can be done in one focused session)**
-- [ ] Name organisms (persist with the organism file)
-- [ ] Visible energy / mood indicator on selected form
+- [x] Name organisms (persist with the organism file)
+- [x] Visible energy / mood indicator on selected form
+- [x] Versioned organism data and bounded import validation
 - [ ] Better cultivate mode (pause when battery critical, richer overnight journal)
-- [ ] Import `.organism.json` files via file picker
+- [x] Import `.organism.json` files via file picker
 - [ ] Simple “What are you noticing?” long-press that speaks current sensor state in private language + optional plain text
 
 **Medium-term**
@@ -138,3 +139,26 @@ The original APK was a pure WebView shell. You can:
 4. Prefer small, reversible changes that preserve the private-language and living-form invariants.
 
 You now have everything needed to continue indefinitely.
+
+
+## Core-loop verification status
+
+The locked success definition is:
+
+> A user can create, name, interact with, save, reload, edit, export, and safely delete an organism without losing or corrupting its identity.
+
+| Capability | Repository evidence | Runtime status |
+|---|---|---|
+| Create organism | Palette and LivingForm registration in `src/main.js` | Implemented; browser smoke test open |
+| Name organism | Selection HUD rename flow and `LivingForm.name` serialization | Implemented; browser smoke test open |
+| Interact | `LivingForm.tick`, touch, audio, and event watcher paths | Implemented; device coverage open |
+| Save | Immediate add/import/delete saves plus periodic autosave | Implemented; quota failure path has backup fallback |
+| Reload/restore | Saved forms rebuild scene meshes and private identity | Implemented; browser smoke test open |
+| Edit | Color, scale, position, name, and state are serialized | Implemented; browser smoke test open |
+| Export/import | `.organism.json` validation and selected-form export | Implemented; malformed-input cases covered statically |
+| Delete | Selected deletion updates scene, living list, and saved field | Implemented; final empty-field runtime check open |
+| Backup/recovery | Last-known-good local backup and fallback parse path | Implemented; storage-quota simulation open |
+| Migration | Organism version metadata and legacy-compatible validation | Implemented for organism files; field-envelope migration open |
+| Accessibility/motion safety | HUD live-region throttling and reduced-motion CSS | Partially verified; runtime assistive-tech/device review open |
+
+CI confirms the repository build. Browser, mobile-device, storage-quota, and assistive-technology checks remain explicitly open until exercised.
