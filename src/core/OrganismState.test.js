@@ -17,7 +17,7 @@ test('interaction and tick clamp and update state deterministically', () => {
   const before = initial();
   const interacted = reduceOrganism(before, { type: 'organism/interact', intensity: 2 }, { random: 1 });
   assert.ok(Math.abs(interacted.state.energy - 0.7) < 1e-12);
-  assert.equal(interacted.state.mood, 0.14);
+  assert.ok(Math.abs(interacted.state.mood - 0.14) < 1e-12);
   const ticked = reduceOrganism(interacted, { type: 'organism/tick', dt: 0.5, bands: { bass: 1, mid: 0.5 } });
   assert.equal(ticked.state.age, 0.5);
   assert.ok(ticked.state.energy <= 1.2);
