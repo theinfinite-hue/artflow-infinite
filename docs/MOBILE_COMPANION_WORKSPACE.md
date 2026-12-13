@@ -73,7 +73,7 @@ The first implementation slice should preserve existing DOM IDs and feature bind
 
 ### Phase 5 — Validation and release
 - Test phone portrait/landscape, tablet, keyboard/safe-area behavior, touch targets, reduced motion, persistence, offline behavior, and Android back navigation.
-- Run unit tests, production web build, Capacitor sync, and Android debug APK build.
+- Run unit tests, production web build, Capacitor sync, and Android debug APK build. Pull requests targeting main should run the existing APK artifact workflow so the debug APK is available for inspection before merge.
 - Verify generated APK ZIP integrity, installability, and runtime behavior on a real Android device before release.
 
 ## Acceptance criteria for Phase 1
