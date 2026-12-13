@@ -217,3 +217,11 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - Files touched: src/visual/LivingForm.js, src/main.js, docs/DEVELOPMENT.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - Verification: CI pending on the resulting branch head.
 - Signed: Codex (GPT-6)
+
+
+### 2026-12-13 — Add resilient living-field backups
+- What changed: Added a last-known-good local backup and fallback loading when primary field storage is malformed or unavailable.
+- Why it fits the premise: User-created organisms and their histories should survive recoverable storage failures without silently losing continuity.
+- Files touched: src/main.js, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- Verification: CI pending on the resulting branch head.
+- Signed: Codex (GPT-6)
