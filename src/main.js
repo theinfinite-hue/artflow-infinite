@@ -1360,26 +1360,36 @@ window.__companion = companion;
 function attachLivingSystem(visualEngine) {
   if (!visualEngine) return;
 
-  // When a shape is added through the normal palette, wrap it as LivingForm
+  // Every visual form, including the starter pair created before this hook,
+  // receives exactly one LivingForm identity.
+  const attachEntry = (entry) => {
+    if (!entry?.mesh) return entry;
+    const existing = living.forms.find(form => form.mesh === entry.mesh);
+    if (existing) {
+      entry.livingId = existing.id;
+      return entry;
+    }
+    const lf = new LivingForm({
+      type: entry.type,
+      color1: entry.color1 || state.primaryColor,
+      color2: entry.color2 || state.secondaryColor,
+      mesh: entry.mesh
+    });
+    lf.baseScale = entry.baseScale || entry.mesh.scale.x;
+    living.forms.push(lf);
+    entry.livingId = lf.id;
+    console.log('[Living] Organism embodied:', lf.id, entry.type);
+    return entry;
+  };
+
   const originalAddShape = visualEngine.addShape?.bind(visualEngine);
   if (originalAddShape) {
     visualEngine.addShape = function(type) {
-      const entry = originalAddShape(type);
-      if (entry && entry.mesh) {
-        const lf = new LivingForm({
-          type,
-          color1: state.primaryColor,
-          color2: state.secondaryColor,
-          mesh: entry.mesh
-        });
-        lf.baseScale = entry.baseScale || entry.mesh.scale.x;
-        living.forms.push(lf);
-        entry.livingId = lf.id;
-        console.log('[Living] New organism born:', lf.id, type);
-      }
-      return entry;
+      return attachEntry(originalAddShape(type));
     };
   }
+  // The starter shapes predate the addShape wrapper; attach them as well.
+  (visualEngine.shapes || []).forEach(attachEntry);
 
   // Hook into the animation loop by wrapping animate if possible
   const originalAnimate = visualEngine.animate?.bind(visualEngine);
@@ -1432,6 +1442,50 @@ function saveLivingField() {
   localStorage.setItem('artflow-living-field', JSON.stringify(data));
 }
 
+function restoreLivingField(visualEngine) {
+  if (!visualEngine) return 0;
+  try {
+    const raw = localStorage.getItem('artflow-living-field');
+    if (!raw) return 0;
+    const data = JSON.parse(raw);
+    if (data.schema !== 'artflow-organism-field-v1' || !Array.isArray(data.forms)) return 0;
+    if (!data.forms.length) return 0;
+
+    // Replace temporary starter forms with the user's saved field.
+    visualEngine.clearAll?.();
+    living.forms.length = 0;
+    state.shapes = visualEngine.shapes;
+
+    for (const saved of data.forms) {
+      if (!saved || typeof saved.id !== 'string' || typeof saved.type !== 'string') continue;
+      const form = LivingForm.fromJSON(saved, (type, color1, color2) =>
+        createShapeMesh(type, new THREE.Color(color1), new THREE.Color(color2), state.brightness)
+      );
+      if (!form.mesh) continue;
+      visualEngine.root.add(form.mesh);
+      const entry = {
+        id: form.mesh.userData.id,
+        mesh: form.mesh,
+        type: form.type,
+        baseScale: form.baseScale,
+        color1: form.color1,
+        color2: form.color2,
+        livingId: form.id
+      };
+      visualEngine.shapes.push(entry);
+      living.forms.push(form);
+    }
+
+    visualEngine.updateShapeCount?.();
+    visualEngine.select?.(null);
+    console.log('[Living] Restored field with', living.forms.length, 'organisms');
+    return living.forms.length;
+  } catch (error) {
+    console.warn('[Living] Could not restore saved field:', error);
+    return 0;
+  }
+}
+
 function exportOrganism(id) {
   const form = living.forms.find(f => f.id === id);
   if (!form) return;
@@ -1459,14 +1513,8 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => {
           if (typeof visual !== 'undefined' && visual) {
             attachLivingSystem(visual);
-            // Restore any previously cultivated field
-            try {
-              const raw = localStorage.getItem('artflow-living-field');
-              if (raw) {
-                const data = JSON.parse(raw);
-                console.log('[Living] Restored field with', data.forms?.length || 0, 'organisms');
-              }
-            } catch (_) {}
+            // Restore the saved organism field without replacing private lexicons.
+            restoreLivingField(visual);
           }
         }, 400);
       };
