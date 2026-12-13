@@ -225,3 +225,11 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - Files touched: src/main.js, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - Verification: CI pending on the resulting branch head.
 - Signed: Codex (GPT-6)
+
+
+### 2026-12-13 — Document core-loop verification status
+- What changed: Added a capability-by-capability verification matrix for create, name, interact, save, restore, edit, export/import, delete, backup, migration, and accessibility.
+- Why it fits the premise: Makes the locked success definition auditable and distinguishes repository evidence from runtime checks that remain open.
+- Files touched: docs/DEVELOPMENT.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- Verification: CI status is tracked separately; browser, mobile, storage-quota, and assistive-technology checks remain explicitly open.
+- Signed: Codex (GPT-6)
