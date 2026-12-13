@@ -52,6 +52,7 @@ The first implementation slice should preserve existing DOM IDs and feature bind
 - Replace narrow-screen side racks with a full-width, bounded bottom sheet.
 - Put primary form/tool actions in a stable, horizontally scrollable thumb-zone tray.
 - Increase touch targets and respect safe areas.
+- Add explicit, accessible visual zoom controls so scale is directly controllable.
 - Reduce motion and keep the layout stable.
 - Preserve existing IDs and functionality.
 
@@ -83,6 +84,7 @@ The first implementation slice should preserve existing DOM IDs and feature bind
 - The secondary rack opens as a bounded, usable sheet and can be closed.
 - The sequencer is collapsed by default and remains accessible.
 - Touch controls are at least 44 CSS px where practical.
+- Visual zoom in/out/reset controls are visible, labeled, and functional.
 - Safe-area insets are honored.
 - prefers-reduced-motion disables nonessential motion.
 - Existing shape, selection, color, audio, sample, export, save/load, and LivingForm bindings remain intact.
