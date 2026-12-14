@@ -52,6 +52,15 @@ artflow-infinite/
 
 This file defines the core premise, direction of progress, design invariants, and the mandatory protocol for any AI (or human) that continues development. Every meaningful change must be logged and signed there.
 
+## Stewardship and safe execution
+
+- [Innovation Radar](docs/INNOVATION_RADAR.md) — evidence and go/no-go process
+- [Android Operator Guide](docs/OPERATOR_GUIDE.md) — phone-friendly review and recovery
+- [Codex Execution Boundary](docs/CODEX_EXECUTION.md) — verified setup and fail-closed limits
+- [Technology Opportunity issue form](.github/ISSUE_TEMPLATE/technology-opportunity.yml) — structured research handoffs
+
+The repository does not claim an unattended Codex executor until its authentication and dispatch path are verified.
+
 ## Continue development without limitations
 
 **Read `docs/DEVELOPMENT.md` first.**  
