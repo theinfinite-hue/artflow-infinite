@@ -22,7 +22,10 @@ jobs:
           node-version: 20
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
+
+      - name: Run repository contract tests
+        run: npm test
 
       - name: Build application
         run: npm run build
