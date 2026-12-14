@@ -29,6 +29,7 @@ export class LivingForm {
     this._orbitAmp = 0;
     this._colorSignal = null;
     this._colorMorphology = null;
+    this._colorPhase = Math.random() * 360;
     this._baseMaterialHsl = new Map();
 
     this.language = null;
@@ -45,18 +46,26 @@ export class LivingForm {
       }
     }
     const latestSignal = Object.values(this.language.lexicon).sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0))[0];
-    if (latestSignal?.signal) this.setColorSignal(latestSignal.signal);
+    if (latestSignal?.signal && this._colorSignal !== latestSignal.signal) this.setColorSignal(latestSignal.signal);
     return this.language;
   }
 
   setColorSignal(signal) {
-    this._colorSignal = signal || null;
-    this._colorMorphology = signal ? colorMorphologyFor(signal) : null;
-    if (this.mesh) this.mesh.userData.companionColorSignal = signal || null;
+    if (!signal) return;
+    let phase = this._colorPhase;
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const candidate = Math.random() * 360;
+      const distance = Math.abs(((candidate - phase + 540) % 360) - 180);
+      if (distance > 72) { phase = candidate; break; }
+    }
+    this._colorPhase = phase;
+    this._colorSignal = signal;
+    this._colorMorphology = colorMorphologyFor(signal);
+    if (this.mesh) this.mesh.userData.companionColorSignal = signal;
     try {
       if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
         window.dispatchEvent(new CustomEvent('artflow:color-signal', {
-          detail: { organismId: this.id, signal, morphology: this._colorMorphology }
+          detail: { organismId: this.id, signal, morphology: this._colorMorphology, phase: this._colorPhase }
         }));
       }
     } catch (_) {}
@@ -173,6 +182,7 @@ export class LivingForm {
       color1: this.color1,
       color2: this.color2,
       colorSignal: this._colorSignal,
+      colorPhase: this._colorPhase,
       baseScale: this.baseScale,
       autonomy: this.autonomy,
       position: this.mesh ? { x: this.mesh.position.x, y: this.mesh.position.y, z: this.mesh.position.z } : null
@@ -189,7 +199,11 @@ export class LivingForm {
     form.memory = new Float32Array(data.memory || 16);
     form.lineage = data.lineage || [];
     form.baseScale = data.baseScale ?? 1;
-    if (data.colorSignal) form.setColorSignal(data.colorSignal);
+    if (data.colorSignal) {
+      form._colorPhase = Number.isFinite(data.colorPhase) ? data.colorPhase : form._colorPhase;
+      form.setColorSignal(data.colorSignal);
+      form._colorPhase = Number.isFinite(data.colorPhase) ? data.colorPhase : form._colorPhase;
+    }
     form.autonomy = data.autonomy ?? 0.35;
     if (meshFactory) {
       form.mesh = meshFactory(form.type, form.color1, form.color2);
