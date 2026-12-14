@@ -1,3 +1,5 @@
+> **Historical implementation guide.** This file describes an earlier code layout and should not be treated as a verified map of the current application. Use [ENGINEERING_GUIDE.md](ENGINEERING_GUIDE.md) for the current workflow and verify every path against the repository before changing code. Use [VISION_CHARTER.md](VISION_CHARTER.md) and the linked architecture documents for product direction. The former fixed canvas-dominance and roadmap constraints below are historical, not permanent requirements.
+
 # Development Guide — ART FLOW INFINITE
 
 This document is written so you (or any future collaborator / AI) can continue development without the original session context.
