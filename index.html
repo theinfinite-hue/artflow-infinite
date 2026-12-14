@@ -23,13 +23,60 @@
 </head>
 <body>
   <div id="intro" class="intro">
-    <div class="intro-inner">
-      <div class="intro-mark" id="intro-mark">◉</div>
-      <h1 class="intro-title">ARTFLOW <span>INFINITE</span></h1>
-      <p class="intro-sub">A living companion that grows with you</p>
-      <div class="intro-progress"><div class="intro-bar" id="intro-bar"></div></div>
-      <button id="enter-app" class="enter-btn" hidden>MEET YOUR COMPANION</button>
+    <div class="intro-ambient" aria-hidden="true">
+      <span class="ambient-orbit orbit-one"></span>
+      <span class="ambient-orbit orbit-two"></span>
+      <span class="ambient-glow"></span>
+      <span class="ambient-grain"></span>
     </div>
+    <main class="home-layout">
+      <section class="home-hero" aria-labelledby="home-title">
+        <div class="home-topline">
+          <a class="home-brand" href="#" aria-label="ArtFlow Infinite home">
+            <span class="home-brand-mark">◉</span><span>ARTFLOW <b>INFINITE</b></span>
+          </a>
+          <span class="home-live"><i></i> YOUR CREATIVE FIELD</span>
+        </div>
+        <div class="home-copy">
+          <div class="home-eyebrow"><span class="eyebrow-line"></span> A LIVING CREATIVE SPACE</div>
+          <div class="intro-mark" id="intro-mark" aria-hidden="true"><span class="mark-core">◉</span><span class="mark-ring ring-a"></span><span class="mark-ring ring-b"></span><span class="mark-spark">✦</span></div>
+          <h1 class="intro-title" id="home-title">Make room<br>for <span>what grows.</span></h1>
+          <p class="intro-sub">A companion for shaping sound, color, form, and the moments that connect them.</p>
+          <div class="home-returning" id="home-returning" aria-live="polite">A fresh canvas is ready when you are.</div>
+          <div class="home-launch">
+            <div class="intro-progress" aria-hidden="true"><div class="intro-bar" id="intro-bar"></div></div>
+            <button id="enter-app" class="enter-btn" hidden><span>ENTER YOUR STUDIO</span><span aria-hidden="true">↗</span></button>
+            <span class="home-launch-note">A space to explore at your own pace</span>
+          </div>
+        </div>
+      </section>
+      <aside class="home-side" aria-label="Ways to explore">
+        <div class="home-side-heading"><span>ONE FIELD</span><span>∞</span></div>
+        <article class="home-path path-form">
+          <div class="path-index">01 <span>FORM</span></div>
+          <div class="path-icon">✳</div>
+          <h2>Shape a world</h2>
+          <p>Build a living visual field from geometry, color, light, and motion.</p>
+          <div class="path-accent"></div>
+        </article>
+        <article class="home-path path-sound">
+          <div class="path-index">02 <span>SOUND</span></div>
+          <div class="path-icon">◖</div>
+          <h2>Find a rhythm</h2>
+          <p>Compose patterns, layer instruments, and let your visuals respond.</p>
+          <div class="path-accent"></div>
+        </article>
+        <article class="home-path path-memory">
+          <div class="path-index">03 <span>CONTINUITY</span></div>
+          <div class="path-icon">⟲</div>
+          <h2>Let it become</h2>
+          <p>Your companion and creative space share one evolving story.</p>
+          <div class="path-accent"></div>
+        </article>
+        <div class="home-side-foot"><span>YOUR SPACE · YOUR PACE</span><span>01—03</span></div>
+      </aside>
+      <footer class="home-footer"><span>ARTFLOW INFINITE</span><span>CREATE · LISTEN · EVOLVE</span><span>BUILT FOR CURIOSITY</span></footer>
+    </main>
   </div>
   <div id="app" class="app" hidden>
     <header class="chrome top">
