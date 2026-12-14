@@ -1,0 +1,39 @@
+name: Codex execution preflight
+
+on:
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: Existing approved issue number to validate
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail closed until a supported Codex executor is configured
+        env:
+          ISSUE_NUMBER: ${{ inputs.issue_number }}
+          CODEX_EXECUTION_ENABLED: ${{ vars.CODEX_EXECUTION_ENABLED }}
+          CODEX_DISPATCH_CREDENTIAL_PRESENT: ${{ secrets.CODEX_DISPATCH_CREDENTIAL != '' }}
+        run: |
+          set -euo pipefail
+          case "${ISSUE_NUMBER}" in
+            ''|*[!0-9]*) echo "Issue number must be numeric."; exit 1 ;;
+          esac
+          if [ "${CODEX_EXECUTION_ENABLED}" != "true" ]; then
+            echo "Blocked: CODEX_EXECUTION_ENABLED is not true."
+            echo "Configure and verify a supported Codex executor before adding dispatch behavior."
+            exit 1
+          fi
+          if [ "${CODEX_DISPATCH_CREDENTIAL_PRESENT}" != "true" ]; then
+            echo "Blocked: no approved Codex dispatch credential is configured."
+            exit 1
+          fi
+          echo "Blocked: credential presence alone is insufficient; no supported dispatch endpoint is implemented."
+          exit 1
