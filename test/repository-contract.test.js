@@ -12,7 +12,7 @@ test('preserves the living companion identity and mobile-safe viewport contract'
   ]);
 
   assert.match(index, /viewport-fit="cover"/);
-  assert.match(index, /ARTFLOW\s+<span>INFINITE<\\/span>/);
+  assert.ok(index.includes('ARTFLOW <span>INFINITE</span>'));
   assert.match(css, /env\(safe-area-inset-top/);
   assert.match(css, /env\(safe-area-inset-bottom/);
   assert.match(css, /touch-action:\s*none/);
