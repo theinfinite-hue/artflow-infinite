@@ -22,6 +22,99 @@ The system should allow the organism to discover and express forms without a fin
 **North-star:** one persistent organism identity; potentially endless manifestations.
 
 
+
+
+## 1.2 Programmable colour-expression and communication layer
+
+Colour is a first-class, programmable expression layer of the particle organism. It is not a decorative palette, a global theme applied after rendering, or an unrelated audio-visual effect. **Colour behaviour must be connected to the organism's actual expression state and its established communication semantics.**
+
+The colour system must be driven by explicit, versioned mappings between semantic events/state and particle-level colour parameters. It must work across the same multidimensional particle populations and strata that generate the body. Colour can therefore describe both local structure and organism-wide communication.
+
+### Colour as a spatial and temporal language
+
+The system should be able to coordinate, independently and in combination:
+- hue families and controlled transitions;
+- luminance, saturation, opacity and contrast;
+- temperature-like visual bias (warm/cool) without implying physical temperature;
+- particle-level colour roles and material identity;
+- gradients across layers, clusters, boundaries and connections;
+- pulses, waves, travelling bands, phase synchrony and phase offsets;
+- colour convergence, divergence, blending, separation and transfer of emphasis;
+- colour changes around anchors, cavities, channels, apertures and newly forming structures;
+- persistent identity motifs alongside temporary expressive signals.
+
+Colour patterns must be generated from semantic parameters and particle relationships, not from arbitrary per-frame random colour changes. A communication event may propagate through connected particles, synchronize selected strata, illuminate a boundary, reveal a cavity, or create a controlled contrast between groups. The colour distribution itself becomes part of the organism's expression.
+
+### Semantic contract and private-language integrity
+
+Create a renderer-neutral ColourExpressionModel (or adapt an existing suitable module) with:
+- stable semantic signal identifiers;
+- explicit mappings from existing PrivateLanguage signals/events to colour behaviours;
+- normalized, bounded colour parameters and transition curves;
+- scope (particle, cluster, connection, stratum, void boundary, whole organism);
+- propagation rules and synchronization/phase rules;
+- priority, duration, interruption and cancellation behaviour;
+- accessibility alternatives and reduced-motion/static equivalents;
+- schema/version metadata and deterministic defaults.
+
+The existing PrivateLanguage implementation remains the authority for what a signal means. The colour layer is a renderer of those meanings, not a replacement lexicon. It must inspect and preserve the actual existing event bindings; do not invent new meanings for existing signals or silently remap them. New colour-coded meanings require an explicit semantic definition and owner approval before they are treated as communication.
+
+Map actual organism state only through explicit, documented rules. Candidate examples to validate against the existing domain model:
+- attention/response event → a localized, legible colour wave from the relevant anchor;
+- connection/synchronization event → related particle clusters adopt a coordinated phase or shared accent while retaining distinguishable identity;
+- cavity/channel transformation → boundary particles reveal the opening through controlled contrast, not by falsely filling the void;
+- rest/idle → restrained, low-motion identity palette;
+- exploration → temporary accent migration across exploratory particles;
+- transformation → gradual palette transition synchronized with actual topology change.
+
+These are examples of possible visual grammar, not claims about the current lexicon. Never infer human emotion, health, intent or hidden sensor state from colour. Do not encode sensitive user information.
+
+### Identity, variation and user control
+
+Separate:
+1. **Identity palette:** persistent organism-level palette parameters or motifs that contribute to recognition.
+2. **Semantic palette tokens:** owner-defined colour roles associated with explicit communication signals.
+3. **Structural/material palette:** colour distinctions for particle roles, layers and topology, without assigning false semantic meaning.
+4. **Transient expression:** temporary gradients, waves, pulses and transitions.
+5. **User presentation preferences:** contrast, colour-vision accessibility, intensity and motion settings.
+
+Endless colour expression should come from composable transformations within bounded, reproducible rules—not a finite list of fixed themes and not uncontrolled randomness. Stable identity cues must survive palette variation. Provide deterministic seeded variation and test injection. Users must be able to adjust aesthetic intensity without unintentionally changing the meaning of an established private-language signal.
+
+### Colour and geometry must remain coordinated
+
+The colour layer must consume the same canonical particle/topology/void model as the geometry renderer. It may emphasize or clarify particle populations, links, strata and negative-space boundaries, but must not create geometry or cover a void with a fake solid fill. A particle's structural role, layer, connectivity and current semantic event can jointly determine its rendered colour parameters.
+
+Keep the responsibilities separated:
+- domain state and PrivateLanguage determine semantic meaning;
+- particle morphogenesis determines spatial structure;
+- colour-expression mapping determines the semantic/material colour field;
+- renderer converts those parameters into pixels.
+
+The colour renderer must never write back to organism identity, memory, morphology genome, private-language bindings or persistence.
+
+### Accessibility, legibility and safety
+
+- Never rely on hue alone to communicate meaning; pair colour with spatial pattern, movement, shape/topology change, label or haptic/audio cue where appropriate.
+- Validate contrast against the actual background and across light/dark presentation.
+- Provide colour-vision-aware alternatives and a high-contrast mode.
+- Respect reduced motion: semantic colour changes must have static or low-motion equivalents.
+- Avoid strobing, rapid hue cycling, abrupt full-field flashes and large sudden luminance changes.
+- Bound simultaneous semantic signals and define priority/conflict resolution so the organism does not become visually noisy.
+- Keep voids legible and genuinely unoccupied regardless of colour treatment.
+- Allow user control over aesthetic intensity, but preserve semantic distinctions and provide a reset to the authored identity palette.
+
+### Tests and acceptance evidence
+
+- Unit-test semantic mapping against the actual PrivateLanguage signal identifiers without changing their meanings.
+- Verify deterministic colour output for identical seed, semantic state and particle configuration.
+- Verify a semantic event affects only its declared scope and propagates according to explicit topology rules.
+- Verify concurrent signals resolve by documented priority and interruption rules.
+- Verify colour changes remain synchronized with actual morphogenesis events and do not fabricate communication.
+- Verify identity palette cues remain recognizable through structural and colour variation.
+- Verify contrast, colour-vision alternatives, reduced-motion/static mode and no hue-only communication.
+- Verify the colour layer is read-only with respect to organism/domain state.
+- Include at least three distinct communication expressions in the prototype, each traceable to an explicit event or approved semantic definition.
+
 ## 1.1 Non-negotiable geometry invariant — every form is particle-configured
 
 This is an owner-level architectural invariant, not an optional visual style or one renderer mode:
