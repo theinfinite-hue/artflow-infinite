@@ -1,14 +1,15 @@
 # ART FLOW INFINITE — Core Premise & AI Collaboration Protocol
 
-**This file is the single source of truth for the project’s identity, direction, and how any AI (or human) must continue the work.**
-
-Any AI assistant that helps develop this repository is required to:
-1. Read this entire file before making changes.
-2. Keep all work aligned with the Core Premise and Direction below.
-3. Append a signed entry to the **Contribution Log** at the bottom of this file for every meaningful change.
-4. Never contradict or dilute the private-language / living-organism foundation.
+> **Historical genesis document — preserved for origin history and contribution records.**
+>
+> This document is no longer the sole source of truth and must not be used to freeze current UI, navigation, capability hierarchy, implementation choices or roadmap order. The current governing architecture is layered across [VISION_CHARTER.md](VISION_CHARTER.md), [EXPERIENCE_ARCHITECTURE.md](EXPERIENCE_ARCHITECTURE.md), [LIVING_SYSTEMS_ARCHITECTURE.md](LIVING_SYSTEMS_ARCHITECTURE.md), [CREATIVE_CAPABILITIES.md](CREATIVE_CAPABILITIES.md), [INTELLIGENCE_ORCHESTRATION.md](INTELLIGENCE_ORCHESTRATION.md), [ENGINEERING_GUIDE.md](ENGINEERING_GUIDE.md), [EVOLUTION_REGISTER.md](EVOLUTION_REGISTER.md) and [DECISIONS_AND_HISTORY.md](DECISIONS_AND_HISTORY.md).
+>
+> Preserve this file's genesis narrative, private-language history and contribution log. Its historical design constraints are context, not immutable laws. In particular, a dominant canvas, minimal chrome, a fixed roadmap order or reduced prominence for audio/sequencing must not be treated as permanent requirements.
+>
+> Enduring identity and data-integrity principles—LivingForms, continuity, private-language bindings, privacy, consent and truthful capability claims—remain important and are restated in the current documents.
 
 ---
+
 
 ## 1. Core Premise
 
