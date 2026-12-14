@@ -19,7 +19,7 @@
     "vite-plugin-pwa": "^0.21.1"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=24"
   },
   "license": "MIT"
 }
