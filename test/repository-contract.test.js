@@ -11,7 +11,7 @@ test('preserves the living companion identity and mobile-safe viewport contract'
     read('README.md')
   ]);
 
-  assert.match(index, /viewport-fit="cover"/);
+  assert.match(index, /viewport-fit=cover/);
   assert.ok(index.includes('ARTFLOW <span>INFINITE</span>'));
   assert.match(css, /env\(safe-area-inset-top/);
   assert.match(css, /env\(safe-area-inset-bottom/);
