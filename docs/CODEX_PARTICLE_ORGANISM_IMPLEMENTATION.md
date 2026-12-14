@@ -21,6 +21,40 @@ The system should allow the organism to discover and express forms without a fin
 
 **North-star:** one persistent organism identity; potentially endless manifestations.
 
+
+## 1.1 Non-negotiable geometry invariant — every form is particle-configured
+
+This is an owner-level architectural invariant, not an optional visual style or one renderer mode:
+
+**Every geometric pattern, structure, silhouette and body configuration the LivingForm can express must be generated from the arrangement and behavior of multidimensionally positioned particle populations. The particle configuration is the geometry.**
+
+There must be no second, independent geometry system that supplies the organism's real body through hand-authored primitive meshes, preset shape silhouettes, static polygon shells or decorative geometry with particles added afterward. A renderer may derive efficient surfaces, curves, facets, filaments, volumetric boundaries or collision/projection aids from particle data, but those are generated representations of the particle configuration—not separate sources of form or identity.
+
+Interpret “multidimensionally positioned” as a layered spatial system:
+- **3D local-space placement:** every particle has a position in the organism's local x/y/z volume, with orientation or local frame data where needed.
+- **Nested mass layers:** particles may occupy and move through inner-core, inner-structure, connective, membrane, boundary, outer-halo and exploratory strata. These are composable spatial populations, not fixed concentric shells; layers may interpenetrate, split, merge, fold, branch or exchange particles.
+- **Multiple coordinate organizations:** particles may be arranged by radial, axial, angular, spherical, polyhedral, lattice, cellular, branching, orbital, field-following or hybrid coordinate rules. These are generators for particle positions, not pre-made final shapes.
+- **Relational dimensions:** phase, frequency, density, connectivity, polarity, flow, synchronization, scale and temporal evolution influence where particles gather and how they relate. These may be represented as additional state dimensions and projected into 3D space; do not imply that a conventional 2D/3D display literally renders extra physical axes.
+- **Layer-to-layer interaction:** forces and morphogenetic rules must act across strata so the organism can develop depth, internal architecture, apertures, tunnels, cavities, nested patterns and emergent surfaces.
+
+The visible geometry is derived from the total particle population and its relationships:
+1. particles establish occupied matter and density;
+2. particle relationships establish edges, filaments, sheets, lattices and local topology;
+3. density transitions and deliberately maintained absences establish boundaries, surfaces, cavities, channels and negative-space silhouettes;
+4. coordinated changes across layers establish the organism's evolving overall pattern.
+
+**A geometric family is therefore a particle-arrangement grammar, never a mesh preset.** “Crystalline,” “orbital,” “porous,” “dendritic,” “membrane,” “lattice” and future forms must each be realizable by changing particle placement, population distribution, roles, connectivity, field constraints and inter-layer relationships. The same grammar should be able to combine families into forms not anticipated in advance.
+
+Implementation consequences:
+- The canonical model stores particle populations, layer/stratum membership, spatial and relational state, stable anchors, and explicit/derived void constraints. Any surface or mesh is a disposable derived cache.
+- A “surface” or “membrane” must be reconstructed from particles (for example, an isosurface of their density field, a particle-supported triangulation, or connected boundary particles). It must not be an independently authored surface that particles merely decorate.
+- A “core” or “anchor” is a stable particle or particle cluster with persistent identity—not a hidden conventional solid mesh.
+- Negative space is computed or maintained from particle distribution and topology. Openings must remain genuinely unoccupied in the canonical model, not merely painted dark over a filled solid.
+- Morphogenesis operations must be able to move, add, remove, redistribute, split, merge and re-layer particles, then recompute derived topology and voids deterministically.
+- Tests must verify that every generated body component can be traced to particle data and that changing the particle configuration changes the derived geometry. A renderer-only mesh with an unrelated particle cloud fails acceptance.
+- The existing legacy mesh may remain temporarily as a compatibility fallback while implementation is staged. It is not the target architecture and must not be mistaken for the new particle-native organism.
+
+
 ## 2. Existing repository facts Codex must preserve
 
 The current repository is a client-side Vite / Three.js application. `src/visual/LivingForm.js` currently owns organism identity and state (id, type, born, age, energy, mood, compact memory, lineage, colors, scale, autonomy and interaction time), ticks state, updates a mesh, and serializes organism data. `src/visual/PrivateLanguage.js` owns organism-specific event-to-signal bindings and a visual/haptic signal vocabulary. `src/main.js` is the large application hub and currently creates/updates the scene.
@@ -134,11 +168,11 @@ Use seeded pseudo-randomness for reproducible structural variation. Randomness m
 The intended embodiment is hybrid; movement is adaptive. The particle system must coexist with a coherent structural body, not force a choice between rigid geometry and diffuse particles.
 
 A useful hybrid can combine:
-- stable geometric anchors or a low-poly / implicit core;
-- particle clusters attached to or orbiting anchors;
-- filaments that connect and detach;
-- a deforming membrane or density surface;
-- intentional cavities and channels;
+- stable anchor particles or persistent anchor clusters (not independent solid core meshes);
+- particle strata that form inner architecture, connective structures, membranes, boundaries and exploratory halos;
+- filaments derived from particle links that can connect and detach;
+- a deforming membrane or density surface derived from the particle distribution;
+- intentional cavities and channels maintained as unoccupied regions in the particle topology/density field;
 - detached exploratory particles that can return, attach, or become a new cluster.
 
 Movement should be selected from current organism state and context, not from arbitrary animation presets. Candidate movement qualities include breathe, drift, orbit, ripple, flow, fold, unfold, pulse, settle, scatter, gather, branch and reconfigure. The same movement may be expressed differently depending on body topology and current energy.
@@ -283,6 +317,10 @@ Do not assign these examples to specific existing events without inspecting the 
 
 ## 12. Acceptance criteria — must be demonstrated
 
+- [ ] Every geometric pattern and body configuration is generated from multidimensionally positioned, layered particle populations; no independent preset mesh or authored silhouette defines the body.
+- [ ] Every rendered surface, filament, facet, membrane, boundary and core can be traced to particle positions, roles, layers and relationships; derived meshes are caches/projections only.
+- [ ] Layered particle populations operate in 3D local space and across relational dimensions such as phase, density, connectivity, flow and time.
+- [ ] Changing particle configuration changes the derived geometry, and tests prove the renderer has no independent body-shape source.
 - [ ] The organism is visibly constructed from coordinated particles and their relationships, not just a mesh with decorative particles.
 - [ ] Negative space is an intentional first-class form component: at least one cavity/channel is clearly visible, persists through a transition and can change shape.
 - [ ] Positive and negative geometry work together to create recognizable silhouettes.
