@@ -299,3 +299,72 @@ The method is successful when:
 ## 13. Implementation guardrails
 
 This specification defines a target architecture, not proof of implementation. Inspect the real repository and current runtime before choosing file names or APIs. Preserve working code and saved data. Do not perform a wholesale rewrite. Keep the recognizer separate from command validation and domain execution. Use tests and an isolated branch. Do not merge or release without owner approval.
+
+
+## 14. Operating-system interaction priority (mandatory)
+
+**The operating system owns system navigation. ArtFlow must never compete with, imitate, delay or attempt to replace it.** This is a product-level invariant, not a user preference.
+
+### 14.1 Protected system regions
+
+On Android, do not register ArtFlow gesture recognizers in, or depend on gestures originating from, system-reserved interaction regions:
+
+- **Left and right display edges:** Android predictive/system Back gestures may begin here. Do not treat a swipe from the physical edge as an ArtFlow command. Do not rely on gesture-exclusion APIs to reclaim these areas. Any native exclusion request is optional, narrowly scoped and must never be required for core usability.
+- **Bottom display edge / navigation area:** Home, app switching and navigation-mode controls belong to Android. Never assign ArtFlow commands to a swipe or long-press beginning at the bottom system-navigation edge. Do not place app controls underneath the gesture handle or three-button navigation bar.
+- **Top display edge:** Notifications, Quick Settings and status-bar interactions belong to Android. Do not assign ArtFlow commands to a downward swipe beginning at the top system edge.
+- **Assistant activation:** Never intercept, imitate or depend on the system's configured Gemini/Assistant activation gesture or hardware-button behavior. Do not instruct users to disable or remap their phone's assistant to use ArtFlow.
+
+The exact system regions vary with Android version, device manufacturer, display cutouts, navigation mode, accessibility settings and user configuration. Detect and respect actual window insets and native platform behavior; do not hard-code one device's dimensions.
+
+### 14.2 Safe ArtFlow interaction zones
+
+- Begin with **visible, app-owned controls** placed inside the content area, away from system gesture insets.
+- A side panel may be revealed by tapping a visible in-app edge affordance or by dragging a handle that begins clearly inside the safe content area. The handle must be visible, labelled or otherwise discoverable; never require a blind bezel-originating swipe.
+- Keep the panel's close/collapse control inside the panel itself. Android Back should continue to perform the expected platform behavior; if a panel is open, the app may participate in the standard Back stack only through supported platform navigation handling and must not consume system edge gestures.
+- Put app navigation in an app-owned region above the bottom system inset. It must not overlap the Home gesture area or three-button navigation controls.
+- Do not use top-edge pull-down gestures for ArtFlow. Put notifications/settings-like app functions behind visible in-app controls.
+- If a device/browser/embedded WebView cannot reliably expose or distinguish safe gesture insets, disable edge-swipe recognition and retain tap controls.
+- Provide a simple preference to turn all custom gesture recognition off. The complete app must remain usable with it disabled.
+
+### 14.3 Web/PWA and native Android capability boundaries
+
+The current web/PWA runtime cannot assume it can observe, override or reserve Android system gestures. Browser Pointer Events report only interactions delivered to the web content; a system gesture may take precedence and the page may receive cancellation or no event. Treat `pointercancel`, lost pointer capture, app backgrounding and window focus loss as cancellation, never as a commit.
+
+If a future Capacitor/native shell exposes window insets or platform gesture metadata, use a small platform adapter to provide safe-area information to the web interaction layer. Do not add a native plugin solely to seize system edges. Any native gesture-exclusion request must be reviewed against Android's current platform rules and remain unnecessary for core operation.
+
+### 14.4 Device and navigation-mode test matrix
+
+Before enabling any custom gesture by default, test on physical Android devices and record results for:
+
+| Configuration / action | Required ArtFlow behavior |
+|---|---|
+| Gesture navigation: swipe inward from either side | Android Back wins; no ArtFlow action fires |
+| Gesture navigation: swipe up from bottom | Android Home wins; no ArtFlow action fires |
+| Gesture navigation: swipe up and hold | Android overview/app switcher wins |
+| Pull down from top | Android notification shade / Quick Settings wins |
+| System Assistant/Gemini activation | System activation remains unchanged |
+| Three-button navigation | Back, Home and Overview buttons remain unobstructed and functional |
+| Accessibility navigation / screen reader | Every essential ArtFlow action remains available without custom gestures |
+| Pointer cancellation / interrupted drag | No setting or organism state is accidentally committed |
+| Rotation, resize, split-screen, app resume | Gesture zones are recalculated or custom recognition safely disabled |
+
+Test at minimum the supported Android navigation modes, current target Android versions, at least one narrow and one large display, and the actual Capacitor build—not only desktop browser emulation.
+
+## 15. Usability constraints: the language must simplify, never burden
+
+The spatial language is an **optional acceleration and expression layer**, not a prerequisite for navigation or basic operation.
+
+1. Keep the primary navigation visible, stable and understandable. Do not hide destinations behind learned gestures.
+2. Do not make users memorize a gesture dictionary. Every learned phrase has a visible equivalent and an optional hint.
+3. Do not make panels disappear merely because a gesture has been repeated. Offer the user an explicit choice to reduce visual prominence; retain a discoverable handle and restore option.
+4. Do not add more than one new gesture concept at a time. Start with one safe, reversible action and validate that users can discover and complete it.
+5. Do not use gestures for frequent actions if a tap is faster, clearer or more reliable.
+6. Do not overload a gesture by context in ways that make the same movement produce surprising results. Show the active target and meaning before execution when ambiguity exists.
+7. Avoid gesture-only onboarding, hidden swipe zones, mandatory tutorials, elaborate gesture combinations and gesture-triggered navigation.
+8. Respect one-handed reach, left/right-handed preferences, motor accessibility, touch target size, reduced motion and user-adjustable sensitivity.
+9. Progressive panel fading is opt-in and reversible. Default to a calm, lightly visible affordance rather than a fully hidden interface.
+10. Measure task success, error/false-trigger rate, discoverability, time-to-completion and user preference. A gesture is not successful merely because it is technically recognized.
+
+### Revised product principle
+
+ArtFlow's spatial language should feel like a familiar, optional way of interacting with the companion—not a second operating system layered over Android. The phone remains in charge of phone navigation. ArtFlow remains easy to understand with ordinary taps. Gestures earn a place only when they make a real task simpler, more expressive or more accessible.
