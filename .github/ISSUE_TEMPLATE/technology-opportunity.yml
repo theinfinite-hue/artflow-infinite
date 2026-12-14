@@ -1,0 +1,71 @@
+name: Technology opportunity
+description: Evidence-backed opportunity for ArtFlow Infinite stewardship
+title: "[Opportunity]: "
+labels:
+  - research
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for one evidence-backed opportunity. Do not propose adoption without primary sources, user value, risk analysis and a rollback path.
+  - type: input
+    id: technology
+    attributes:
+      label: Technology or capability
+      description: Name and exact version/release, if applicable.
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Primary sources
+      description: Official documentation, release notes, paper, repository or security advisory URLs with publication/release dates.
+      placeholder: |
+        - URL — date — what it verifies
+    validations:
+      required: true
+  - type: textarea
+    id: opportunity
+    attributes:
+      label: Problem and user opportunity
+      description: What real ArtFlow journey could improve, and for whom?
+    validations:
+      required: true
+  - type: checkboxes
+    id: domains
+    attributes:
+      label: ArtFlow dimensions affected
+      options:
+        - label: Living Companion — identity, continuity, memory or private language
+        - label: Living Environment — geometry, movement, touch, sensing or accessibility
+        - label: Intelligence & Orchestration — reasoning, research, tools, agents or creative capability
+    validations:
+      required: true
+  - type: textarea
+    id: evaluation
+    attributes:
+      label: Evaluation
+      description: Assess maturity, compatibility, licensing, security/privacy, performance, cost and maintenance.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Small implementation proposal
+      description: Isolated experiment or vertical slice; name what is explicitly out of scope.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria and validation plan
+      description: Observable behavior, tests, build/device checks and evidence required.
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Risks, rollback and decision
+      description: Include privacy/security risks, failure modes, rollback steps and investigate/prototype/adopt/defer/reject recommendation.
+    validations:
+      required: true
