@@ -51,3 +51,8 @@ Use the visual identity in VISION_CHARTER.md as the source of principles. Define
 - Can essential actions be completed without custom gestures?
 - Does the interface remain legible at larger text sizes and on narrow devices?
 - Do panels feel like one coherent visual language rather than unrelated cards?
+
+
+## Detailed edge-language specification
+
+See [Edge Language & Touch Interpretation](EDGE_LANGUAGE_AND_TOUCH_INTERPRETATION.md) for the proposed touch-event contract, spatial grammar, interpretation pipeline, confidence model, progressive panel visibility, organism response lifecycle, audio expression, memory boundaries, platform safeguards and incremental implementation slices.
