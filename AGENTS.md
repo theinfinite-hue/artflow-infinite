@@ -20,7 +20,11 @@ Do not split A/B/C into competing modes. Do not replace the companion with a gen
 - Preserve the luminous, bioluminescent, sacred-geometric visual identity and the user's approved panel/palette direction.
 - Keep audio, sequencer, samples and sound design as first-class creative capabilities; a silent or mock sequencer is not complete.
 - Make organisms feel alive through coherent state-driven behavior, not animation alone.
-- Gesture shortcuts must be discoverable, optional, reversible and have tap-accessible alternatives.
+- Gesture shortcuts must be discoverable, optional, reversible and have tap-accessible alternatives. Ordinary taps and stable visible navigation are the default; no essential route or action may require a learned gesture.
+- The operating system always owns system navigation. Never intercept, imitate, delay or compete with Android Back/predictive Back, Home, Overview, notification shade/Quick Settings, or the device's configured Gemini/Assistant activation. Never ask users to disable or remap these features for ArtFlow.
+- Do not create ArtFlow gesture recognizers in Android system-reserved gesture insets or depend on physical-edge swipes. Prefer visible app-owned handles inside safe content areas. If actual platform insets cannot be determined, disable custom edge-swipe recognition. Never rely on system-gesture exclusion to reclaim mandatory system gesture areas.
+- Keep app navigation above the bottom system inset; do not use top-edge pull-down or bottom-edge Home/Overview gestures. Treat pointer cancellation, lost capture, interruption, rotation and app backgrounding as cancellation—not commit. Test physical Android devices in both gesture and three-button navigation modes before enabling custom gestures by default.
+- Progressive panel fading is optional, user-controlled and reversible; never hide all discoverable affordances.
 - Preserve organism identity and established private-language bindings. Keep project memory, organism lexicons and sensor observations separate.
 - Be truthful about connected providers, tools and completed actions. Never fake availability or success.
 - Keep secrets out of client code. Enforce permissions at trusted service boundaries.
