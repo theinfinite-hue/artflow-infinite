@@ -132,6 +132,8 @@ export class PrivateLanguage {
 
   perform(signalName, intensity, form, binding) {
     if (!form?.mesh) return;
+    // The companion's stable private token also selects its chromatic and shape vocabulary.
+    form.setColorSignal?.(signalName, intensity, binding);
     const mesh = form.mesh;
     const s = Math.max(0.15, Math.min(1, intensity));
     const baseScale = form.baseScale || 1;
