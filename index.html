@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1" />
   <meta name="theme-color" content="#060a12" />
-  <meta name="description" content="ARTFLOW INFINITE — expansive free-forming audiovisual creative exploration." />
+  <meta name="description" content="ARTFLOW INFINITE — a living geometric companion with an expanding world of creative and AI-orchestrated capabilities." />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="icon" type="image/png" href="./public/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./public/icons/apple-touch-icon.png" />
-  <title>ARTFLOW INFINITE — Creative Geometry Studio</title>
+  <title>ARTFLOW INFINITE — Living Companion</title>
   <link rel="stylesheet" href="./src/style.css" />
   <script type="importmap">
   {
@@ -23,19 +23,66 @@
 </head>
 <body>
   <div id="intro" class="intro">
-    <div class="intro-inner">
-      <div class="intro-mark" id="intro-mark">◉</div>
-      <h1 class="intro-title">ARTFLOW <span>INFINITE</span></h1>
-      <p class="intro-sub">Free-form audiovisual exploration</p>
-      <div class="intro-progress"><div class="intro-bar" id="intro-bar"></div></div>
-      <button id="enter-app" class="enter-btn" hidden>ENTER STUDIO</button>
+    <div class="intro-ambient" aria-hidden="true">
+      <span class="ambient-orbit orbit-one"></span>
+      <span class="ambient-orbit orbit-two"></span>
+      <span class="ambient-glow"></span>
+      <span class="ambient-grain"></span>
     </div>
+    <main class="home-layout">
+      <section class="home-hero" aria-labelledby="home-title">
+        <div class="home-topline">
+          <a class="home-brand" href="#" aria-label="ArtFlow Infinite home">
+            <span class="home-brand-mark">◉</span><span>ARTFLOW <b>INFINITE</b></span>
+          </a>
+          <span class="home-live"><i></i> YOUR CREATIVE FIELD</span>
+        </div>
+        <div class="home-copy">
+          <div class="home-eyebrow"><span class="eyebrow-line"></span> A LIVING CREATIVE SPACE</div>
+          <div class="intro-mark" id="intro-mark" aria-hidden="true"><span class="mark-core">◉</span><span class="mark-ring ring-a"></span><span class="mark-ring ring-b"></span><span class="mark-spark">✦</span></div>
+          <h1 class="intro-title" id="home-title">Make room<br>for <span>what grows.</span></h1>
+          <p class="intro-sub">A companion for shaping sound, color, form, and the moments that connect them.</p>
+          <div class="home-returning" id="home-returning" aria-live="polite">A fresh canvas is ready when you are.</div>
+          <div class="home-launch">
+            <div class="intro-progress" aria-hidden="true"><div class="intro-bar" id="intro-bar"></div></div>
+            <button id="enter-app" class="enter-btn" hidden><span>ENTER YOUR STUDIO</span><span aria-hidden="true">↗</span></button>
+            <span class="home-launch-note">A space to explore at your own pace</span>
+          </div>
+        </div>
+      </section>
+      <aside class="home-side" aria-label="Ways to explore">
+        <div class="home-side-heading"><span>ONE FIELD</span><span>∞</span></div>
+        <article class="home-path path-form">
+          <div class="path-index">01 <span>FORM</span></div>
+          <div class="path-icon">✳</div>
+          <h2>Shape a world</h2>
+          <p>Build a living visual field from geometry, color, light, and motion.</p>
+          <div class="path-accent"></div>
+        </article>
+        <article class="home-path path-sound">
+          <div class="path-index">02 <span>SOUND</span></div>
+          <div class="path-icon">◖</div>
+          <h2>Find a rhythm</h2>
+          <p>Compose patterns, layer instruments, and let your visuals respond.</p>
+          <div class="path-accent"></div>
+        </article>
+        <article class="home-path path-memory">
+          <div class="path-index">03 <span>CONTINUITY</span></div>
+          <div class="path-icon">⟲</div>
+          <h2>Let it become</h2>
+          <p>Your companion and creative space share one evolving story.</p>
+          <div class="path-accent"></div>
+        </article>
+        <div class="home-side-foot"><span>YOUR SPACE · YOUR PACE</span><span>01—03</span></div>
+      </aside>
+      <footer class="home-footer"><span>ARTFLOW INFINITE</span><span>CREATE · LISTEN · EVOLVE</span><span>BUILT FOR CURIOSITY</span></footer>
+    </main>
   </div>
   <div id="app" class="app" hidden>
     <header class="chrome top">
       <div class="brand" title="ARTFLOW INFINITE">
         <div class="brand-mark">◉</div>
-        <div class="brand-text"><strong>ARTFLOW</strong><small>INFINITE</small></div>
+        <div class="brand-text"><strong>ARTFLOW</strong><small>LIVING COMPANION</small></div>
       </div>
       <div class="transport">
         <label class="bpm-wrap">BPM <input id="bpm" type="number" min="40" max="240" value="110" /></label>
@@ -44,12 +91,17 @@
         <span id="engine-status" class="status">STANDBY</span>
       </div>
       <div class="chrome-actions">
-        <button id="toggle-panel" class="icon-btn" title="Toggle controls">☰</button>
+        <button id="toggle-panel" class="icon-btn" title="Open creative capabilities" aria-label="Open creative capabilities">☰</button>
         <button id="fullscreen" class="icon-btn" title="Fullscreen">⛶</button>
       </div>
     </header>
     <div id="stage-wrap" class="stage-wrap">
       <div id="visual-stage" class="visual-stage" tabindex="0">
+      <div class="view-controls" role="group" aria-label="Visual scale controls">
+        <button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+        <button id="zoom-reset" type="button" aria-label="Reset visual scale" title="Reset visual scale">1:1</button>
+        <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+      </div>
         <div class="stage-overlay">
           <span id="mode-label">HYBRID REACTIVE</span>
           <span id="fps-label">LIVE</span>
@@ -90,7 +142,7 @@
           <button id="randomize" class="ghost full">RANDOMIZE</button>
         </div>
       </aside>
-      <aside id="rack" class="float-panel right open">
+      <aside id="rack" class="float-panel right">
         <div class="panel-head"><span>CONTROLS</span><button id="close-rack" class="icon-btn sm">›</button></div>
         <div class="rack-scroll">
           <div class="panel-section">
@@ -170,7 +222,7 @@
         </div>
       </aside>
     </div>
-    <section class="sequencer-bar" id="sequencer-bar">
+    <section class="sequencer-bar collapsed" id="sequencer-bar">
       <div class="seq-head">
         <span class="section-label" id="seq-label">16-STEP · 8 VOICES · SCROLLABLE</span>
         <div class="seq-actions">
@@ -185,8 +237,8 @@
       </div>
     </section>
     <footer class="chrome bottom">
-      <span>ARTFLOW INFINITE · Free-form reactive geometry & audio</span>
-      <span class="muted">Creative parameters · not clinical tools</span>
+      <span>ARTFLOW INFINITE · A living companion, expanding capabilities</span>
+      <span class="muted">Your space · your pace · your agency</span>
     </footer>
   </div>
   <script type="module" src="./src/main.js"></script>

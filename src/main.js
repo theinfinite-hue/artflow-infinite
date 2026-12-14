@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { AudioEngine } from "./audio/AudioEngine.js";
+import { CompanionKernel, CompanionMemoryStore, CapabilityRegistry } from './companion/CompanionKernel.js';
 
 // ─────────────────────────────────────────────────────────────
 // Utilities
@@ -1210,6 +1211,24 @@ function bindUI() {
     } catch (_) {}
   };
 
+  function zoomVisual(factor) {
+    if (!visual?.camera || !visual?.controls) return;
+    const target = visual.controls.target;
+    const offset = visual.camera.position.clone().sub(target);
+    const distance = clamp(offset.length() / factor, 3.5, 24);
+    visual.camera.position.copy(target).add(offset.normalize().multiplyScalar(distance));
+    visual.controls.update();
+  }
+  $('zoom-in').onclick = () => zoomVisual(1.2);
+  $('zoom-out').onclick = () => zoomVisual(1 / 1.2);
+  $('zoom-reset').onclick = () => {
+    if (!visual?.camera || !visual?.controls) return;
+    visual.controls.target.set(0, 0, 0);
+    visual.camera.position.set(0, 0.6, 9);
+    visual.camera.lookAt(0, 0, 0);
+    visual.controls.update();
+  };
+
   // Presets (simplified)
   $('save-preset').onclick = () => {
     const data = {
@@ -1301,7 +1320,7 @@ async function runIntro() {
       visual.addShape('metatron');
       visual.addShape('flower');
       visual.select(null);
-      $('rack').classList.add('open');
+      // Keep advanced creation controls closed on entry; the companion space stays primary.
     }, 100);
   };
 }
@@ -1314,6 +1333,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
 window.addEventListener('beforeunload', () => {
   if (state.playing) clearInterval(timer);
+  if (window.__living?.forms?.length) saveLivingField();
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -1327,30 +1347,66 @@ const living = {
   lastCultivateSave: 0
 };
 
+// One companion runtime composes the living organisms with project continuity
+// and capability contracts. No AI provider or remote tool is assumed.
+const companion = new CompanionKernel({
+  getOrganisms: () => living.forms,
+  memory: new CompanionMemoryStore(),
+  capabilities: new CapabilityRegistry()
+});
+window.__companion = companion;
+
+
 // Monkey-patch / extend the existing visual engine after it is created
 function attachLivingSystem(visualEngine) {
   if (!visualEngine) return;
 
-  // When a shape is added through the normal palette, wrap it as LivingForm
+  // Every visual form, including the starter pair created before this hook,
+  // receives exactly one LivingForm identity.
+  const attachEntry = (entry) => {
+    if (!entry?.mesh) return entry;
+    const existing = living.forms.find(form => form.mesh === entry.mesh);
+    if (existing) {
+      entry.livingId = existing.id;
+      return entry;
+    }
+    const lf = new LivingForm({
+      type: entry.type,
+      color1: entry.color1 || state.primaryColor,
+      color2: entry.color2 || state.secondaryColor,
+      mesh: entry.mesh
+    });
+    lf.baseScale = entry.baseScale || entry.mesh.scale.x;
+    living.forms.push(lf);
+    entry.livingId = lf.id;
+    console.log('[Living] Organism embodied:', lf.id, entry.type);
+    return entry;
+  };
+
   const originalAddShape = visualEngine.addShape?.bind(visualEngine);
   if (originalAddShape) {
     visualEngine.addShape = function(type) {
-      const entry = originalAddShape(type);
-      if (entry && entry.mesh) {
-        const lf = new LivingForm({
-          type,
-          color1: state.primaryColor,
-          color2: state.secondaryColor,
-          mesh: entry.mesh
-        });
-        lf.baseScale = entry.baseScale || entry.mesh.scale.x;
-        living.forms.push(lf);
-        entry.livingId = lf.id;
-        console.log('[Living] New organism born:', lf.id, type);
-      }
+      const entry = attachEntry(originalAddShape(type));
+      saveLivingField();
       return entry;
     };
   }
+
+  const originalDeleteSelected = visualEngine.deleteSelected?.bind(visualEngine);
+  if (originalDeleteSelected) {
+    visualEngine.deleteSelected = function() {
+      const selectedId = state.selectedId;
+      const removed = visualEngine.shapes.find(shape => shape.id === selectedId);
+      originalDeleteSelected();
+      if (removed?.livingId) {
+        living.forms = living.forms.filter(form => form.id !== removed.livingId);
+        try { localStorage.removeItem(`artflow-lang-${removed.livingId}`); } catch (_) {}
+        saveLivingField();
+      }
+    };
+  }
+  // The starter shapes predate the addShape wrapper; attach them as well.
+  (visualEngine.shapes || []).forEach(attachEntry);
 
   // Hook into the animation loop by wrapping animate if possible
   const originalAnimate = visualEngine.animate?.bind(visualEngine);
@@ -1400,7 +1456,62 @@ function saveLivingField() {
     savedAt: new Date().toISOString(),
     forms: living.forms.map(f => f.toJSON())
   };
-  localStorage.setItem('artflow-living-field', JSON.stringify(data));
+  try {
+    localStorage.setItem('artflow-living-field', JSON.stringify(data));
+    return true;
+  } catch (error) {
+    console.warn('[Living] Could not persist organism field:', error);
+    return false;
+  }
+}
+
+// Mobile browsers often suspend a page without firing beforeunload.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && living.forms.length) saveLivingField();
+});
+
+function restoreLivingField(visualEngine) {
+  if (!visualEngine) return 0;
+  try {
+    const raw = localStorage.getItem('artflow-living-field');
+    if (!raw) return 0;
+    const data = JSON.parse(raw);
+    if (data.schema !== 'artflow-organism-field-v1' || !Array.isArray(data.forms)) return 0;
+    if (!data.forms.length) return 0;
+
+    // Replace temporary starter forms with the user's saved field.
+    visualEngine.clearAll?.();
+    living.forms.length = 0;
+    state.shapes = visualEngine.shapes;
+
+    for (const saved of data.forms) {
+      if (!saved || typeof saved.id !== 'string' || typeof saved.type !== 'string') continue;
+      const form = LivingForm.fromJSON(saved, (type, color1, color2) =>
+        createShapeMesh(type, new THREE.Color(color1), new THREE.Color(color2), state.brightness)
+      );
+      if (!form.mesh) continue;
+      visualEngine.root.add(form.mesh);
+      const entry = {
+        id: form.mesh.userData.id,
+        mesh: form.mesh,
+        type: form.type,
+        baseScale: form.baseScale,
+        color1: form.color1,
+        color2: form.color2,
+        livingId: form.id
+      };
+      visualEngine.shapes.push(entry);
+      living.forms.push(form);
+    }
+
+    visualEngine.updateShapeCount?.();
+    visualEngine.select?.(null);
+    console.log('[Living] Restored field with', living.forms.length, 'organisms');
+    return living.forms.length;
+  } catch (error) {
+    console.warn('[Living] Could not restore saved field:', error);
+    return 0;
+  }
 }
 
 function exportOrganism(id) {
@@ -1430,14 +1541,8 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => {
           if (typeof visual !== 'undefined' && visual) {
             attachLivingSystem(visual);
-            // Restore any previously cultivated field
-            try {
-              const raw = localStorage.getItem('artflow-living-field');
-              if (raw) {
-                const data = JSON.parse(raw);
-                console.log('[Living] Restored field with', data.forms?.length || 0, 'organisms');
-              }
-            } catch (_) {}
+            // Restore the saved organism field without replacing private lexicons.
+            restoreLivingField(visual);
           }
         }, 400);
       };
@@ -1455,10 +1560,10 @@ document.addEventListener('DOMContentLoaded', () => {
       toolbox.appendChild(sec);
       document.getElementById('btn-cultivate').onclick = toggleCultivate;
       document.getElementById('btn-export-organism').onclick = () => {
-        if (state.selectedId && living.forms.length) {
-          // export the most recently interacted or first
-          const f = living.forms[living.forms.length - 1];
-          exportOrganism(f.id);
+        const shape = visual?.shapes.find(item => item.id === state.selectedId);
+        const form = living.forms.find(item => item.id === shape?.livingId);
+        if (form) {
+          exportOrganism(form.id);
           uiSound?.click?.();
         }
       };
@@ -1475,7 +1580,10 @@ let eventWatcher = null;
 
 function ensureLanguageSystem() {
   if (eventWatcher) return;
-  eventWatcher = new EventWatcher(() => (window.__living ? window.__living.forms : []));
+  eventWatcher = new EventWatcher(
+    () => (window.__living ? window.__living.forms : []),
+    event => companion.observe(event)
+  );
   eventWatcher.start();
 
   // When user interacts with a form, notify

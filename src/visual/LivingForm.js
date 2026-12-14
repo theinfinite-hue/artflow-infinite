@@ -1,6 +1,7 @@
 // LivingForm — geometric organism with energy, mood, memory, autonomy & private language
 import * as THREE from 'three';
 import { PrivateLanguage } from './PrivateLanguage.js';
+import { colorMorphologyFor } from './ColorMorphology.js';
 
 let nextOrganismId = 1;
 
@@ -26,6 +27,10 @@ export class LivingForm {
     this._tremor = 0;
     this._orbitT = null;
     this._orbitAmp = 0;
+    this._colorSignal = null;
+    this._colorMorphology = null;
+    this._colorPhase = Math.random() * 360;
+    this._baseMaterialHsl = new Map();
 
     this.language = null;
   }
@@ -40,7 +45,60 @@ export class LivingForm {
         }, 900);
       }
     }
+    const latestSignal = Object.values(this.language.lexicon).sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0))[0];
+    if (latestSignal?.signal && this._colorSignal !== latestSignal.signal) this.setColorSignal(latestSignal.signal);
     return this.language;
+  }
+
+  setColorSignal(signal) {
+    if (!signal) return;
+    let phase = this._colorPhase;
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const candidate = Math.random() * 360;
+      const distance = Math.abs(((candidate - phase + 540) % 360) - 180);
+      if (distance > 72) { phase = candidate; break; }
+    }
+    this._colorPhase = phase;
+    this._colorSignal = signal;
+    this._colorMorphology = colorMorphologyFor(signal);
+    if (this.mesh) this.mesh.userData.companionColorSignal = signal;
+    try {
+      if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('artflow:color-signal', {
+          detail: { organismId: this.id, signal, morphology: this._colorMorphology, phase: this._colorPhase }
+        }));
+      }
+    } catch (_) {}
+  }
+
+  updateColorMorphology(dt) {
+    if (!this._colorMorphology || !this.mesh) return;
+    const profile = this._colorMorphology;
+    const amount = Math.min(0.12, Math.max(0.015, dt * 2.4));
+    this.mesh.traverse(object => {
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      materials.forEach(material => {
+        if (!material?.color?.getHSL || !material.color.setHSL) return;
+        if (!this._baseMaterialHsl.has(material)) {
+          const base = {};
+          material.color.getHSL(base);
+          this._baseMaterialHsl.set(material, base);
+        }
+        const base = this._baseMaterialHsl.get(material);
+        const current = {};
+        material.color.getHSL(current);
+        const targetHue = (base.h + ((profile.hue - base.h + 1.5) % 1 - 0.5) * 0.42 + 1) % 1;
+        const targetSat = base.s * 0.65 + profile.saturation * 0.35;
+        const targetLight = base.l * 0.68 + profile.lightness * 0.32;
+        const hueDelta = ((targetHue - current.h + 1.5) % 1) - 0.5;
+        const hue = (current.h + hueDelta * amount + 1) % 1;
+        material.color.setHSL(
+          hue,
+          current.s + (targetSat - current.s) * amount,
+          current.l + (targetLight - current.l) * amount
+        );
+      });
+    });
   }
 
   getDictionary() {
@@ -92,7 +150,9 @@ export class LivingForm {
     }
 
     // Natural breathe + audio
-    const breathe = 1 + Math.sin(this.age * globalPulse * 0.5) * 0.04 * this.energy + bands.bass * 0.25;
+    this.updateColorMorphology(dt);
+    const colorPulse = this._colorMorphology?.pulse || 0;
+    const breathe = 1 + Math.sin(this.age * globalPulse * 0.5) * (0.04 * this.energy + colorPulse) + bands.bass * 0.25;
     this.mesh.scale.setScalar(this.baseScale * breathe);
 
     // Gentle autonomous drift
@@ -121,6 +181,8 @@ export class LivingForm {
       lineage: this.lineage,
       color1: this.color1,
       color2: this.color2,
+      colorSignal: this._colorSignal,
+      colorPhase: this._colorPhase,
       baseScale: this.baseScale,
       autonomy: this.autonomy,
       position: this.mesh ? { x: this.mesh.position.x, y: this.mesh.position.y, z: this.mesh.position.z } : null
@@ -137,6 +199,11 @@ export class LivingForm {
     form.memory = new Float32Array(data.memory || 16);
     form.lineage = data.lineage || [];
     form.baseScale = data.baseScale ?? 1;
+    if (data.colorSignal) {
+      form._colorPhase = Number.isFinite(data.colorPhase) ? data.colorPhase : form._colorPhase;
+      form.setColorSignal(data.colorSignal);
+      form._colorPhase = Number.isFinite(data.colorPhase) ? data.colorPhase : form._colorPhase;
+    }
     form.autonomy = data.autonomy ?? 0.35;
     if (meshFactory) {
       form.mesh = meshFactory(form.type, form.color1, form.color2);

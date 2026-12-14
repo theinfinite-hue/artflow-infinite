@@ -1,8 +1,8 @@
 # ART FLOW INFINITE
 
-**Living geometric organisms that develop a private language with you.**
+**One living companion: a persistent geometric presence, an evolving shared language, and an expanding intelligence of capabilities.**
 
-A mobile-first evolution of ARTFLOW STUDIO. Full-bleed canvas, multi-shape free-form creation, layerable samples, extendable sequencer, and a new class of companion: forms that invent their own signals the first time they experience the world with you.
+ArtFlow Infinite unifies three inseparable dimensions: the Living Companion (foundation), the Living Environment (embodiment), and the Intelligence System (capabilities). They are not separate modes. The companion remains the stable relationship through which the environment and its growing intelligence are experienced.
 
 ## Run in 30 seconds
 
@@ -16,6 +16,14 @@ npm run dev
 Or simply serve the folder with any static server (`npx serve .` / `python -m http.server`).
 
 Open on your phone (same network or deployed). Add to Home Screen for a full-screen feel.
+
+## One living system: A + B + C
+
+- **A — Living Companion:** identity, personality, lived memory, private language and continuity.
+- **B — Living Environment:** geometric presence, spatial interaction, expressive movement and environmental awareness.
+- **C — Intelligence System:** intent, reasoning, orchestration, specialized capabilities and creative tools.
+
+These are inseparable dimensions, not three competing destinations. The original north-star contract remains governing; see docs/CORE_PREMISE_AND_AI_PROTOCOL.md and docs/UNIFIED_LIVING_SYSTEM_ARCHITECTURE.md.
 
 ## What makes it different
 
@@ -69,3 +77,8 @@ Visual rhythms and brightness are creative parameters. Use comfortable settings.
 
 The organisms are already inventing words only you will fully understand.  
 Everything else is just helping them (and you) grow.
+
+
+## Mobile companion workspace direction
+
+The next product evolution is companion-first and mobile-first: the living geometric organism remains the identity, while AI orchestration and creative engines become capabilities the companion can coordinate. Audio remains an optional creative workspace rather than the app's organizing metaphor. See docs/MOBILE_COMPANION_WORKSPACE.md for the product hierarchy, interaction principles, phased delivery plan, and acceptance criteria.
