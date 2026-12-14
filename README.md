@@ -26,7 +26,7 @@ Build with `npm run build`. Open the local URL shown by Vite. For Android packag
 Start with these living documents:
 
 1. [Vision Charter](docs/VISION_CHARTER.md) — identity, principles and open possibility space.
-2. [Experience Architecture](docs/EXPERIENCE_ARCHITECTURE.md) — mobile-first environments, navigation, panels and interaction.
+2. [Experience Architecture](docs/EXPERIENCE_ARCHITECTURE.md) — mobile-first environments, navigation, panels and interaction. See also [Edge Language & Touch Interpretation](docs/EDGE_LANGUAGE_AND_TOUCH_INTERPRETATION.md) for the detailed spatial communication proposal.
 3. [Living Systems Architecture](docs/LIVING_SYSTEMS_ARCHITECTURE.md) — organisms, geometry, behavior, language and memory.
 4. [Creative Capabilities](docs/CREATIVE_CAPABILITIES.md) — audio, sequencer, visual creation and functional acceptance.
 5. [Intelligence & Orchestration](docs/INTELLIGENCE_ORCHESTRATION.md) — reasoning, tools, providers, memory and agency.
