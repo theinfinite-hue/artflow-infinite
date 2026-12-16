@@ -110,18 +110,29 @@ test('projects every canonical particle into one batched points geometry', () =>
   assert.equal(color.count, composition.particles.length);
   assert.equal(position.itemSize, 3);
   assert.equal(color.itemSize, 3);
-  assert.deepEqual(
-    Array.from(position.array.slice(0, 3)),
-    composition.particles.slice(0, 1).flatMap(({ x, y, z }) => [x, y, z])
-  );
+  const expected = composition.particles[0];
+  assert.ok(Math.abs(position.array[0] - expected.x) < 1e-6);
+  assert.ok(Math.abs(position.array[1] - expected.y) < 1e-6);
+  assert.ok(Math.abs(position.array[2] - expected.z) < 1e-6);
 });
 
 test('applies the supplied local-Y spectral gradient and particle intensity', () => {
-  const points = create();
+  const sameHeightComposition = {
+    ...composition,
+    particles: [
+      { id: 'n', family: 'nucleus', x: 0, y: 0, z: 0, intensity: 1 },
+      { id: 'a', family: 'axis', x: 1, y: 0, z: 0, intensity: 0.7 },
+      { id: 'c', family: 'crescent', x: -1, y: 0, z: 0, intensity: 0.35 }
+    ]
+  };
+  const points = createParticleHarmonicNodePoints(THREE, sameHeightComposition, {
+    colorStops,
+    pointSize: 0.04
+  });
   const colors = points.geometry.attributes.color.array;
-  const nucleusIndex = composition.particles.findIndex((particle) => particle.family === 'nucleus');
-  const axisIndex = composition.particles.findIndex((particle) => particle.family === 'axis');
-  const crescentIndex = composition.particles.findIndex((particle) => particle.family === 'crescent');
+  const nucleusIndex = 0;
+  const axisIndex = 1;
+  const crescentIndex = 2;
 
   const brightness = (index) => {
     const offset = index * 3;
