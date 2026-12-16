@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (path) => readFile(join(root, path), 'utf8');
 
-test('preserves the living companion identity and mobile interaction contract', async () => {
+test('preserves identity and static mobile-shell source contracts', async () => {
   const [index, css, main, readme] = await Promise.all([
     read('index.html'),
     read('src/style.css'),
@@ -20,18 +20,18 @@ test('preserves the living companion identity and mobile interaction contract', 
   assert.match(css, /env\(safe-area-inset-top/);
   assert.match(css, /env\(safe-area-inset-bottom/);
 
-  // Verify the behavior path, not only the CSS declaration: the rendered canvas
-  // receives pointer events, pointer coordinates are normalized against its
-  // bounds, and pointer-up finalizes draw interaction.
+  // These are source-level assertions only. They verify that expected pointer
+  // listener registrations and code expressions remain in the source; they do
+  // not execute events or prove browser/device interaction works.
   assert.match(main, /renderer\.domElement\.addEventListener\('pointerdown'/);
   assert.match(main, /renderer\.domElement\.addEventListener\('pointermove'/);
   assert.match(main, /renderer\.domElement\.addEventListener\('pointerup'/);
   assert.match(main, /clientX - rect\.left/);
   assert.match(main, /clientY - rect\.top/);
   assert.match(main, /finalizeDrawing\(\)/);
-  assert.match(css, /touch-action:\s*none/);
+  assert.match(css, /\.visual-stage canvas[^{]*\{[^}]*touch-action:\s*none/s);
 
-  // Ordinary visible navigation remains available in the shell.
+  // Ordinary visible navigation remains present in the shell.
   assert.ok(index.includes('id="toggle-panel"'));
   assert.ok(index.includes('id="fullscreen"'));
   assert.match(readme, /LivingForms/);
@@ -50,11 +50,13 @@ async function collectSourceFiles(directory) {
   return files;
 }
 
-test('does not expose high-confidence credentials in tracked source', async () => {
-  // This is a high-confidence static scan, not a secret-proof system. It
-  // catches common provider keys, bearer tokens, and key assignments, but
-  // cannot detect every proprietary credential format or secrets introduced
-  // dynamically at runtime. GitHub secret scanning remains authoritative.
+test('flags high-confidence credential patterns in repository source/config', async () => {
+  // This heuristic is not proof that the repository contains no secrets. It
+  // scans selected text extensions under the checkout, but skips tests,
+  // dependencies, build output and Git metadata. It cannot detect every
+  // proprietary token format, encoded/obfuscated value, runtime-generated
+  // secret, or credentials stored outside this checkout. Use GitHub secret
+  // scanning and dedicated secret-scanning tools as additional controls.
   const files = await collectSourceFiles(root);
   const contents = await Promise.all(files.map(async (path) => [path, await readFile(path, 'utf8')]));
   const secretPatterns = [
