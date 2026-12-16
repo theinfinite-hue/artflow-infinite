@@ -1,6 +1,6 @@
 # ART FLOW INFINITE — Core Premise & AI Collaboration Protocol
 
-**This file is the single source of truth for the project’s identity, direction, and how any AI (or human) must continue the work.**
+**This file is the single source of truth for the project’s identity, direction, and how any AI (or human) must continue the work.**  
 
 Any AI assistant that helps develop this repository is required to:
 1. Read this entire file before making changes.
@@ -116,3 +116,8 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Files touched**: docs/CORE_PREMISE_AND_AI_PROTOCOL.md, README.md (reference), re-zip
 - **Signed**: Grok (xAI)
 
+### 2026-12-16 — Research and mathematical progression notebook
+- **What changed**: Added `docs/engineering/RESEARCH_AND_MATHEMATICAL_NOTEBOOK.md`, consolidating the documented product north star, architecture and PR/issue milestones, LivingForm state-model proposals, private-language/event equations, Behavior & Response Language, spatial gesture learning, particle geometry constraints, transform ownership, mobile-first requirements, local-first intelligence, safety constraints, verification strategy, and unresolved research questions. Equations are explicitly labeled as proposed and uncalibrated where appropriate.
+- **Why it fits the premise**: Preserves the organism's identity, private-language continuity, embodied expression, mobile craft, and autonomy while giving future collaborators a traceable, testable path from research to implementation.
+- **Files touched**: docs/engineering/RESEARCH_AND_MATHEMATICAL_NOTEBOOK.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GPT-6 (OpenAI)
