@@ -1,5 +1,4 @@
 // LivingForm — geometric organism with energy, mood, memory, autonomy & private language
-import * as THREE from 'three';
 import { PrivateLanguage } from './PrivateLanguage.js';
 
 let nextOrganismId = 1;
