@@ -126,7 +126,21 @@ Any transformation that intentionally relaxes one of these rules is a distinct e
 
 The three “authorized transformation states” mentioned in the source discussion have not been defined in the supplied geometry message. They are intentionally left unspecified here rather than invented.
 
-## 8. Decisions required before code
+## 9. Exploratory composer implementation
+
+A renderer-independent, deterministic sampler has been added at `src/geometry/particleHarmonicNode.js`. It emits the three supplied families as stable-ID particle records in the canonical XY plane:
+
+- seeded radial nucleus samples, with the radius supplied explicitly by the caller;
+- exactly four cardinal centerline rays, sampled from radius 0.16 through 1.08;
+- two mirrored crescent sample sets using the supplied equations and excluding both open endpoints.
+
+Sampling counts and nucleus radius are explicit inputs because the source does not define a validated particle budget or resolution. The initial intensity ordering (nucleus 1.0, axes 0.7, crescents 0.35) is a provisional normalized hierarchy for tests, not calibrated renderer luminance.
+
+**This is an exploratory geometry composer, not yet the approved visual master and not wired into the app renderer.** It intentionally does not invent perpendicular axis spread/taper, interior particles, density falloff, spectral color stops, or 3D behavior. In particular, it does not clip the cardinal rays to the crescent pair; the source equations place the horizontal rays beyond the arcs' horizontal bounds. That conflict remains a design decision, not a hidden implementation choice.
+
+The composer tests validate determinism, cardinal ray count and endpoints, mirrored open crescent equations, nucleus radial bounds and intensity hierarchy, and invalid-input rejection. CI runs these tests using Node's built-in test runner. Rendering, visual scaling, reduced-motion, 3D, mobile performance and physical-device behavior remain unverified.
+
+## 10. Decisions required before final master approval
 
 - Is 1:1.15 a hard requirement, and which bounds does it describe?
 - Do the cardinal rays intentionally cross outside the crescent envelope, or must the whole mark fit inside it?
