@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { AudioEngine } from "./audio/AudioEngine.js";
+import { composeVisualTransform } from "./visual/transformComposer.js";
 
 // ─────────────────────────────────────────────────────────────
 // Utilities
@@ -511,6 +512,8 @@ class VisualEngine {
     const idx = this.shapes.findIndex((s) => s.id === state.selectedId);
     if (idx < 0) return;
     const [removed] = this.shapes.splice(idx, 1);
+    // A removed projection must not keep receiving organism updates.
+    living.forms = living.forms.filter((form) => form.mesh !== removed.mesh);
     this.root.remove(removed.mesh);
     removed.mesh.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
@@ -696,13 +699,35 @@ class VisualEngine {
     const pulse = state.visualMode === 'audio' && active ? 0 : Math.sin(t * Math.PI * 2 * state.pulse);
     const audioExpand = active ? bands.bass * state.bassMap : 0;
 
+    // Cultivate contributes gentle bounded ambient signals, but all organism
+    // state and projection updates still happen once in this animation frame.
+    const organismBands = living.cultivate && !state.audio
+      ? { bass: Math.max(bands.bass, 0.12), mid: Math.max(bands.mid, 0.1), high: Math.max(bands.high, 0.04) }
+      : bands;
+    const livingByMesh = new Map(living.forms.filter((form) => form.mesh).map((form) => [form.mesh, form]));
+
     this.shapes.forEach((s, i) => {
       const mesh = s.mesh;
-      const scale = s.baseScale * (1 + audioExpand * 0.45 + pulse * 0.03 * state.depth);
-      mesh.scale.setScalar(scale);
-      mesh.rotation.y += dt * (0.06 + bands.mid * state.midMap * 0.7) * state.rotation * (i % 2 ? 1 : -0.85);
-      mesh.rotation.x += dt * (0.03 + bands.high * state.highMap * 0.35);
-      mesh.rotation.z = Math.sin(t * 0.11 + i) * 0.1 * state.depth;
+      const organismExpression = livingByMesh.get(mesh)?.tick(dt, organismBands, state.pulse);
+      const transform = composeVisualTransform({
+        baseScale: s.baseScale,
+        audioScale: 1 + audioExpand * 0.45 + pulse * 0.03 * state.depth,
+        organismScale: organismExpression?.scaleMultiplier ?? 1,
+        rotation: mesh.rotation,
+        rotationDelta: {
+          x: dt * (0.03 + bands.high * state.highMap * 0.35) + (organismExpression?.rotationDelta.x || 0),
+          y: dt * (0.06 + bands.mid * state.midMap * 0.7) * state.rotation * (i % 2 ? 1 : -0.85) + (organismExpression?.rotationDelta.y || 0),
+          z: organismExpression?.rotationDelta.z || 0
+        },
+        rotationZ: Math.sin(t * 0.11 + i) * 0.1 * state.depth,
+        position: mesh.position,
+        positionDelta: organismExpression?.positionDelta
+      });
+
+      // The VisualEngine is the only writer of the rendered transform.
+      mesh.scale.setScalar(transform.scale);
+      mesh.rotation.set(transform.rotation.x, transform.rotation.y, transform.rotation.z);
+      mesh.position.set(transform.position.x, transform.position.y, transform.position.z);
     });
 
     if (this.bgParticles) {
@@ -1327,44 +1352,36 @@ const living = {
   lastCultivateSave: 0
 };
 
-// Monkey-patch / extend the existing visual engine after it is created
-function attachLivingSystem(visualEngine) {
-  if (!visualEngine) return;
+// Register each organism once; the VisualEngine owns all rendered transforms.
+function registerLivingForm(entry) {
+  if (!entry?.mesh || living.forms.some((form) => form.mesh === entry.mesh)) return;
+  const form = new LivingForm({
+    type: entry.type,
+    color1: entry.color1 || state.primaryColor,
+    color2: entry.color2 || state.secondaryColor,
+    mesh: entry.mesh
+  });
+  form.baseScale = entry.baseScale || entry.mesh.scale.x;
+  living.forms.push(form);
+  entry.livingId = form.id;
+  console.log('[Living] New organism born:', form.id, entry.type);
+}
 
-  // When a shape is added through the normal palette, wrap it as LivingForm
+function attachLivingSystem(visualEngine) {
+  if (!visualEngine || visualEngine._livingSystemAttached) return;
+
   const originalAddShape = visualEngine.addShape?.bind(visualEngine);
   if (originalAddShape) {
     visualEngine.addShape = function(type) {
       const entry = originalAddShape(type);
-      if (entry && entry.mesh) {
-        const lf = new LivingForm({
-          type,
-          color1: state.primaryColor,
-          color2: state.secondaryColor,
-          mesh: entry.mesh
-        });
-        lf.baseScale = entry.baseScale || entry.mesh.scale.x;
-        living.forms.push(lf);
-        entry.livingId = lf.id;
-        console.log('[Living] New organism born:', lf.id, type);
-      }
+      registerLivingForm(entry);
       return entry;
     };
   }
 
-  // Hook into the animation loop by wrapping animate if possible
-  const originalAnimate = visualEngine.animate?.bind(visualEngine);
-  if (originalAnimate) {
-    visualEngine.animate = function() {
-      // Call original first so rendering still happens
-      // (we inject living tick just before render by also running here)
-      const bands = visualEngine.bands?.(state.audio?.fft()) || { bass: 0, mid: 0, high: 0 };
-      living.forms.forEach(f => f.tick(0.016, bands, state.pulse));
-      originalAnimate();
-    };
-  }
-
-  // Expose for UI
+  // Starter forms are created before the companion integration is attached.
+  visualEngine.shapes?.forEach(registerLivingForm);
+  visualEngine._livingSystemAttached = true;
   window.__living = living;
 }
 
@@ -1378,18 +1395,16 @@ function toggleCultivate() {
   }
   if (living.cultivate) {
     uiSound?.whoosh?.();
-    // Gentle background evolution even when not playing
+    // This timer persists only for periodic storage. It never advances organism
+    // state or writes transforms; the animation frame remains the sole update owner.
     if (!window.__cultivateInterval) {
       window.__cultivateInterval = setInterval(() => {
         if (!living.cultivate) return;
-        const bands = { bass: 0.1 + Math.random() * 0.15, mid: 0.1 + Math.random() * 0.1, high: Math.random() * 0.08 };
-        living.forms.forEach(f => f.tick(0.25, bands, state.pulse));
-        // Periodic autosave of the field
         if (Date.now() - living.lastCultivateSave > 30000) {
           saveLivingField();
           living.lastCultivateSave = Date.now();
         }
-      }, 250);
+      }, 1000);
     }
   }
 }
