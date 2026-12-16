@@ -701,7 +701,7 @@ class VisualEngine {
 
     // Cultivate contributes gentle bounded ambient signals, but all organism
     // state and projection updates still happen once in this animation frame.
-    const organismBands = living.cultivate && !state.audio
+    const organismBands = living.cultivate && !state.playing
       ? { bass: Math.max(bands.bass, 0.12), mid: Math.max(bands.mid, 0.1), high: Math.max(bands.high, 0.04) }
       : bands;
     const livingByMesh = new Map(living.forms.filter((form) => form.mesh).map((form) => [form.mesh, form]));
