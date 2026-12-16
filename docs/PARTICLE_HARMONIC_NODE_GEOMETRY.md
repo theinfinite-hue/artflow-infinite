@@ -126,7 +126,37 @@ Any transformation that intentionally relaxes one of these rules is a distinct e
 
 The three “authorized transformation states” mentioned in the source discussion have not been defined in the supplied geometry message. They are intentionally left unspecified here rather than invented.
 
-## 8. Decisions required before code
+## 9. Exploratory composer implementation
+
+A renderer-independent, deterministic sampler has been added at `src/geometry/particleHarmonicNode.js`. It emits the three supplied families as stable-ID particle records in the canonical XY plane:
+
+- seeded radial nucleus samples, with the radius supplied explicitly by the caller;
+- exactly four cardinal centerline rays, sampled from radius 0.16 through 1.08;
+- two mirrored crescent sample sets using the supplied equations and excluding both open endpoints.
+
+Sampling counts and nucleus radius are explicit inputs because the source does not define a validated particle budget or resolution. The initial intensity ordering (nucleus 1.0, axes 0.7, crescents 0.35) is a provisional normalized hierarchy for tests, not calibrated renderer luminance.
+
+**This is an exploratory geometry composer, not yet the approved visual master and not wired into the app renderer.** It intentionally does not invent perpendicular axis spread/taper, interior particles, density falloff, spectral color stops, or 3D behavior. In particular, it does not clip the cardinal rays to the crescent pair; the source equations place the horizontal rays beyond the arcs' horizontal bounds. That conflict remains a design decision, not a hidden implementation choice.
+
+The composer tests validate determinism, cardinal ray count and endpoints, mirrored open crescent equations, nucleus radial bounds and intensity hierarchy, and invalid-input rejection. CI runs these tests using Node's built-in test runner. Rendering, visual scaling, reduced-motion, 3D, mobile performance and physical-device behavior remain unverified.
+
+## 10. Recommended design resolution (provisional)
+
+To make progress without altering the owner's supplied coordinates, the implementation recommends the following interpretation for review:
+
+1. **Coordinate equations take precedence over the approximate proportion.** Keep the exact axis and crescent equations. Treat 1:1.15 as a visual-composition target rather than a hard geometry invariant until a reference image establishes otherwise. The exact supplied bounds produce width 2.16 and height 2.24 (width:height ≈ 0.964:1, or 1:1.037).
+2. **The crescents bound secondary interior particles, not the four primary axes.** The cardinal axes are separate structural invariants and intentionally extend beyond the crescent pair. This is the only interpretation that preserves both supplied axis endpoints and crescent equations without clipping or silently moving either. If “no particles outside the lens” is intended to include the axes, the source geometry itself must change.
+3. **3D begins as depth distribution/extrusion of the canonical XY composition.** Keep the four rays in their source plane; do not add a third axis. Do not promise readability at edge-on views. Any camera/orientation limits or volumetric shell rules need a later renderer study.
+4. **Do not invent taper, density falloff, interior-fill placement, spectral stops or transformation states.** Keep these explicit parameters or later experiments until a visual master and measured device constraints establish them.
+5. **Keep the composer renderer-independent and disconnected from LivingForm state until the geometry is accepted.** It may later be projected into Three.js, but it must not alter organism identity, lineage, memory or private-language bindings.
+
+These are engineering recommendations for the owner to accept or revise; they are not represented as a previously approved design decision.
+
+## 11. Current validation record
+
+GitHub Actions CI run [49712469494](https://github.com/theinfinite-hue/artflow-infinite/actions/runs/49712469494) completed successfully on the prototype branch. The workflow completed dependency installation with `npm ci`, the Node test suite with `npm test`, and the existing Vite production build. This validates the pure sampler and build integration only; it does not validate rendered appearance, 3D projection, mobile performance or physical-device behavior.
+
+## 12. Decisions required before final master approval
 
 - Is 1:1.15 a hard requirement, and which bounds does it describe?
 - Do the cardinal rays intentionally cross outside the crescent envelope, or must the whole mark fit inside it?
