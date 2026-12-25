@@ -697,6 +697,9 @@ class VisualEngine {
     const audioExpand = active ? bands.bass * state.bassMap : 0;
 
     this.shapes.forEach((s, i) => {
+      // LivingForm owns motion for registered organisms; do not overwrite its
+      // breathing, drift, orbit or tremor with the generic scene animation.
+      if (s.livingId) return;
       const mesh = s.mesh;
       const scale = s.baseScale * (1 + audioExpand * 0.45 + pulse * 0.03 * state.depth);
       mesh.scale.setScalar(scale);
@@ -1430,6 +1433,7 @@ function restoreLivingField(visualEngine) {
       if (saved.position && ['x', 'y', 'z'].every(axis => Number.isFinite(saved.position[axis]))) {
         entry.mesh.position.set(saved.position.x, saved.position.y, saved.position.z);
       }
+      entry.baseScale = form.baseScale;
       entry.mesh.scale.setScalar(form.baseScale);
       entry.color1 = color1;
       entry.color2 = color2;
