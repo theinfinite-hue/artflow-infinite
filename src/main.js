@@ -697,6 +697,9 @@ class VisualEngine {
     const audioExpand = active ? bands.bass * state.bassMap : 0;
 
     this.shapes.forEach((s, i) => {
+      // LivingForm owns motion for registered organisms; do not overwrite its
+      // breathing, drift, orbit or tremor with the generic scene animation.
+      if (s.livingId) return;
       const mesh = s.mesh;
       const scale = s.baseScale * (1 + audioExpand * 0.45 + pulse * 0.03 * state.depth);
       mesh.scale.setScalar(scale);
@@ -1328,44 +1331,120 @@ const living = {
 };
 
 // Monkey-patch / extend the existing visual engine after it is created
+function registerLivingEntry(entry) {
+  if (!entry?.mesh || entry.livingId) return null;
+  const lf = new LivingForm({
+    type: entry.type,
+    color1: entry.color1 || state.primaryColor,
+    color2: entry.color2 || state.secondaryColor,
+    mesh: entry.mesh
+  });
+  lf.baseScale = entry.baseScale || entry.mesh.scale.x;
+  living.forms.push(lf);
+  entry.livingId = lf.id;
+  return lf;
+}
+
 function attachLivingSystem(visualEngine) {
   if (!visualEngine) return;
 
-  // When a shape is added through the normal palette, wrap it as LivingForm
+  // The intro creates starter shapes before this system attaches. Register
+  // those existing entries as well as every shape added afterward.
+  visualEngine.shapes?.forEach(registerLivingEntry);
+
   const originalAddShape = visualEngine.addShape?.bind(visualEngine);
   if (originalAddShape) {
     visualEngine.addShape = function(type) {
       const entry = originalAddShape(type);
-      if (entry && entry.mesh) {
-        const lf = new LivingForm({
-          type,
-          color1: state.primaryColor,
-          color2: state.secondaryColor,
-          mesh: entry.mesh
-        });
-        lf.baseScale = entry.baseScale || entry.mesh.scale.x;
-        living.forms.push(lf);
-        entry.livingId = lf.id;
-        console.log('[Living] New organism born:', lf.id, type);
-      }
+      registerLivingEntry(entry);
       return entry;
     };
   }
 
-  // Hook into the animation loop by wrapping animate if possible
   const originalAnimate = visualEngine.animate?.bind(visualEngine);
   if (originalAnimate) {
     visualEngine.animate = function() {
-      // Call original first so rendering still happens
-      // (we inject living tick just before render by also running here)
       const bands = visualEngine.bands?.(state.audio?.fft()) || { bass: 0, mid: 0, high: 0 };
-      living.forms.forEach(f => f.tick(0.016, bands, state.pulse));
+      living.forms.forEach(form => form.tick(0.016, bands, state.pulse));
       originalAnimate();
     };
   }
 
-  // Expose for UI
   window.__living = living;
+}
+
+const LIVING_SHAPE_TYPES = new Set([
+  'metatron', 'flower', 'icosahedron', 'torus', 'merkabah', 'hypercube'
+]);
+
+function restoreLivingField(visualEngine) {
+  if (!visualEngine) return false;
+  let data;
+  try {
+    const raw = localStorage.getItem('artflow-living-field');
+    if (!raw) return false;
+    data = JSON.parse(raw);
+  } catch (error) {
+    console.warn('[Living] Saved field could not be read; existing forms were preserved.', error);
+    return false;
+  }
+
+  if (data?.schema !== 'artflow-organism-field-v1'
+      || !Array.isArray(data.forms) || data.forms.length > 64) {
+    console.warn('[Living] Saved field format was not recognized; existing forms were preserved.');
+    return false;
+  }
+
+  const savedForms = data.forms.filter(item =>
+    item && typeof item === 'object' && LIVING_SHAPE_TYPES.has(item.type)
+  );
+  if (!savedForms.length) return false;
+
+  // Only replace the starter field after a valid saved collection is found.
+  visualEngine.clearAll();
+  living.forms.length = 0;
+  const originalColors = [state.primaryColor, state.secondaryColor];
+
+  try {
+    savedForms.forEach(saved => {
+      const color1 = /^#[0-9a-f]{6}$/i.test(saved.color1 || '') ? saved.color1 : originalColors[0];
+      const color2 = /^#[0-9a-f]{6}$/i.test(saved.color2 || '') ? saved.color2 : originalColors[1];
+      state.primaryColor = color1;
+      state.secondaryColor = color2;
+      const entry = visualEngine.addShape(saved.type);
+      const form = living.forms[living.forms.length - 1];
+      if (!entry || !form) return;
+
+      if (typeof saved.id === 'string' && saved.id.length <= 80) form.id = saved.id;
+      if (Number.isFinite(saved.born)) form.born = saved.born;
+      if (Number.isFinite(saved.age)) form.age = Math.max(0, saved.age);
+      if (Number.isFinite(saved.energy)) form.energy = Math.max(0, Math.min(1.2, saved.energy));
+      if (Number.isFinite(saved.mood)) form.mood = Math.max(-1, Math.min(1, saved.mood));
+      if (Array.isArray(saved.memory) && saved.memory.length === 16) {
+        form.memory = new Float32Array(saved.memory.map(value =>
+          Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0
+        ));
+      }
+      if (Array.isArray(saved.lineage)) {
+        form.lineage = saved.lineage.filter(value => typeof value === 'string').slice(0, 32);
+      }
+      if (Number.isFinite(saved.baseScale)) form.baseScale = Math.max(0.1, Math.min(4, saved.baseScale));
+      if (Number.isFinite(saved.autonomy)) form.autonomy = Math.max(0, Math.min(1, saved.autonomy));
+      if (saved.position && ['x', 'y', 'z'].every(axis => Number.isFinite(saved.position[axis]))) {
+        entry.mesh.position.set(saved.position.x, saved.position.y, saved.position.z);
+      }
+      entry.baseScale = form.baseScale;
+      entry.mesh.scale.setScalar(form.baseScale);
+      entry.color1 = color1;
+      entry.color2 = color2;
+    });
+  } finally {
+    state.primaryColor = originalColors[0];
+    state.secondaryColor = originalColors[1];
+  }
+
+  console.log('[Living] Restored field with', living.forms.length, 'organisms');
+  return living.forms.length > 0;
 }
 
 // Cultivate mode — low-power autonomous evolution
@@ -1431,13 +1510,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (typeof visual !== 'undefined' && visual) {
             attachLivingSystem(visual);
             // Restore any previously cultivated field
-            try {
-              const raw = localStorage.getItem('artflow-living-field');
-              if (raw) {
-                const data = JSON.parse(raw);
-                console.log('[Living] Restored field with', data.forms?.length || 0, 'organisms');
-              }
-            } catch (_) {}
+            restoreLivingField(visual);
           }
         }, 400);
       };
