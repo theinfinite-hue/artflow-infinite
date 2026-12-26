@@ -65,3 +65,26 @@ test('rejects unsupported or incomplete geometry results before creating render 
   assert.throws(() => createParticleBodyObject({ family: 'membrane', body: new THREE.BufferGeometry() }), /Unsupported/);
   assert.throws(() => createParticleBodyObject({ family: 'triangle', body: new THREE.BufferGeometry() }), /edge BufferGeometry/);
 });
+
+
+test('rejects geometry without complete finite GPU feature attributes', () => {
+  const incomplete = new THREE.BufferGeometry();
+  incomplete.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3));
+  assert.throws(() => createParticleBodyObject({
+    family: 'orb',
+    body: incomplete
+  }), /matching color attribute/);
+
+  const invalid = new THREE.BufferGeometry();
+  invalid.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3));
+  invalid.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1], 3));
+  invalid.setAttribute('particleAlpha', new THREE.Float32BufferAttribute([1], 1));
+  invalid.setAttribute('particleEmission', new THREE.Float32BufferAttribute([0], 1));
+  invalid.setAttribute('particleFeatureIndex', new THREE.Float32BufferAttribute([Number.NaN], 1));
+  assert.throws(() => createParticleBodyObject({
+    family: 'orb',
+    body: invalid
+  }), /non-finite value/);
+  incomplete.dispose();
+  invalid.dispose();
+});
