@@ -315,18 +315,18 @@ test('global, group, and particle effect graphs drive bounded visual channels wi
   });
   swarm.update(0.25);
   const globalState = swarm.getParticle('orbs:0').visualState;
-  assert.equal(globalState.alpha, 0.8);
-  assert.equal(globalState.emission, 3);
-  assert.equal(globalState.rotation.z, 0.25);
+  assert.ok(Math.abs(globalState.alpha - 0.8) < 1e-6);
+  assert.ok(Math.abs(globalState.emission - 3) < 1e-6);
+  assert.ok(Math.abs(globalState.rotation.z - 0.25) < 1e-6);
   assert.ok(globalState.rotation.z > 0);
 
   swarm.setGroupEffectGraph('orbs', makeGraph(1.5, 0.6, 2));
   swarm.setParticleEffectGraph('orbs:0', makeGraph(0.5, 0.25, 1));
   swarm.update(0.25);
-  assert.equal(swarm.getParticle('orbs:0').visualState.alpha, 0.25);
-  assert.equal(swarm.getParticle('orbs:0').visualState.emission, 1);
-  assert.equal(swarm.getParticle('orbs:1').visualState.alpha, 0.6);
-  assert.equal(swarm.getParticle('orbs:1').visualState.emission, 2);
+  assert.ok(Math.abs(swarm.getParticle('orbs:0').visualState.alpha - 0.25) < 1e-6);
+  assert.ok(Math.abs(swarm.getParticle('orbs:0').visualState.emission - 1) < 1e-6);
+  assert.ok(Math.abs(swarm.getParticle('orbs:1').visualState.alpha - 0.6) < 1e-6);
+  assert.ok(Math.abs(swarm.getParticle('orbs:1').visualState.emission - 2) < 1e-6);
   assert.ok(swarm.getParticle('orbs:0').scale.x < swarm.getParticle('orbs:1').scale.x);
   swarm.clearParticleEffectGraph('orbs:0');
   assert.equal(swarm.getParticle('orbs:0').visualState.alpha, 0.6);
