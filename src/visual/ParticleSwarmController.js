@@ -276,6 +276,7 @@ export class ParticleSwarmController {
     this.effectTrailAmount = new Float32Array(total);
     this.featureCache = new Map();
     this.particlePalettes = new Map();
+    this.particleFeaturePalettes = new Map();
     this.particleColorModes = new Map();
     this.groupColorModes = new Map();
     this.particleSizeOverrides = new Map();
@@ -568,6 +569,58 @@ export class ParticleSwarmController {
     return this.particlePalettes.delete(particleId);
   }
 
+  /**
+   * Override one concrete body feature without replacing the particle's
+   * inherited group/swarm palette. Stops animate with the active color phase.
+   */
+  setParticleFeaturePalette(particleId, featureId, stops) {
+    const index = this.indexById.get(particleId);
+    if (index === undefined) throw new TypeError('Unknown particle id: ' + particleId);
+    if (typeof featureId !== 'string' || !/^[a-z0-9][a-z0-9:._-]{0,63}$/i.test(featureId)) {
+      throw new TypeError('Feature id must be a safe feature identifier');
+    }
+    validatePaletteStops(stops);
+    const instance = this.instances[index];
+    const geometry = instance.template.geometry ?? {};
+    const addresses = getParticleFeatureAddresses(instance.family, {
+      bundleCount: geometry.bundleCount ?? 1,
+      segmentCount: geometry.segmentCount ?? 1,
+      latitudeSegments: geometry.latitudeSegments ?? 6,
+      longitudeSegments: geometry.longitudeSegments ?? 12,
+      radialSegments: geometry.radialSegments ?? 4,
+      facetDetail: geometry.detail ?? 1,
+      customFeatureAddresses: geometry.featureAddresses ?? null
+    });
+    if (!addresses.includes(featureId)) {
+      throw new TypeError('Unknown feature address for ' + instance.family + ': ' + featureId);
+    }
+    let overrides = this.particleFeaturePalettes.get(particleId);
+    if (!overrides) {
+      overrides = new Map();
+      this.particleFeaturePalettes.set(particleId, overrides);
+    }
+    overrides.set(featureId, stops.map((stop) => ({ at: stop.at, color: stop.color })));
+    this.featureCache.clear();
+    return this;
+  }
+
+  clearParticleFeaturePalette(particleId, featureId) {
+    if (!this.indexById.has(particleId)) throw new TypeError('Unknown particle id: ' + particleId);
+    const overrides = this.particleFeaturePalettes.get(particleId);
+    if (!overrides) return false;
+    const changed = overrides.delete(featureId);
+    if (overrides.size === 0) this.particleFeaturePalettes.delete(particleId);
+    if (changed) this.featureCache.clear();
+    return changed;
+  }
+
+  clearParticleFeaturePalettes(particleId) {
+    if (!this.indexById.has(particleId)) throw new TypeError('Unknown particle id: ' + particleId);
+    const changed = this.particleFeaturePalettes.delete(particleId);
+    if (changed) this.featureCache.clear();
+    return changed;
+  }
+
   setParticleColorMode(particleId, mode) {
     if (!this.indexById.has(particleId)) throw new TypeError('Unknown particle id: ' + particleId);
     if (!['shared', 'individual', 'feature-cycle', 'spatial-wave'].includes(mode)) {
@@ -721,7 +774,10 @@ export class ParticleSwarmController {
       if (selector.kind === 'face') zoneBySelector.set('face:' + selector.index, zone);
       if (selector.kind === 'segment') zoneBySelector.set('segment:' + (selector.index ?? 0), zone);
     }
-    const featurePalettes = paletteConfig.features ?? {};
+    const featurePalettes = {
+      ...(paletteConfig.features ?? {}),
+      ...(this.particleFeaturePalettes.get(particleId) ?? {})
+    };
     return featureIds.map((featureId, featureIndex) => {
       const effectGraph = this.particleEffectGraphs.get(particleId)
         ?? this.groupEffectGraphs.get(group.id) ?? this.effectGraph;
