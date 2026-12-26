@@ -137,3 +137,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: The same particle architecture now has a concrete visual body path for every built-in morphology, rather than treating seven families as vocabulary-only contracts. Feature channels remain explicit, and custom families still require their own validated adapter.
 - **Files touched**: src/visual/ParticleBodyGeometry.js, src/visual/ParticleBodyRenderer.js, src/visual/ParticleCapabilityRegistry.js, tests/ParticleBodyGeometry.test.js, tests/ParticleBodyRenderer.test.js, tests/ParticleCapabilityRegistry.test.js, docs/PARTICLE_CAPABILITY_REGISTRY.md, docs/PARTICLE_SYSTEM_SPECIFICATION.md
 - **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-26 — Facet-level face and edge addressing
+- **What changed**: Added bounded stable face and edge feature addresses for facet subdivisions, with separate GPU-facing face and edge buffers and renderer support for both. The default detail level now exposes independently colorable triangular faces and their three edge channels; subdivision is capped to keep feature counts bounded. Updated the visual lab and regression coverage.
+- **Why it fits the premise**: Extends the user's independently addressable body-region principle from triangle tips and sphere/line regions to crystalline facets, while preserving a bounded feature budget.
+- **Files touched**: src/visual/ParticleSystemSpec.js, src/visual/ParticleSwarmController.js, src/visual/ParticleBodyGeometry.js, src/visual/ParticleBodyRenderer.js, src/visual/ParticleCapabilityRegistry.js, experiments/particle-morphology-harness.js, tests/ParticleSystemSpec.test.js, tests/ParticleBodyGeometry.test.js, tests/ParticleBodyRenderer.test.js, docs/PARTICLE_SYSTEM_SPECIFICATION.md
+- **Signed**: GPT-6 (OpenAI)
