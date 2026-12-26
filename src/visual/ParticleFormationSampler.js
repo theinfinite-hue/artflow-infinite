@@ -183,3 +183,73 @@ export function sampleCurvePoints(curve, count, {
   }
   return output;
 }
+
+
+/**
+ * Sample a 3D density/occupancy grid into packed XYZ targets.
+ * Positive cell values act as sampling weights; zero cells are excluded.
+ * Set every occupied cell to 1 for uniform sampling inside a voxelized volume.
+ */
+export function sampleDensityVolumePoints({
+  min,
+  max,
+  dimensions,
+  weights
+}, count, { seed = 1 } = {}) {
+  validateSampleRequest(count, seed, 0);
+  if (!min || !max || ['x', 'y', 'z'].some((key) => (
+    !Number.isFinite(min[key]) || !Number.isFinite(max[key]) || min[key] >= max[key]
+  ))) {
+    throw new TypeError('Volume bounds need finite min/max coordinates with positive extents');
+  }
+  if (!Array.isArray(dimensions) || dimensions.length !== 3
+    || dimensions.some((value) => !Number.isInteger(value) || value < 1 || value > 512)) {
+    throw new RangeError('Volume dimensions must be three integers from 1 to 512');
+  }
+  const voxelCount = dimensions[0] * dimensions[1] * dimensions[2];
+  if (voxelCount > 2000000) throw new RangeError('Density grid exceeds the 2000000-voxel budget');
+  if ((!Array.isArray(weights) && !ArrayBuffer.isView(weights)) || weights.length !== voxelCount) {
+    throw new TypeError('Density weights must contain one value per voxel');
+  }
+
+  const cumulative = new Float64Array(voxelCount);
+  let totalWeight = 0;
+  for (let i = 0; i < voxelCount; i += 1) {
+    const weight = weights[i];
+    if (!Number.isFinite(weight) || weight < 0) {
+      throw new RangeError('Density weights must be finite and non-negative');
+    }
+    totalWeight += weight;
+    cumulative[i] = totalWeight;
+  }
+  if (!Number.isFinite(totalWeight) || totalWeight <= 0) {
+    throw new RangeError('Density grid must contain at least one positive weight');
+  }
+
+  const [nx, ny, nz] = dimensions;
+  const cellSize = {
+    x: (max.x - min.x) / nx,
+    y: (max.y - min.y) / ny,
+    z: (max.z - min.z) / nz
+  };
+  const random = createRandom(seed);
+  const output = new Float32Array(count * 3);
+  for (let sample = 0; sample < count; sample += 1) {
+    const target = random() * totalWeight;
+    let low = 0;
+    let high = voxelCount - 1;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (cumulative[mid] < target) low = mid + 1;
+      else high = mid;
+    }
+    const voxel = low;
+    const xIndex = voxel % nx;
+    const yIndex = Math.floor(voxel / nx) % ny;
+    const zIndex = Math.floor(voxel / (nx * ny));
+    output[sample * 3] = min.x + (xIndex + random()) * cellSize.x;
+    output[sample * 3 + 1] = min.y + (yIndex + random()) * cellSize.y;
+    output[sample * 3 + 2] = min.z + (zIndex + random()) * cellSize.z;
+  }
+  return output;
+}
