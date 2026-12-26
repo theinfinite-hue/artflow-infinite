@@ -20,10 +20,11 @@ test('different seeds produce different deterministic layouts', () => {
 test('localized disturbance propagates and remains bounded', () => {
   const field = new ParticleField({ columns: 12, rows: 12, seed: 7, jitter: 0, waveSpeed: 4 });
   const center = 6 * 12 + 6;
-  field.disturb(field.baseX[center], field.baseY[center], 4, 2.5);
+  field.disturb(field.baseX[center], field.baseY[center], 4, 0.1);
   assert.ok(field.velocity[center] > 0);
   for (let i = 0; i < 60; i += 1) field.step(1 / 60);
   assert.ok(field.z.some((value) => Math.abs(value) > 0));
+  assert.ok(field.z[center + 1] > 0, 'wave should reach an initially undisturbed neighbor');
   for (const value of field.z) {
     assert.ok(Number.isFinite(value));
     assert.ok(Math.abs(value) <= field.maxDisplacement);
