@@ -40,6 +40,20 @@ test('normalizes incomplete and non-finite organism state', () => {
   assert.deepEqual(form.position, null);
 });
 
+test('rejects unsupported shape types and normalizes unsafe colors', () => {
+  const decoded = decodeLivingField(JSON.stringify({
+    schema: LIVING_FIELD_SCHEMA,
+    forms: [
+      { id: 'supported', type: 'sphere', color1: 'url(javascript:alert(1))', color2: '#12abEF' },
+      { id: 'unsupported', type: 'unknown-shape' }
+    ]
+  }));
+  assert.equal(decoded.forms.length, 1);
+  assert.equal(decoded.skipped, 1);
+  assert.equal(decoded.forms[0].color1, '#37e5ef');
+  assert.equal(decoded.forms[0].color2, '#12abEF');
+});
+
 test('caps stored organism count to a bounded value', () => {
   const records = Array.from({ length: 505 }, (_, i) => ({ id: String(i), type: 'orb' }));
   const decoded = decodeLivingField(JSON.stringify({ schema: LIVING_FIELD_SCHEMA, forms: records }));
