@@ -329,7 +329,7 @@ test('global, group, and particle effect graphs drive bounded visual channels wi
   assert.ok(Math.abs(swarm.getParticle('orbs:1').visualState.emission - 2) < 1e-6);
   assert.ok(swarm.getParticle('orbs:0').scale.x < swarm.getParticle('orbs:1').scale.x);
   swarm.clearParticleEffectGraph('orbs:0');
-  assert.equal(swarm.getParticle('orbs:0').visualState.alpha, 0.6);
+  assert.ok(Math.abs(swarm.getParticle('orbs:0').visualState.alpha - 0.6) < 1e-6);
 });
 
 test('effect graphs can address each particle feature independently', () => {
