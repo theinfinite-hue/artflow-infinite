@@ -102,11 +102,11 @@ export function createParticleBodyObject(geometryResult, materialOptions = {}) {
   if (!geometryResult.body?.isBufferGeometry) {
     throw new TypeError('Particle geometry result must include a BufferGeometry body');
   }
-  if (geometryResult.family === 'triangle' && !geometryResult.edges?.isBufferGeometry) {
-    throw new TypeError('Triangle geometry result must include edge BufferGeometry');
+  if (['triangle', 'facet'].includes(geometryResult.family) && !geometryResult.edges?.isBufferGeometry) {
+    throw new TypeError('This morphology result must include edge BufferGeometry');
   }
   validateParticleGeometry(geometryResult.body, 'Particle body');
-  if (geometryResult.family === 'triangle') validateParticleGeometry(geometryResult.edges, 'Triangle edges');
+  if (geometryResult.edges) validateParticleGeometry(geometryResult.edges, geometryResult.family + ' edges');
 
   const material = createParticleShaderMaterial(materialOptions);
   const object = new THREE.Group();
@@ -117,9 +117,9 @@ export function createParticleBodyObject(geometryResult, materialOptions = {}) {
   object.add(body);
 
   let edges = null;
-  if (geometryResult.family === 'triangle') {
+  if (geometryResult.edges) {
     edges = new THREE.LineSegments(geometryResult.edges, material);
-    edges.name = 'triangle-edges';
+    edges.name = geometryResult.family + '-edges';
     object.add(edges);
   }
 
