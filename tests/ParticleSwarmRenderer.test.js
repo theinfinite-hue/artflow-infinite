@@ -124,3 +124,23 @@ test('production bridge renders all ten built-in morphologies in one heterogeneo
   assert.equal(bridge.dispose(), true);
   assert.equal(parent.children.length, 0);
 });
+
+
+test('renderer runs local neighbor coordination at a bounded cadence', () => {
+  const triangle = createDefaultParticleTemplateSet().find((template) => template.family === 'triangle');
+  const controller = new ParticleSwarmController({
+    members: [{ id: 'triangles', template: triangle, count: 3 }],
+    formation: { type: 'ring', radius: 0.35, spacing: 0.2 },
+    connection: { enabled: true, neighborRadius: 2, maxNeighbors: 3 }
+  });
+  const parent = new THREE.Group();
+  const bridge = new ParticleSwarmRenderer({ controller, parent, coordinationHz: 2 });
+  assert.ok(bridge.lastGraphStats);
+  assert.ok(bridge.lastGraphStats.acceptedEdges > 0);
+  const firstCoordination = bridge.lastCoordinationSeconds;
+  bridge.update(0.2);
+  assert.equal(bridge.lastCoordinationSeconds, firstCoordination);
+  bridge.update(0.6);
+  assert.ok(bridge.lastCoordinationSeconds > firstCoordination);
+  bridge.dispose();
+});
