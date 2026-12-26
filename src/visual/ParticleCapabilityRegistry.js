@@ -74,7 +74,7 @@ function describeFamily(template) {
       featureColorSampling: 'implemented',
       threeGeometryAdapter: hasGeometryAdapter ? 'implemented' : 'contract-only',
       threeObjectAdapter: hasObjectAdapter ? 'implemented' : 'contract-only',
-      productionSceneIntegration: 'not-integrated'
+      productionSceneIntegration: hasGeometryAdapter ? 'opt-in' : 'not-integrated'
     }
   };
 }
@@ -92,7 +92,8 @@ export function getParticleCapabilityRegistry({
     implementationLegend: {
       implemented: 'A concrete runtime implementation exists at this layer.',
       'contract-only': 'The template and capability contract exists; a family-specific adapter is not implemented.',
-      'not-integrated': 'The adapter is not connected to the production ArtFlow scene.'
+      'opt-in': 'The adapter is connected to the production scene through an explicit opt-in API; it is not enabled by default.',
+      'not-integrated': 'No compatible built-in production-scene adapter is available.'
     },
     families
   });
