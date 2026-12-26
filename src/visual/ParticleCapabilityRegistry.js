@@ -49,6 +49,7 @@ function describeFamily(template) {
     latitudeSegments: geometry.latitudeSegments ?? 6,
     longitudeSegments: geometry.longitudeSegments ?? 12,
     radialSegments: geometry.radialSegments ?? 4,
+    facetDetail: geometry.detail ?? 1,
     customFeatureAddresses: geometry.featureAddresses ?? null
   });
   const hasGeometryAdapter = PARTICLE_BODY_GEOMETRY_FAMILIES.includes(family);
