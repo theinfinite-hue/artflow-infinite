@@ -36,3 +36,7 @@ New capabilities should declare: purpose, inputs, outputs, owned state, permissi
 
 ## Definition of done
 A change is done only when its behavior is documented, its relevant checks pass, persistence and compatibility risks are addressed, and any unverified behavior is clearly labelled.
+
+## Living field recovery
+
+The living field is stored as a versioned local record (`artflow-organism-field-v1`). `src/visual/LivingFieldStore.js` owns bounded encode/decode behavior; the runtime recreates saved organisms through the visual engine's shape factory. The current store caps records at 500 and skips malformed entries. Browser storage can still be cleared by the user or unavailable in constrained/private contexts, so export individual `.organism.json` files when a portable copy is needed. Run `npm test` for the storage codec tests and `npm run build` for the production bundle.
