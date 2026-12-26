@@ -279,6 +279,30 @@ Examples:
 
 Bloom, blur, chromatic aberration, distortion, and tone mapping are renderer/post-process operations. They should not be redundantly simulated inside every particle. Per-particle attributes feed shared render passes.
 
+
+### 6.2 Declarative effect graphs
+
+The executable reference in src/visual/ParticleEffectGraph.js lets a visual effect be expressed as a validated directed acyclic graph (DAG). A graph connects context sources, scalar operations, and named visual outputs. It is not a new particle family and it does not execute arbitrary JavaScript.
+
+Context sources include time, particle index/count, feature index/count, stable phase offset, and local X/Y/Z position. The whitelisted operations include constants, arithmetic, min/max, interpolation, absolute value, sine/cosine, fractional wrapping, clamp, smoothstep, range mapping, periodic oscillators (sine, triangle, saw, square), and deterministic one-dimensional value noise.
+
+The supported outputs are:
+- scale multiplier;
+- alpha / opacity;
+- emission intensity;
+- palette phase;
+- X/Y/Z rotation;
+- morphology interpolation amount;
+- trail amount.
+
+The graph validator requires valid node IDs, known operators, complete input references, valid ranges, unique output targets, and an acyclic dependency graph. It bounds graph size to 128 nodes and 16 output channels. Output values are clamped to channel-specific safe ranges. This makes imported effect recipes inspectable and rejects executable payloads or invalid graph structures.
+
+The swarm controller accepts one graph at swarm scope, a group graph, or an individual particle graph. Precedence is individual graph → group graph → swarm graph. The same graph can be evaluated with a feature index and feature count so individual triangle tips, sphere zones, or line segments can receive different alpha, palette phase, emission, or other effect channels. These channels are returned with each feature color for a renderer to consume.
+
+**Execution boundary:** this JavaScript evaluator is a correctness/reference implementation. Evaluating many graph nodes for every feature may be too expensive for a very dense swarm. After the graph vocabulary and visual behavior are validated, common graphs should be compiled into batched shader uniforms/attributes or GPU programs. Keep a CPU reference path for deterministic tests and unsupported devices.
+
+An effect graph can create many variations by composing reusable operators; the graph is the visual behavior recipe, while the morphology template remains the reusable body recipe.
+
 ## 7. Swarm architecture: homogeneous and heterogeneous
 
 A swarm may contain:
