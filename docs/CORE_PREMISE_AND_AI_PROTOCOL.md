@@ -116,3 +116,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Files touched**: docs/CORE_PREMISE_AND_AI_PROTOCOL.md, README.md (reference), re-zip
 - **Signed**: Grok (xAI)
 
+
+
+### 2026-12-25 — Living systems research and product-design synthesis
+- **What changed**: Added evidence-backed research findings, product-design invariants for identity-preserving morphs, a bounded read-only baseline audit, proposed runtime contracts, first prototype experiments, acceptance checks, confidence labels, and source references in the Living Systems Research framework.
+- **Why it fits the premise**: Makes geometry remain the organism's body and protects permanent private-language bindings while expanding the organism into functional, accessible interfaces. It turns research into traceable experiments without claiming unimplemented capabilities.
+- **Files touched**: docs/LIVING_SYSTEMS_RESEARCH.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GPT-6 (OpenAI)
