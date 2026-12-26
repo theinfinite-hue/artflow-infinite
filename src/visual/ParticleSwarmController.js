@@ -761,6 +761,7 @@ export class ParticleSwarmController {
       this.targetPositions[offset + 1] += force.y * step;
       this.targetPositions[offset + 2] += force.z * step;
     }
+    this.graph = null;
     return this.update(this.lastTimeSeconds ?? 0);
   }
 
