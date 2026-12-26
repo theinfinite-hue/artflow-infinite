@@ -34,7 +34,7 @@ test('registry accurately reports current concrete geometry and object adapter c
   const contractOnly = registry.families
     .filter((family) => family.implementation.threeGeometryAdapter === 'contract-only');
   assert.equal(contractOnly.length, 0);
-  assert.ok(contractOnly.every((family) => family.implementation.threeObjectAdapter === 'contract-only'));
+  assert.ok(registry.families.every((family) => family.implementation.productionSceneIntegration === 'opt-in'));
 });
 
 test('family and capability queries return precise immutable registry records', () => {
