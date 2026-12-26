@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { AudioEngine } from "./audio/AudioEngine.js";
 import { LivingForm } from "./visual/LivingForm.js";
-import { captureBaseTransform, composeVisualFrame } from "./visual/LivingFrameRuntime.js";
+import { captureBaseTransform, composeVisualFrame, disposeLivingEntry, registerLivingForm, removeLivingForm } from "./visual/LivingFrameRuntime.js";
 
 // ─────────────────────────────────────────────────────────────
 // Utilities
@@ -488,8 +488,7 @@ class VisualEngine {
       mesh
     });
     organism.baseScale = entry.baseScale;
-    entry.livingId = organism.id;
-    living.forms.push(organism);
+    registerLivingForm(living.forms, entry, organism);
     this.shapes.push(entry);
     state.shapes = this.shapes;
     this.updateShapeCount();
@@ -523,17 +522,7 @@ class VisualEngine {
     const idx = this.shapes.findIndex((s) => s.id === state.selectedId);
     if (idx < 0) return;
     const [removed] = this.shapes.splice(idx, 1);
-    if (removed.livingId) {
-      living.forms = living.forms.filter((form) => form.id !== removed.livingId);
-    }
-    this.root.remove(removed.mesh);
-    removed.mesh.traverse((o) => {
-      if (o.geometry) o.geometry.dispose();
-      if (o.material) {
-        const ms = Array.isArray(o.material) ? o.material : [o.material];
-        ms.forEach((m) => m.dispose());
-      }
-    });
+    disposeLivingEntry({ forms: living.forms, entry: removed, root: this.root });
     state.selectedId = null;
     $('selection-hud').hidden = true;
     this.updateShapeCount();
@@ -1368,9 +1357,7 @@ function attachLivingSystem(visualEngine) {
       mesh: entry.mesh
     });
     form.baseScale = entry.baseScale || entry.mesh.scale.x;
-    entry.livingId = form.id;
-    entry.baseTransform ||= captureBaseTransform(entry.mesh);
-    living.forms.push(form);
+    registerLivingForm(living.forms, entry, form);
   });
   window.__living = living;
 }
@@ -1437,8 +1424,7 @@ document.addEventListener('DOMContentLoaded', () => {
                   data.forms.forEach((record, index) => {
                     let entry = visual.shapes[index];
                     if (!entry) entry = visual.addShape(record.type || 'icosahedron');
-                    const previousId = entry.livingId;
-                    if (previousId) living.forms = living.forms.filter((form) => form.id !== previousId);
+                    removeLivingForm(living.forms, entry);
                     const restored = LivingForm.fromJSON(record, () => entry.mesh);
                     if (record.position && entry.mesh) {
                       entry.mesh.position.set(record.position.x || 0, record.position.y || 0, record.position.z || 0);
@@ -1446,9 +1432,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (entry.mesh) entry.mesh.scale.setScalar(restored.baseScale || entry.baseScale);
                     entry.baseScale = restored.baseScale || entry.baseScale;
                     entry.baseTransform = captureBaseTransform(entry.mesh);
-                    entry.livingId = restored.id;
                     restored.mesh = entry.mesh;
-                    living.forms.push(restored);
+                    registerLivingForm(living.forms, entry, restored);
                   });
                   console.log('[Living] Restored field with', data.forms.length, 'organisms');
                 }
