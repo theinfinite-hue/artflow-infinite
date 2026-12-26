@@ -192,9 +192,13 @@ export class ParticleSwarmController {
     this.targetPositions = new Float32Array(total * 3);
     this.positions = new Float32Array(total * 3);
     this.scales = new Float32Array(total * 3);
+    this.baseScales = new Float32Array(total * 3);
     this.palettePhaseOffsets = new Float32Array(total);
     this.breathPhaseOffsets = new Float32Array(total);
     this.featureCache = new Map();
+    this.particlePalettes = new Map();
+    this.groupColorModes = new Map();
+    this.transition = null;
     this.signals = [];
     this.signalSequence = 0;
     this.droppedSignals = 0;
@@ -214,6 +218,7 @@ export class ParticleSwarmController {
         this.targetPositions.set([position.x, position.y, position.z], offset);
         this.positions.set([position.x, position.y, position.z], offset);
         this.scales.set(group.size.xyz, offset);
+        this.baseScales.set(group.size.xyz, offset);
         this.palettePhaseOffsets[cursor] = hashUnit(id, this.seed) * this.color.particleVariation;
         this.breathPhaseOffsets[cursor] = hashUnit(id + ':breath', this.seed) * Math.PI * 2;
         const instance = {
@@ -246,8 +251,9 @@ export class ParticleSwarmController {
     this.update(0);
   }
 
-  setFormation(formation) {
+  setFormation(formation, { duration = 0, timeSeconds = 0 } = {}) {
     validateFormation(formation);
+    this._validateTransition(duration, timeSeconds);
     this.formation = { ...formation };
     let cursor = 0;
     for (const group of this.groups) {
@@ -263,13 +269,103 @@ export class ParticleSwarmController {
         cursor += 1;
       }
     }
-    return this.update(0);
+    this._beginTransition(duration, timeSeconds);
+    return this.update(timeSeconds);
+  }
+
+  _validateTransition(duration, timeSeconds) {
+    if (!Number.isFinite(duration) || duration < 0 || !Number.isFinite(timeSeconds)) {
+      throw new RangeError('Transition duration and time must be finite; duration cannot be negative');
+    }
+  }
+
+  _beginTransition(duration, timeSeconds) {
+    if (duration === 0) {
+      this.transition = null;
+      this.positions.set(this.targetPositions);
+      return;
+    }
+    this.transition = {
+      from: this.positions.slice(),
+      start: timeSeconds,
+      duration
+    };
+  }
+
+  setGroupFormation(groupId, formation, { duration = 0, timeSeconds = 0 } = {}) {
+    validateFormation(formation);
+    this._validateTransition(duration, timeSeconds);
+    const groupIndex = this.groups.findIndex((item) => item.id === groupId);
+    if (groupIndex < 0) throw new TypeError('Unknown swarm group: ' + groupId);
+    const group = this.groups[groupIndex];
+    group.formation = { ...formation };
+    let cursor = this.groups.slice(0, groupIndex).reduce((sum, item) => sum + item.count, 0);
+    for (let localIndex = 0; localIndex < group.count; localIndex += 1) {
+      const p = formationPosition(formation.type, localIndex, group.count, formation);
+      const offset = cursor * 3;
+      this.targetPositions[offset] = p.x;
+      this.targetPositions[offset + 1] = p.y;
+      this.targetPositions[offset + 2] = p.z;
+      cursor += 1;
+    }
+    this._beginTransition(duration, timeSeconds);
+    return this.update(timeSeconds);
+  }
+
+  setParticlePosition(particleId, position, { duration = 0, timeSeconds = 0 } = {}) {
+    this._validateTransition(duration, timeSeconds);
+    const index = this.indexById.get(particleId);
+    if (index === undefined) throw new TypeError('Unknown particle id: ' + particleId);
+    if (!position || ['x', 'y', 'z'].some((key) => !Number.isFinite(position[key]))) {
+      throw new TypeError('Particle position requires finite x, y, and z');
+    }
+    const offset = index * 3;
+    this.targetPositions.set([position.x, position.y, position.z], offset);
+    this._beginTransition(duration, timeSeconds);
+    return this.update(timeSeconds);
+  }
+
+  setParticleSizeTier(particleId, tier) {
+    const index = this.indexById.get(particleId);
+    if (index === undefined) throw new TypeError('Unknown particle id: ' + particleId);
+    const instance = this.instances[index];
+    const size = resolveParticleSize(instance.template, tier);
+    instance.sizeTier = tier;
+    const offset = index * 3;
+    this.baseScales.set(size.xyz, offset);
+    this.update(this.lastTimeSeconds ?? 0);
+    return size;
+  }
+
+  setGroupSizeTier(groupId, tier) {
+    const groupIndex = this.groups.findIndex((item) => item.id === groupId);
+    if (groupIndex < 0) throw new TypeError('Unknown swarm group: ' + groupId);
+    const group = this.groups[groupIndex];
+    group.size = resolveParticleSize(group.template, tier);
+    group.sizeTier = tier;
+    for (const instance of this.instances) {
+      if (instance.groupIndex !== groupIndex) continue;
+      instance.sizeTier = tier;
+      this.baseScales.set(group.size.xyz, instance.index * 3);
+    }
+    this.update(this.lastTimeSeconds ?? 0);
   }
 
   setPalette(palette) {
     validatePalette(palette);
     this.palette = palette;
     this.featureCache.clear();
+  }
+
+  setParticlePalette(particleId, palette) {
+    if (!this.indexById.has(particleId)) throw new TypeError('Unknown particle id: ' + particleId);
+    validatePalette(palette.stops ?? palette);
+    this.particlePalettes.set(particleId, palette);
+  }
+
+  clearParticlePalette(particleId) {
+    if (!this.indexById.has(particleId)) throw new TypeError('Unknown particle id: ' + particleId);
+    return this.particlePalettes.delete(particleId);
   }
 
   setGroupPalette(groupId, palette) {
@@ -299,6 +395,18 @@ export class ParticleSwarmController {
 
   update(timeSeconds = 0) {
     if (!Number.isFinite(timeSeconds)) throw new TypeError('timeSeconds must be finite');
+    this.lastTimeSeconds = timeSeconds;
+    if (this.transition) {
+      const progress = Math.max(0, Math.min(1, (timeSeconds - this.transition.start) / this.transition.duration));
+      const eased = progress * progress * (3 - 2 * progress);
+      for (let i = 0; i < this.positions.length; i += 1) {
+        this.positions[i] = this.transition.from[i]
+          + (this.targetPositions[i] - this.transition.from[i]) * eased;
+      }
+      if (progress >= 1) this.transition = null;
+    } else {
+      this.positions.set(this.targetPositions);
+    }
     const { amplitude, frequency } = this.breathing;
     for (const instance of this.instances) {
       const i = instance.index;
@@ -308,11 +416,10 @@ export class ParticleSwarmController {
       this.positions[offset] = this.targetPositions[offset];
       this.positions[offset + 1] = this.targetPositions[offset + 1];
       this.positions[offset + 2] = this.targetPositions[offset + 2];
-      const group = this.groups[instance.groupIndex];
-      const base = group.size.xyz;
-      this.scales[offset] = base[0] * pulse;
-      this.scales[offset + 1] = base[1] * pulse;
-      this.scales[offset + 2] = base[2] * pulse;
+      const base = this.baseScales;
+      this.scales[offset] = base[offset] * pulse;
+      this.scales[offset + 1] = base[offset + 1] * pulse;
+      this.scales[offset + 2] = base[offset + 2] * pulse;
     }
     return this;
   }
@@ -354,7 +461,8 @@ export class ParticleSwarmController {
     if (featureIds.length > MAX_FEATURES_PER_PARTICLE) {
       throw new RangeError('Particle feature count exceeds the reference budget');
     }
-    const paletteConfig = group.palette ?? this.palette;
+    const paletteConfig = this.particlePalettes.get(particleId)
+      ?? group.palette ?? this.palette;
     const stops = paletteConfig.stops ?? paletteConfig;
     const speed = this.color.speed;
     let phase = timeSeconds * speed;
@@ -374,10 +482,11 @@ export class ParticleSwarmController {
       if (selector.kind === 'face') zoneBySelector.set('face:' + selector.index, zone);
       if (selector.kind === 'segment') zoneBySelector.set('segment:' + (selector.index ?? 0), zone);
     }
+    const colorMode = this.groupColorModes.get(group.id) ?? this.color.mode;
     const featureColors = deriveFeatureColors(stops, featureIds, {
       phase,
       cycles: 1,
-      spread: this.color.mode === 'shared' ? 0 : this.color.featureSpread,
+      spread: colorMode === 'shared' ? 0 : this.color.featureSpread,
       space: paletteConfig.space ?? 'oklch'
     });
     const featurePalettes = paletteConfig.features ?? {};
@@ -410,6 +519,33 @@ export class ParticleSwarmController {
           : feature.color
       };
     });
+  }
+
+  setGroupColorMode(groupId, mode) {
+    if (!this.groups.some((item) => item.id === groupId)) throw new TypeError('Unknown swarm group: ' + groupId);
+    if (!['shared', 'individual', 'feature-cycle', 'spatial-wave'].includes(mode)) {
+      throw new TypeError('Unsupported swarm color mode');
+    }
+    this.groupColorModes.set(groupId, mode);
+  }
+
+  applySteering({ strength = 0.01, maxStep = 0.05 } = {}) {
+    if (!Number.isFinite(strength) || strength < 0 || !Number.isFinite(maxStep) || maxStep <= 0) {
+      throw new RangeError('Steering strength must be non-negative and maxStep must be positive');
+    }
+    if (!this.graph) this.coordinate();
+    for (const instance of this.instances) {
+      const force = this.graph.steering.get(instance.id);
+      if (!force) continue;
+      const magnitude = Math.hypot(force.x, force.y, force.z);
+      if (magnitude <= 1e-9) continue;
+      const step = Math.min(maxStep, magnitude * strength) / magnitude;
+      const offset = instance.index * 3;
+      this.targetPositions[offset] += force.x * step;
+      this.targetPositions[offset + 1] += force.y * step;
+      this.targetPositions[offset + 2] += force.z * step;
+    }
+    return this.update(this.lastTimeSeconds ?? 0);
   }
 
   sampleGroupColors(groupId, timeSeconds = 0) {
