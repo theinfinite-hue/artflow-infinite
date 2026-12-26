@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { AudioEngine } from "./audio/AudioEngine.js";
-import { decodeLivingField, encodeLivingField, LIVING_FIELD_STORAGE_KEY } from "./visual/LivingFieldStore.js";
+import { decodeLivingField, encodeLivingField, LIVING_FIELD_SCHEMA, LIVING_FIELD_STORAGE_KEY } from "./visual/LivingFieldStore.js";
 
 // ─────────────────────────────────────────────────────────────
 // Utilities
@@ -1364,6 +1364,25 @@ function attachLivingSystem(visualEngine) {
     };
   }
 
+  // Keep the canonical organism list in sync with scene deletion. This also
+  // covers CLEAR ALL because the engine implements it through deleteSelected().
+  const originalDeleteSelected = visualEngine.deleteSelected?.bind(visualEngine);
+  if (originalDeleteSelected) {
+    visualEngine.deleteSelected = function() {
+      const selectedShapeId = state.selectedId;
+      const entry = visualEngine.shapes?.find(shape => shape.id === selectedShapeId);
+      const livingId = entry?.livingId;
+      originalDeleteSelected();
+      if (livingId && !visualEngine.shapes.some(shape => shape.id === selectedShapeId)) {
+        const index = living.forms.findIndex(form => form.id === livingId);
+        if (index >= 0) {
+          living.forms.splice(index, 1);
+          saveLivingField();
+        }
+      }
+    };
+  }
+
   // Hook into the animation loop by wrapping animate if possible
   const originalAnimate = visualEngine.animate?.bind(visualEngine);
   if (originalAnimate) {
@@ -1474,16 +1493,75 @@ function saveLivingField() {
   }
 }
 
+function selectedLivingForm() {
+  const entry = visual?.shapes?.find(shape => shape.id === state.selectedId);
+  return entry?.livingId
+    ? living.forms.find(form => form.id === entry.livingId) || null
+    : null;
+}
+
 function exportOrganism(id) {
   const form = living.forms.find(f => f.id === id);
   if (!form) return;
-  const blob = new Blob([JSON.stringify(form.toJSON(), null, 2)], { type: 'application/json' });
+  const backup = {
+    schema: LIVING_FIELD_SCHEMA,
+    savedAt: new Date().toISOString(),
+    forms: [form.toJSON()]
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
   const u = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = u;
   a.download = `organism-${form.type}-${form.id.slice(-6)}.organism.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(u), 15000);
+}
+
+function importOrganismFile(file) {
+  if (!file || !visual) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || ''));
+      const wrapped = parsed?.schema
+        ? parsed
+        : { schema: LIVING_FIELD_SCHEMA, forms: [parsed] };
+      const decoded = decodeLivingField(JSON.stringify(wrapped));
+      if (decoded.skipped !== 0 || decoded.forms.length !== 1) {
+        throw new Error('Choose one valid organism backup file.');
+      }
+      const record = decoded.forms[0];
+      if (living.forms.some(form => form.id === record.id)) {
+        throw new Error('That organism is already in this field.');
+      }
+      const entry = visual.addShape(record.type);
+      if (!entry?.mesh) throw new Error('This organism shape is not supported.');
+      const generatedIndex = living.forms.findIndex(form => form.id === entry.livingId);
+      if (generatedIndex >= 0) living.forms.splice(generatedIndex, 1);
+      const restored = LivingForm.fromJSON(record, () => entry.mesh);
+      living.forms.push(restored);
+      entry.livingId = restored.id;
+      entry.mesh.scale.setScalar(restored.baseScale);
+      let materialIndex = 0;
+      entry.mesh.traverse(object => {
+        if (!object.material) return;
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        materials.forEach(material => {
+          if (material?.color) {
+            material.color.set(materialIndex++ % 2 === 0 ? restored.color1 : restored.color2);
+          }
+        });
+      });
+      visual.select(entry.id);
+      saveLivingField();
+      uiSound?.click?.();
+    } catch (error) {
+      console.warn('[Living] Organism import rejected:', error);
+      window.alert(error.message || 'Could not import this organism.');
+    }
+  };
+  reader.onerror = () => window.alert('Could not read that organism backup file.');
+  reader.readAsText(file);
 }
 
 // After the intro creates the visual engine, attach the living system
@@ -1514,17 +1592,27 @@ document.addEventListener('DOMContentLoaded', () => {
       sec.className = 'panel-section compact';
       sec.innerHTML = `
         <button id="btn-cultivate" class="ghost full" title="Let the forms evolve autonomously">CULTIVATE</button>
-        <button id="btn-export-organism" class="ghost full" title="Export selected living form">EXPORT .ORGANISM</button>
+        <button id="btn-export-organism" class="ghost full" title="Export the selected living form">EXPORT SELECTED</button>
+        <button id="btn-import-organism" class="ghost full" title="Import an organism backup file">IMPORT .ORGANISM</button>
+        <input id="organism-file-input" type="file" accept=".json,.organism.json,application/json" hidden />
       `;
       toolbox.appendChild(sec);
       document.getElementById('btn-cultivate').onclick = toggleCultivate;
       document.getElementById('btn-export-organism').onclick = () => {
-        if (state.selectedId && living.forms.length) {
-          // export the most recently interacted or first
-          const f = living.forms[living.forms.length - 1];
-          exportOrganism(f.id);
-          uiSound?.click?.();
+        const form = selectedLivingForm();
+        if (!form) {
+          window.alert('Select a living organism first.');
+          return;
         }
+        exportOrganism(form.id);
+        uiSound?.click?.();
+      };
+      const organismInput = document.getElementById('organism-file-input');
+      document.getElementById('btn-import-organism').onclick = () => organismInput.click();
+      organismInput.onchange = () => {
+        const file = organismInput.files?.[0];
+        if (file) importOrganismFile(file);
+        organismInput.value = '';
       };
     }
   }, 600);
