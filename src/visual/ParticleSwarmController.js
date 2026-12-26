@@ -67,7 +67,7 @@ function validatePalette(config) {
 function validateFormation(formation, expectedCount = null) {
   const allowed = new Set(['line', 'ring', 'sphere', 'helix', 'triangle', 'grid', 'points']);
   if (!formation || !allowed.has(formation.type)) {
-    throw new TypeError('Formation must be line, ring, sphere, helix, triangle, or grid');
+    throw new TypeError('Formation must be line, ring, sphere, helix, triangle, grid, or points');
   }
   for (const key of ['spacing', 'radius', 'height', 'turns', 'rotation']) {
     if (formation[key] !== undefined && !Number.isFinite(formation[key])) {
@@ -81,16 +81,25 @@ function validateFormation(formation, expectedCount = null) {
     throw new RangeError('Formation radius must be non-negative');
   }
   if (formation.type === 'points') {
-    if (!Array.isArray(formation.points) || formation.points.length < 1
-      || formation.points.length > MAX_SWARM_PARTICLES) {
+    const points = formation.points;
+    const pointCount = points instanceof Float32Array ? points.length / 3
+      : Array.isArray(points) ? points.length : 0;
+    if (!Number.isInteger(pointCount) || pointCount < 1 || pointCount > MAX_SWARM_PARTICLES
+      || (points instanceof Float32Array && points.length % 3 !== 0)) {
       throw new RangeError('Point formation must contain 1-100000 target positions');
     }
-    if (expectedCount !== null && formation.points.length !== expectedCount) {
+    if (expectedCount !== null && pointCount !== expectedCount) {
       throw new RangeError('Point formation must contain exactly ' + expectedCount + ' positions');
     }
-    for (const point of formation.points) {
-      if (!point || ['x', 'y', 'z'].some((key) => !Number.isFinite(point[key]))) {
-        throw new TypeError('Every point formation target needs finite x, y, and z coordinates');
+    if (points instanceof Float32Array) {
+      for (const value of points) if (!Number.isFinite(value)) {
+        throw new TypeError('Every point formation coordinate must be finite');
+      }
+    } else {
+      for (const point of points) {
+        if (!point || ['x', 'y', 'z'].some((key) => !Number.isFinite(point[key]))) {
+          throw new TypeError('Every point formation target needs finite x, y, and z coordinates');
+        }
       }
     }
   }
@@ -102,7 +111,13 @@ function validateFormation(formation, expectedCount = null) {
 
 function formationPosition(type, index, count, options) {
   if (type === 'points') {
-    const point = options.points[index];
+    const points = options.points;
+    if (points instanceof Float32Array) {
+      const offset = index * 3;
+      if (offset + 2 >= points.length) throw new RangeError('Point formation is missing target index ' + index);
+      return { x: points[offset], y: points[offset + 1], z: points[offset + 2] };
+    }
+    const point = points[index];
     if (!point) throw new RangeError('Point formation is missing target index ' + index);
     return { x: point.x, y: point.y, z: point.z };
   }
@@ -157,9 +172,12 @@ function formationPosition(type, index, count, options) {
 function cloneFormation(formation) {
   return formation ? {
     ...formation,
-    ...(Array.isArray(formation.points) ? {
+    ...(formation.points instanceof Float32Array ? {
+      points: new Float32Array(formation.points)
+    } : Array.isArray(formation.points) ? {
       points: formation.points.map((point) => ({ x: point.x, y: point.y, z: point.z }))
-    } : {})
+    } : {}),
+    ...(formation.center ? { center: { x: formation.center.x, y: formation.center.y, z: formation.center.z } } : {})
   } : null;
 }
 
@@ -356,6 +374,14 @@ export class ParticleSwarmController {
       start: timeSeconds,
       duration
     };
+  }
+
+  setFormationFromPoints(points, options = {}) {
+    return this.setFormation({ type: 'points', points }, options);
+  }
+
+  setGroupFormationFromPoints(groupId, points, options = {}) {
+    return this.setGroupFormation(groupId, { type: 'points', points }, options);
   }
 
   setGroupFormation(groupId, formation, { duration = 0, timeSeconds = 0 } = {}) {
