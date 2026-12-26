@@ -14,13 +14,21 @@ const freezeDeep = (value) => {
 
 export const PARTICLE_FAMILIES = freezeDeep({
   nucleus: { primitive: 'sphere', description: 'Compact central seed; anchor, pulse source, or identity core.' },
+  triangle: { primitive: 'triangle', description: 'Three-tip planar body with independently addressable vertices, edges, and face.' },
   orb: { primitive: 'sphere', description: 'Smooth volumetric body; can express soft, glass, plasma, or luminous surfaces.' },
   facet: { primitive: 'icosahedron', description: 'Angular crystalline body with controllable planes, edges, and vertices.' },
-  filament: { primitive: 'capsule', description: 'Directional strand, tube, spline, or ribbon segment for links and trails.' },
+  filament: { primitive: 'capsule', description: 'Curved strand, tube, spline, or ribbon for links and trails.' },
+  line: { primitive: 'line-segments', description: 'Straight segment body; can be composed into parallel, radial, fan, or woven bundles.' },
   membrane: { primitive: 'plane', description: 'Thin sheet, disc, wing, veil, or deforming surface.' },
   vortex: { primitive: 'torus', description: 'Ring or circulating body with a hollow center and directional flow.' },
   droplet: { primitive: 'sphere', description: 'Asymmetric tapered body with a controllable axis and flowing profile.' },
   glyph: { primitive: 'shape', description: 'Symbolic contour, outline, rune, or procedural emblem.' }
+});
+
+export const PARTICLE_SIZE_TIERS = freezeDeep({
+  S: { multiplier: 0.65, label: 'Small' },
+  M: { multiplier: 1, label: 'Medium' },
+  L: { multiplier: 1.6, label: 'Large' }
 });
 
 export const PARTICLE_RENDER_MODES = freezeDeep([
@@ -75,7 +83,7 @@ export const STANDARD_BODY_ZONES = freezeDeep([
   { id: 'trail', selector: { kind: 'temporal', range: [0, 1] }, paletteRole: 'trail', blend: 'add' }
 ]);
 
-const SELECTOR_KINDS = new Set(['radial', 'axial', 'angular', 'surface', 'temporal', 'field']);
+const SELECTOR_KINDS = new Set(['radial', 'axial', 'angular', 'surface', 'temporal', 'field', 'vertex', 'edge', 'face', 'segment', 'uv', 'spherical', 'volume']);
 const BLEND_MODES = new Set(['normal', 'add', 'screen', 'multiply']);
 const RENDER_MODES = new Set(PARTICLE_RENDER_MODES);
 const FAMILIES = new Set(Object.keys(PARTICLE_FAMILIES));
@@ -97,7 +105,8 @@ export function createParticleTemplate({
   capabilities = ['translate', 'scale', 'color', 'alpha', 'emission', 'pulse', 'signal'],
   roles = ['member'],
   ports = ['signal'],
-  palette = { profile: 'swarm-default', variation: 0.08 }
+  palette = { profile: 'swarm-default', variation: 0.08 },
+  sizeTiers = PARTICLE_SIZE_TIERS
 } = {}) {
   const morphology = PARTICLE_FAMILIES[family];
   if (!morphology) throw new TypeError(`Unknown particle family: ${family}`);
@@ -106,7 +115,15 @@ export function createParticleTemplate({
     schemaVersion: 1,
     id,
     family,
-    geometry: { primitive: morphology.primitive, ...copy(geometry) },
+    geometry: {
+      primitive: morphology.primitive,
+      ...(family === 'triangle' ? { vertexCount: 3, edgeCount: 3, faceCount: 1 } : {}),
+      ...(family === 'line' ? { segmentCount: 1, bundleCount: 1, layout: 'parallel' } : {}),
+      ...(family === 'orb' || family === 'nucleus' || family === 'droplet'
+        ? { latitudeSegments: 12, longitudeSegments: 24 } : {}),
+      ...copy(geometry)
+    },
+    sizeTiers: copy(sizeTiers),
     scale: {
       unit: 'world',
       base: 0.12,
@@ -161,6 +178,13 @@ export function validateParticleTemplate(template) {
 
   if (!template.render || !RENDER_MODES.has(template.render.mode)) {
     errors.push('render.mode must be a registered rendering mode');
+  }
+  const tiers = template.sizeTiers;
+  if (!tiers || ['S', 'M', 'L'].some((tier) => !Number.isFinite(tiers[tier]?.multiplier)
+    || tiers[tier].multiplier <= 0)) {
+    errors.push('sizeTiers must define positive S, M, and L multipliers');
+  } else if (!(tiers.S.multiplier <= tiers.M.multiplier && tiers.M.multiplier <= tiers.L.multiplier)) {
+    errors.push('sizeTiers multipliers must be ordered S <= M <= L');
   }
 
   if (!Array.isArray(template.bodyZones) || template.bodyZones.length < 1 || template.bodyZones.length > 16) {
@@ -231,4 +255,126 @@ export function negotiateParticleConnection(a, b, preferredKind = null) {
     }
   }
   return null;
+}
+
+
+export function resolveParticleSize(template, tier = 'M') {
+  if (!template || !template.scale || !template.sizeTiers || !template.sizeTiers[tier]) {
+    throw new TypeError('A valid particle template and S/M/L tier are required');
+  }
+  const multiplier = template.sizeTiers[tier].multiplier;
+  const value = Math.min(template.scale.max, Math.max(template.scale.min, template.scale.base * multiplier));
+  return {
+    tier,
+    multiplier,
+    uniform: value,
+    xyz: template.scale.aspect.map((axis) => value * axis)
+  };
+}
+
+export function getParticleFeatureAddresses(family, {
+  bundleCount = 1,
+  segmentCount = 1,
+  latitudeSegments = 6,
+  longitudeSegments = 12
+} = {}) {
+  if (!PARTICLE_FAMILIES[family]) throw new TypeError('Unknown particle family');
+  for (const [name, value, max] of [
+    ['bundleCount', bundleCount, 4096],
+    ['segmentCount', segmentCount, 4096],
+    ['latitudeSegments', latitudeSegments, 256],
+    ['longitudeSegments', longitudeSegments, 512]
+  ]) {
+    if (!Number.isInteger(value) || value < 1 || value > max) {
+      throw new RangeError(name + ' must be an integer from 1 to ' + max);
+    }
+  }
+
+  if (family === 'triangle') {
+    return [
+      'vertex:0', 'vertex:1', 'vertex:2',
+      'edge:0', 'edge:1', 'edge:2',
+      'face:0', 'center:0'
+    ];
+  }
+
+  if (family === 'orb' || family === 'nucleus' || family === 'droplet') {
+    const addresses = ['surface:all', 'volume:all', 'pole:north', 'pole:south'];
+    for (let i = 0; i < latitudeSegments; i += 1) addresses.push('latitude:' + i);
+    for (let i = 0; i < longitudeSegments; i += 1) addresses.push('longitude:' + i);
+    return addresses;
+  }
+
+  if (family === 'line' || family === 'filament') {
+    const addresses = [];
+    for (let strand = 0; strand < bundleCount; strand += 1) {
+      addresses.push('strand:' + strand + ':body');
+      for (let segment = 0; segment < segmentCount; segment += 1) {
+        addresses.push('strand:' + strand + ':segment:' + segment + ':start');
+        addresses.push('strand:' + strand + ':segment:' + segment + ':end');
+      }
+    }
+    return addresses;
+  }
+
+  return ['surface:all', 'edge:all', 'face:all', 'volume:all'];
+}
+
+export function createLineBundle({
+  count = 5,
+  segments = 1,
+  length = 1,
+  spacing = 0.06,
+  pattern = 'parallel',
+  amplitude = 0.08
+} = {}) {
+  if (!Number.isInteger(count) || count < 1 || count > 4096) {
+    throw new RangeError('count must be an integer from 1 to 4096');
+  }
+  if (!Number.isInteger(segments) || segments < 1 || segments > 4096
+    || count * segments > 65536) {
+    throw new RangeError('segments and count exceed the supported bundle budget');
+  }
+  if (!Number.isFinite(length) || length <= 0
+    || !Number.isFinite(spacing) || spacing < 0
+    || !Number.isFinite(amplitude) || amplitude < 0) {
+    throw new RangeError('length must be positive; spacing and amplitude must be non-negative');
+  }
+  if (!['parallel', 'radial', 'fan', 'woven'].includes(pattern)) {
+    throw new TypeError('pattern must be parallel, radial, fan, or woven');
+  }
+
+  const positions = new Float32Array(count * segments * 6);
+  const strandIds = new Uint32Array(count * segments);
+  const segmentIds = new Uint32Array(count * segments);
+  let cursor = 0;
+  for (let strand = 0; strand < count; strand += 1) {
+    const centered = strand - (count - 1) / 2;
+    const angle = (Math.PI * 2 * strand) / count;
+    for (let segment = 0; segment < segments; segment += 1) {
+      const t0 = segment / segments;
+      const t1 = (segment + 1) / segments;
+      let start;
+      let end;
+      if (pattern === 'radial') {
+        start = [Math.cos(angle) * length * t0, Math.sin(angle) * length * t0, 0];
+        end = [Math.cos(angle) * length * t1, Math.sin(angle) * length * t1, 0];
+      } else {
+        const x0 = (t0 - 0.5) * length;
+        const x1 = (t1 - 0.5) * length;
+        const yBase = centered * spacing;
+        const fan0 = pattern === 'fan' ? centered * spacing * (t0 + 0.5) : 0;
+        const fan1 = pattern === 'fan' ? centered * spacing * (t1 + 0.5) : 0;
+        const wave0 = pattern === 'woven' ? Math.sin(t0 * Math.PI * 2 + strand * 0.7) * amplitude : 0;
+        const wave1 = pattern === 'woven' ? Math.sin(t1 * Math.PI * 2 + strand * 0.7) * amplitude : 0;
+        start = [x0, yBase + fan0 + wave0, 0];
+        end = [x1, yBase + fan1 + wave1, 0];
+      }
+      positions.set([...start, ...end], cursor * 6);
+      strandIds[cursor] = strand;
+      segmentIds[cursor] = segment;
+      cursor += 1;
+    }
+  }
+  return { count: cursor, strandCount: count, positions, strandIds, segmentIds, pattern };
 }
