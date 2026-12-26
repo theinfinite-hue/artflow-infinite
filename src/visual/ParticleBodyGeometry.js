@@ -393,7 +393,7 @@ function buildFilamentGeometry({
   const featureIndex = new Float32Array(positions.count);
   const strand = feature(map, 'strand:0:body', feature(map, 'surface:all'));
   for (let i = 0; i < positions.count; i += 1) {
-    const t = Math.max(0, Math.min(0.999999, uv.getX(i)));
+    const t = Math.max(0, Math.min(0.999999, uv.getY(i)));
     const segment = Math.min(segmentCount - 1, Math.floor(t * segmentCount));
     const start = feature(map, 'strand:0:segment:' + segment + ':start', strand);
     const end = feature(map, 'strand:0:segment:' + segment + ':end', strand);
