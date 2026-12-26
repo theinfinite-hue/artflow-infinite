@@ -31,6 +31,9 @@ export class ParticleSwarmRenderer {
     maxParticles = 128,
     maxVertexCount = 100000,
     colorRefreshHz = 8,
+    coordinationHz = 3,
+    steeringStrength = 0.004,
+    steeringMaxStep = 0.015,
     materialOptions = {}
   } = {}) {
     if (!controller || !Array.isArray(controller.instances)
@@ -48,6 +51,13 @@ export class ParticleSwarmRenderer {
     if (!Number.isFinite(colorRefreshHz) || colorRefreshHz < 0.5 || colorRefreshHz > 60) {
       throw new RangeError('colorRefreshHz must be from 0.5 to 60');
     }
+    if (!Number.isFinite(coordinationHz) || coordinationHz < 0.25 || coordinationHz > 30) {
+      throw new RangeError('coordinationHz must be from 0.25 to 30');
+    }
+    if (!Number.isFinite(steeringStrength) || steeringStrength < 0 || steeringStrength > 1
+      || !Number.isFinite(steeringMaxStep) || steeringMaxStep <= 0 || steeringMaxStep > 1) {
+      throw new RangeError('Steering settings are outside supported limits');
+    }
     if (controller.instances.length > maxParticles) {
       throw new RangeError('Swarm exceeds the renderer particle budget');
     }
@@ -56,6 +66,11 @@ export class ParticleSwarmRenderer {
     this.parent = parent;
     this.maxVertexCount = maxVertexCount;
     this.colorRefreshInterval = 1 / colorRefreshHz;
+    this.coordinationInterval = 1 / coordinationHz;
+    this.steeringStrength = steeringStrength;
+    this.steeringMaxStep = steeringMaxStep;
+    this.lastCoordinationSeconds = -Infinity;
+    this.lastGraphStats = null;
     this.lastColorRefresh = 0;
     this.lastTimeSeconds = 0;
     this.disposed = false;
@@ -120,6 +135,16 @@ export class ParticleSwarmRenderer {
     if (!Number.isFinite(timeSeconds)) throw new TypeError('timeSeconds must be finite');
     this.controller.update(timeSeconds);
     this.lastTimeSeconds = timeSeconds;
+    if (this.controller.coordinator
+      && timeSeconds - this.lastCoordinationSeconds >= this.coordinationInterval) {
+      const graph = this.controller.coordinate();
+      this.controller.applySteering({
+        strength: this.steeringStrength,
+        maxStep: this.steeringMaxStep
+      });
+      this.lastGraphStats = graph.stats;
+      this.lastCoordinationSeconds = timeSeconds;
+    }
 
     for (const { instance, handle } of this.handles) {
       const index = instance.index;
