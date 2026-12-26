@@ -30,10 +30,10 @@ test('registry accurately reports current concrete geometry and object adapter c
     .filter((family) => family.implementation.threeGeometryAdapter === 'implemented')
     .map((family) => family.id)
     .sort();
-  assert.deepEqual(implemented, ['line', 'orb', 'triangle']);
+  assert.deepEqual(implemented, ['droplet', 'facet', 'filament', 'glyph', 'line', 'membrane', 'nucleus', 'orb', 'triangle', 'vortex']);
   const contractOnly = registry.families
     .filter((family) => family.implementation.threeGeometryAdapter === 'contract-only');
-  assert.equal(contractOnly.length, 7);
+  assert.equal(contractOnly.length, 0);
   assert.ok(contractOnly.every((family) => family.implementation.threeObjectAdapter === 'contract-only'));
 });
 
