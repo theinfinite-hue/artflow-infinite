@@ -25,13 +25,13 @@ jobs:
           cache-dependency-path: package-lock.json
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Build application
         run: npm run build
 
       - name: Sync web assets to Android
-        run: npx cap sync android
+        run: npm run cap:sync
 
       - name: Set up Java
         uses: actions/setup-java@v4
