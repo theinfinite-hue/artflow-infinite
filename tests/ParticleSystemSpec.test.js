@@ -161,3 +161,13 @@ test('bounds line bundle feature address expansion before allocating large array
     segmentCount: 4096
   }), /4096-feature budget/);
 });
+
+
+test('facet feature addresses enumerate stable face and edge channels within budget', () => {
+  const detailZero = getParticleFeatureAddresses('facet', { facetDetail: 0 });
+  const detailOne = getParticleFeatureAddresses('facet', { facetDetail: 1 });
+  assert.ok(detailOne.includes('face:79'));
+  assert.ok(detailOne.includes('edge:239'));
+  assert.ok(detailOne.length > detailZero.length);
+  assert.throws(() => getParticleFeatureAddresses('facet', { facetDetail: 3 }), /facetDetail/);
+});
