@@ -316,6 +316,7 @@ export class ParticleSwarmController {
   }
 
   _beginTransition(duration, timeSeconds) {
+    this.graph = null;
     if (duration === 0) {
       this.transition = null;
       this.positions.set(this.targetPositions);
