@@ -1,0 +1,492 @@
+/**
+ * Swarm-level orchestration for heterogeneous ArtFlow particle templates.
+ *
+ * The controller owns group layout targets, typed high-frequency buffers,
+ * stable per-particle palette offsets, and bounded signal routing. It does
+ * not own LivingForm identity, persistence, rendering resources, or parenting.
+ */
+import {
+  validateParticleTemplate,
+  getParticleFeatureAddresses,
+  resolveParticleSize
+} from './ParticleSystemSpec.js';
+import { ParticleSwarmCoordinator } from './ParticleSwarm.js';
+import { deriveFeatureColors, sampleCyclicPalette } from './ParticleColor.js';
+
+const MAX_SWARM_PARTICLES = 100000;
+const MAX_FEATURES_PER_PARTICLE = 4096;
+const DEFAULT_PALETTE = [
+  { at: 0, color: '#37e5ef' },
+  { at: 0.25, color: '#7d4dff' },
+  { at: 0.5, color: '#ef3c91' },
+  { at: 0.75, color: '#ffc857' },
+  { at: 1, color: '#37e5ef' }
+];
+
+function hashUnit(value, seed) {
+  let hash = (2166136261 ^ (seed >>> 0)) >>> 0;
+  const text = String(value);
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619) >>> 0;
+  }
+  return hash / 4294967296;
+}
+
+function validatePalette(stops) {
+  if (!Array.isArray(stops) || stops.length < 2) {
+    throw new TypeError('Swarm palette needs at least two ordered color stops');
+  }
+  let previous = -Infinity;
+  for (const stop of stops) {
+    if (!stop || !Number.isFinite(stop.at) || stop.at < 0 || stop.at > 1
+      || stop.at <= previous || typeof stop.color !== 'string') {
+      throw new TypeError('Swarm palette stops must be unique, ascending, and normalized');
+    }
+    previous = stop.at;
+  }
+}
+
+function validateFormation(formation) {
+  const allowed = new Set(['line', 'ring', 'sphere', 'helix', 'triangle', 'grid']);
+  if (!formation || !allowed.has(formation.type)) {
+    throw new TypeError('Formation must be line, ring, sphere, helix, triangle, or grid');
+  }
+  for (const key of ['spacing', 'radius', 'height', 'turns', 'rotation']) {
+    if (formation[key] !== undefined && !Number.isFinite(formation[key])) {
+      throw new TypeError('Formation ' + key + ' must be finite');
+    }
+  }
+  if (formation.spacing !== undefined && formation.spacing < 0) {
+    throw new RangeError('Formation spacing must be non-negative');
+  }
+  if (formation.radius !== undefined && formation.radius < 0) {
+    throw new RangeError('Formation radius must be non-negative');
+  }
+  const center = formation.center ?? { x: 0, y: 0, z: 0 };
+  if (['x', 'y', 'z'].some((key) => !Number.isFinite(center[key] ?? 0))) {
+    throw new TypeError('Formation center must have finite coordinates');
+  }
+}
+
+function formationPosition(type, index, count, options) {
+  const spacing = options.spacing ?? 0.5;
+  const radius = options.radius ?? Math.max(1, count * spacing / (2 * Math.PI));
+  const center = options.center ?? { x: 0, y: 0, z: 0 };
+  let x = 0;
+  let y = 0;
+  let z = 0;
+
+  if (type === 'line') {
+    x = (index - (count - 1) / 2) * spacing;
+  } else if (type === 'ring') {
+    const angle = (Math.PI * 2 * index) / Math.max(1, count);
+    x = Math.cos(angle) * radius;
+    y = Math.sin(angle) * radius;
+  } else if (type === 'sphere') {
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+    const vertical = 1 - (2 * (index + 0.5)) / Math.max(1, count);
+    const ringRadius = Math.sqrt(Math.max(0, 1 - vertical * vertical));
+    const angle = index * goldenAngle;
+    x = Math.cos(angle) * ringRadius * radius;
+    y = vertical * radius;
+    z = Math.sin(angle) * ringRadius * radius;
+  } else if (type === 'helix') {
+    const turns = options.turns ?? 2;
+    const angle = (Math.PI * 2 * turns * index) / Math.max(1, count);
+    x = Math.cos(angle) * radius;
+    y = (index / Math.max(1, count - 1) - 0.5) * (options.height ?? radius * 2);
+    z = Math.sin(angle) * radius;
+  } else if (type === 'triangle') {
+    let row = 0;
+    let remaining = index;
+    while (remaining >= row + 1) {
+      remaining -= row + 1;
+      row += 1;
+    }
+    const side = Math.max(1, Math.ceil((Math.sqrt(8 * count + 1) - 1) / 2));
+    x = (remaining - row / 2) * spacing;
+    y = (row - (side - 1) / 2) * spacing;
+  } else if (type === 'grid') {
+    const columns = Math.max(1, Math.ceil(Math.sqrt(count)));
+    const rows = Math.ceil(count / columns);
+    x = (index % columns - (columns - 1) / 2) * spacing;
+    y = (Math.floor(index / columns) - (rows - 1) / 2) * spacing;
+  }
+
+  const rotation = options.rotation ?? 0;
+  return {
+    x: x * Math.cos(rotation) - y * Math.sin(rotation) + (center.x ?? 0),
+    y: x * Math.sin(rotation) + y * Math.cos(rotation) + (center.y ?? 0),
+    z: z + (center.z ?? 0)
+  };
+}
+
+function normalizeMember(member, index) {
+  if (!member || !member.template) throw new TypeError('Each swarm group needs a particle template');
+  const result = validateParticleTemplate(member.template);
+  if (!result.valid) throw new TypeError('Invalid particle template: ' + result.errors.join('; '));
+  const count = member.count ?? 1;
+  if (!Number.isInteger(count) || count < 1) throw new RangeError('Group count must be a positive integer');
+  const groupId = member.id ?? ('group-' + index);
+  if (typeof groupId !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,47}$/i.test(groupId)) {
+    throw new TypeError('Group id must be a safe identifier');
+  }
+  const sizeTier = member.sizeTier ?? 'M';
+  const size = resolveParticleSize(member.template, sizeTier);
+  const formation = member.formation ?? null;
+  if (formation) validateFormation(formation);
+  const palette = member.palette ?? null;
+  if (palette) validatePalette(palette.stops ?? palette);
+  return { ...member, id: groupId, count, sizeTier, size, formation, palette, template: member.template };
+}
+
+export class ParticleSwarmController {
+  constructor({
+    members,
+    seed = 1,
+    formation = { type: 'ring', radius: 2, spacing: 0.5 },
+    palette = DEFAULT_PALETTE,
+    color = { mode: 'feature-cycle', speed: 0.08, featureSpread: 1, particleVariation: 0.04 },
+    connection = { enabled: true, neighborRadius: 1.25, maxNeighbors: 12 },
+    breathing = { amplitude: 0, frequency: 0.5 },
+    maxSignalQueue = 4096
+  } = {}) {
+    if (!Array.isArray(members) || members.length === 0) {
+      throw new TypeError('Swarm members must be a non-empty array of template/count entries');
+    }
+    if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) {
+      throw new RangeError('seed must be an unsigned 32-bit integer');
+    }
+    validateFormation(formation);
+    validatePalette(palette);
+    if (!color || !['shared', 'individual', 'feature-cycle', 'spatial-wave'].includes(color.mode)) {
+      throw new TypeError('Unsupported swarm color mode');
+    }
+    for (const [key, value] of Object.entries({
+      speed: color.speed ?? 0.08,
+      featureSpread: color.featureSpread ?? 1,
+      particleVariation: color.particleVariation ?? 0.04,
+      breathingAmplitude: breathing.amplitude ?? 0,
+      breathingFrequency: breathing.frequency ?? 0.5
+    })) {
+      if (!Number.isFinite(value) || value < 0) throw new RangeError(key + ' must be finite and non-negative');
+    }
+    if ((color.featureSpread ?? 1) > 1 || (color.particleVariation ?? 0.04) > 1) {
+      throw new RangeError('Color spread and particle variation must be between zero and one');
+    }
+    if (!Number.isInteger(maxSignalQueue) || maxSignalQueue < 1 || maxSignalQueue > 65536) {
+      throw new RangeError('maxSignalQueue must be from 1 to 65536');
+    }
+
+    this.seed = seed >>> 0;
+    this.formation = { ...formation };
+    this.palette = palette;
+    this.color = { mode: 'feature-cycle', speed: 0.08, featureSpread: 1, particleVariation: 0.04, ...color };
+    this.breathing = { amplitude: 0, frequency: 0.5, ...breathing };
+    this.maxSignalQueue = maxSignalQueue;
+    this.groups = members.map(normalizeMember);
+    const total = this.groups.reduce((sum, group) => sum + group.count, 0);
+    if (total > MAX_SWARM_PARTICLES) throw new RangeError('Swarm exceeds the 100000-particle reference budget');
+
+    this.count = total;
+    this.instances = [];
+    this.indexById = new Map();
+    this.groupIndexById = new Map();
+    this.targetPositions = new Float32Array(total * 3);
+    this.positions = new Float32Array(total * 3);
+    this.scales = new Float32Array(total * 3);
+    this.palettePhaseOffsets = new Float32Array(total);
+    this.breathPhaseOffsets = new Float32Array(total);
+    this.featureCache = new Map();
+    this.signals = [];
+    this.signalSequence = 0;
+    this.droppedSignals = 0;
+
+    let cursor = 0;
+    for (let groupIndex = 0; groupIndex < this.groups.length; groupIndex += 1) {
+      const group = this.groups[groupIndex];
+      const layout = group.formation ?? this.formation;
+      validateFormation(layout);
+      for (let localIndex = 0; localIndex < group.count; localIndex += 1) {
+        const id = group.id + ':' + localIndex;
+        if (this.indexById.has(id)) throw new TypeError('Duplicate swarm particle id: ' + id);
+        const position = formationPosition(layout.type, localIndex, group.count, layout);
+        const offset = cursor * 3;
+        this.targetPositions.set([position.x, position.y, position.z], offset);
+        this.positions.set([position.x, position.y, position.z], offset);
+        this.scales.set(group.size.xyz, offset);
+        this.palettePhaseOffsets[cursor] = hashUnit(id, this.seed) * this.color.particleVariation;
+        this.breathPhaseOffsets[cursor] = hashUnit(id + ':breath', this.seed) * Math.PI * 2;
+        const instance = {
+          id,
+          groupId: group.id,
+          groupIndex,
+          localIndex,
+          family: group.template.family,
+          template: group.template,
+          ports: group.template.ports,
+          roles: group.template.roles,
+          sizeTier: group.sizeTier,
+          index: cursor
+        };
+        this.instances.push(instance);
+        this.indexById.set(id, cursor);
+        this.groupIndexById.set(id, groupIndex);
+        cursor += 1;
+      }
+    }
+
+    this.coordinator = connection.enabled
+      ? new ParticleSwarmCoordinator({
+        neighborRadius: connection.neighborRadius ?? 1.25,
+        maxNeighbors: connection.maxNeighbors ?? 12
+      })
+      : null;
+    this.connection = { ...connection };
+    this.graph = null;
+    this.update(0);
+  }
+
+  setFormation(formation) {
+    validateFormation(formation);
+    this.formation = { ...formation };
+    let cursor = 0;
+    for (const group of this.groups) {
+      const layout = group.formation ?? this.formation;
+      for (let localIndex = 0; localIndex < group.count; localIndex += 1) {
+        const p = formationPosition(layout.type, localIndex, group.count, layout);
+        const offset = cursor * 3;
+        this.targetPositions[offset] = p.x;
+        this.targetPositions[offset + 1] = p.y;
+        this.targetPositions[offset + 2] = p.z;
+        cursor += 1;
+      }
+    }
+    return this.update(0);
+  }
+
+  setPalette(palette) {
+    validatePalette(palette);
+    this.palette = palette;
+    this.featureCache.clear();
+  }
+
+  setGroupPalette(groupId, palette) {
+    const group = this.groups.find((item) => item.id === groupId);
+    if (!group) throw new TypeError('Unknown swarm group: ' + groupId);
+    validatePalette(palette.stops ?? palette);
+    group.palette = palette;
+    this.featureCache.clear();
+  }
+
+  setColorMode(color) {
+    const next = { ...this.color, ...color };
+    if (!['shared', 'individual', 'feature-cycle', 'spatial-wave'].includes(next.mode)) {
+      throw new TypeError('Unsupported swarm color mode');
+    }
+    for (const key of ['speed', 'featureSpread', 'particleVariation']) {
+      if (!Number.isFinite(next[key]) || next[key] < 0 || next[key] > 1 && key !== 'speed') {
+        throw new RangeError('Invalid color setting: ' + key);
+      }
+    }
+    this.color = next;
+    for (const instance of this.instances) {
+      this.palettePhaseOffsets[instance.index] = hashUnit(instance.id, this.seed) * next.particleVariation;
+    }
+    this.featureCache.clear();
+  }
+
+  update(timeSeconds = 0) {
+    if (!Number.isFinite(timeSeconds)) throw new TypeError('timeSeconds must be finite');
+    const { amplitude, frequency } = this.breathing;
+    for (const instance of this.instances) {
+      const i = instance.index;
+      const offset = i * 3;
+      const phase = timeSeconds * frequency * Math.PI * 2 + this.breathPhaseOffsets[i];
+      const pulse = 1 + amplitude * Math.sin(phase);
+      this.positions[offset] = this.targetPositions[offset];
+      this.positions[offset + 1] = this.targetPositions[offset + 1];
+      this.positions[offset + 2] = this.targetPositions[offset + 2];
+      const group = this.groups[instance.groupIndex];
+      const base = group.size.xyz;
+      this.scales[offset] = base[0] * pulse;
+      this.scales[offset + 1] = base[1] * pulse;
+      this.scales[offset + 2] = base[2] * pulse;
+    }
+    return this;
+  }
+
+  coordinate() {
+    if (!this.coordinator) return { edges: [], neighbors: new Map(), steering: new Map() };
+    const nodes = this.instances.map((instance) => {
+      const offset = instance.index * 3;
+      return {
+        id: instance.id,
+        family: instance.family,
+        ports: instance.ports,
+        roles: instance.roles,
+        position: {
+          x: this.positions[offset],
+          y: this.positions[offset + 1],
+          z: this.positions[offset + 2]
+        },
+        velocity: { x: 0, y: 0, z: 0 }
+      };
+    });
+    this.graph = this.coordinator.update(nodes);
+    return this.graph;
+  }
+
+  getFeatureColors(particleId, timeSeconds = 0) {
+    if (!Number.isFinite(timeSeconds)) throw new TypeError('timeSeconds must be finite');
+    const index = this.indexById.get(particleId);
+    if (index === undefined) throw new TypeError('Unknown particle id: ' + particleId);
+    const instance = this.instances[index];
+    const group = this.groups[instance.groupIndex];
+    const geometry = instance.template.geometry ?? {};
+    const featureIds = getParticleFeatureAddresses(instance.family, {
+      bundleCount: geometry.bundleCount ?? 1,
+      segmentCount: geometry.segmentCount ?? 1,
+      latitudeSegments: geometry.latitudeSegments ?? 6,
+      longitudeSegments: geometry.longitudeSegments ?? 12
+    });
+    if (featureIds.length > MAX_FEATURES_PER_PARTICLE) {
+      throw new RangeError('Particle feature count exceeds the reference budget');
+    }
+    const paletteConfig = group.palette ?? this.palette;
+    const stops = paletteConfig.stops ?? paletteConfig;
+    const speed = this.color.speed;
+    let phase = timeSeconds * speed;
+    if (this.color.mode === 'individual' || this.color.mode === 'feature-cycle') {
+      phase += this.palettePhaseOffsets[index];
+    }
+    if (this.color.mode === 'spatial-wave') {
+      const offset = index * 3;
+      phase += this.positions[offset] * 0.07 + this.positions[offset + 1] * 0.11;
+    }
+
+    const zoneBySelector = new Map();
+    for (const zone of instance.template.bodyZones) {
+      const selector = zone.selector;
+      if (selector.kind === 'vertex') zoneBySelector.set('vertex:' + selector.index, zone);
+      if (selector.kind === 'edge') zoneBySelector.set('edge:' + selector.index, zone);
+      if (selector.kind === 'face') zoneBySelector.set('face:' + selector.index, zone);
+      if (selector.kind === 'segment') zoneBySelector.set('segment:' + (selector.index ?? 0), zone);
+    }
+    const featureColors = deriveFeatureColors(stops, featureIds, {
+      phase,
+      cycles: 1,
+      spread: this.color.mode === 'shared' ? 0 : this.color.featureSpread,
+      space: paletteConfig.space ?? 'oklch'
+    });
+    const featurePalettes = paletteConfig.features ?? {};
+    return featureColors.map((feature) => {
+      const direct = featurePalettes[feature.id];
+      const selectorKey = feature.id.startsWith('vertex:') || feature.id.startsWith('edge:')
+        || feature.id.startsWith('face:') || feature.id.startsWith('segment:')
+        ? feature.id
+        : null;
+      const zone = selectorKey ? zoneBySelector.get(selectorKey) : null;
+      const zonePalette = zone && (
+        featurePalettes[zone.id] || featurePalettes[zone.paletteRole]
+      );
+      const override = direct ?? zonePalette;
+      return {
+        id: feature.id,
+        color: override
+          ? sampleCyclicPalette(override, phase, { space: paletteConfig.space ?? 'oklch' })
+          : feature.color
+      };
+    });
+  }
+
+  sampleGroupColors(groupId, timeSeconds = 0) {
+    const group = this.groups.find((item) => item.id === groupId);
+    if (!group) throw new TypeError('Unknown swarm group: ' + groupId);
+    if (group.count === 0) return [];
+    return this.getFeatureColors(group.id + ':0', timeSeconds);
+  }
+
+  sendSignal({ from, to = null, channel = 'default', payload = null, scope = 'neighbors' }) {
+    const sourceIndex = this.indexById.get(from);
+    if (sourceIndex === undefined) throw new TypeError('Unknown signal sender: ' + from);
+    if (typeof channel !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,47}$/i.test(channel)) {
+      throw new TypeError('Signal channel must be a safe identifier');
+    }
+    if (!['neighbors', 'group'].includes(scope)) throw new TypeError('Signal scope must be neighbors or group');
+    const sender = this.instances[sourceIndex];
+    if (!sender.ports.includes('signal') && !sender.ports.includes('emitter')) {
+      throw new TypeError('Sender has no signal or emitter port');
+    }
+    const serialized = JSON.stringify(payload);
+    if (serialized === undefined || serialized.length > 4096) {
+      throw new RangeError('Signal payload must be JSON-serializable and at most 4096 characters');
+    }
+
+    let recipientIds = [];
+    if (scope === 'group') {
+      recipientIds = this.instances
+        .filter((item) => item.groupId === sender.groupId && item.id !== from)
+        .map((item) => item.id);
+    } else {
+      if (!this.graph) this.coordinate();
+      recipientIds = this.graph.edges
+        .filter((edge) => edge.connection.kind === 'signal'
+          && (edge.a === from || edge.b === from))
+        .map((edge) => edge.a === from ? edge.b : edge.a);
+      if (to !== null) recipientIds = recipientIds.filter((id) => id === to);
+    }
+
+    const messages = [];
+    for (const recipientId of recipientIds) {
+      const recipient = this.instances[this.indexById.get(recipientId)];
+      if (!recipient || (!recipient.ports.includes('signal') && !recipient.ports.includes('receiver'))) continue;
+      if (this.signals.length >= this.maxSignalQueue) {
+        this.droppedSignals += 1;
+        break;
+      }
+      const message = {
+        sequence: this.signalSequence++,
+        from,
+        to: recipientId,
+        groupId: sender.groupId,
+        channel,
+        payload: JSON.parse(serialized),
+        scope
+      };
+      this.signals.push(message);
+      messages.push(message);
+    }
+    return { delivered: messages.length, dropped: this.droppedSignals, messages };
+  }
+
+  drainSignals() {
+    const messages = this.signals;
+    this.signals = [];
+    return messages;
+  }
+
+  getParticle(particleId) {
+    const index = this.indexById.get(particleId);
+    if (index === undefined) return null;
+    const instance = this.instances[index];
+    const offset = index * 3;
+    return {
+      id: instance.id,
+      groupId: instance.groupId,
+      family: instance.family,
+      sizeTier: instance.sizeTier,
+      position: {
+        x: this.positions[offset],
+        y: this.positions[offset + 1],
+        z: this.positions[offset + 2]
+      },
+      scale: {
+        x: this.scales[offset],
+        y: this.scales[offset + 1],
+        z: this.scales[offset + 2]
+      }
+    };
+  }
+}
