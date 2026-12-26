@@ -90,6 +90,8 @@ export class ParticleFieldRenderer {
       throw new Error('Cannot update a disposed ParticleFieldRenderer');
     }
     validateField(this.field);
+    const maxZ = Math.fround(this.field.maxDisplacement);
+    const zTolerance = Math.max(1e-7, Math.abs(maxZ) * 1e-6);
 
     for (let i = 0; i < this.field.count; i += 1) {
       const offset = i * 3;
@@ -99,7 +101,7 @@ export class ParticleFieldRenderer {
       if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
         throw new RangeError('ParticleField coordinates must remain finite');
       }
-      if (Math.abs(z) > this.field.maxDisplacement + Number.EPSILON) {
+      if (Math.abs(z) > maxZ + zTolerance) {
         throw new RangeError('ParticleField z coordinates exceed maxDisplacement');
       }
       this.positions[offset] = x;
