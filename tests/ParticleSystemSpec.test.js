@@ -5,7 +5,7 @@ import {
   PARTICLE_ROLES, STANDARD_BODY_ZONES, createParticleTemplate,
   validateParticleTemplate, negotiateParticleConnection,
   resolveParticleSize, getParticleFeatureAddresses, createLineBundle,
-  getDefaultParticleBodyZones, registerParticleFamily, getParticleFeatureAddresses
+  getDefaultParticleBodyZones, registerParticleFamily
 } from '../src/visual/ParticleSystemSpec.js';
 
 test('publishes finite foundational vocabularies without limiting template count', () => {
@@ -145,9 +145,9 @@ test('supports registered custom morphology families with stable custom feature 
 test('rejects malformed custom family feature maps', () => {
   const template = createParticleTemplate({
     id: 'custom.bad',
-    family: 'orb',
-    geometry: { featureAddresses: ['duplicate', 'duplicate'] }
+    family: 'orb'
   });
+  template.geometry.featureAddresses = ['duplicate', 'duplicate'];
   assert.equal(validateParticleTemplate(template).valid, false);
   assert.throws(() => getParticleFeatureAddresses('orb', {
     customFeatureAddresses: ['same', 'same']
