@@ -33,7 +33,7 @@ function hashUnit(value, seed) {
   return hash / 4294967296;
 }
 
-function validatePalette(stops) {
+function validatePaletteStops(stops) {
   if (!Array.isArray(stops) || stops.length < 2) {
     throw new TypeError('Swarm palette needs at least two ordered color stops');
   }
@@ -44,6 +44,22 @@ function validatePalette(stops) {
       throw new TypeError('Swarm palette stops must be unique, ascending, and normalized');
     }
     previous = stop.at;
+  }
+}
+
+function validatePalette(config) {
+  const stops = Array.isArray(config) ? config : config?.stops;
+  validatePaletteStops(stops);
+  if (!Array.isArray(config) && config.features !== undefined) {
+    if (!config.features || typeof config.features !== 'object' || Array.isArray(config.features)) {
+      throw new TypeError('Palette features must be a feature-id to color-stop map');
+    }
+    for (const [featureId, featureStops] of Object.entries(config.features)) {
+      if (!/^[a-z0-9][a-z0-9:._-]{0,63}$/i.test(featureId)) {
+        throw new TypeError('Palette feature keys must be safe feature identifiers');
+      }
+      validatePaletteStops(featureStops);
+    }
   }
 }
 
@@ -133,7 +149,7 @@ function normalizeMember(member, index) {
   const formation = member.formation ?? null;
   if (formation) validateFormation(formation);
   const palette = member.palette ?? null;
-  if (palette) validatePalette(palette.stops ?? palette);
+  if (palette) validatePalette(palette);
   return { ...member, id: groupId, count, sizeTier, size, formation, palette, template: member.template };
 }
 
