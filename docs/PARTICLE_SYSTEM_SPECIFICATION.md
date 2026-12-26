@@ -378,6 +378,18 @@ Reynolds' 1987 boids model shows how separation, alignment, and cohesion based o
 The swarm can form a temporary structure or coordinated effect while preserving the identity and individual attributes of its members.
 
 
+### 7.4.1 Arbitrary target shapes and paths
+
+A swarm is not restricted to the built-in ring/grid/helix arrangements. The controller accepts a point formation: one XYZ target per particle, supplied as objects or a packed Float32Array. This is the bridge from a visual target to particle placement.
+
+src/visual/ParticleFormationSampler.js provides two deterministic samplers:
+- sampleMeshSurfacePoints() samples non-degenerate BufferGeometry triangles in proportion to surface area, using uniform barycentric sampling inside each selected triangle. It accepts a Matrix4 for world-space sampling and an optional surface-normal offset.
+- sampleCurvePoints() samples a Three.js Curve-like path by normalized arc length, with closed-loop and phase-offset options.
+
+The resulting packed XYZ Float32Array can be passed directly to setFormationFromPoints() or setGroupFormationFromPoints(). Point formations support the same timed transitions as built-in formations, and can be combined with per-particle position overrides.
+
+**Scope boundary:** mesh surface sampling distributes particles over a surface, not through the interior volume. Volume filling requires a separate method (for example, tetrahedral sampling, signed-distance rejection, or a volumetric field) and is not claimed by this implementation. Curve sampling creates path targets; it does not itself construct a tube/ribbon mesh.
+
 ### 7.5 Swarm controller and customization hierarchy
 
 The orchestration API lives in src/visual/ParticleSwarmController.js. It treats the swarm as a coordinated assembly of template groups, where each group may contain a different family, template, and S/M/L tier.
