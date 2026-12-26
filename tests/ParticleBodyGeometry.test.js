@@ -157,7 +157,11 @@ test('facet geometry carries independently colored face and edge attributes', ()
   assert.equal(result.edges.getAttribute('color').count, result.edges.getAttribute('position').count);
   assert.notDeepEqual(
     Array.from(result.body.getAttribute('color').array.slice(0, 3)),
-    Array.from(result.body.getAttribute('color').array.slice(3, 6))
+    Array.from(result.body.getAttribute('color').array.slice(9, 12))
+  );
+  assert.notDeepEqual(
+    Array.from(result.edges.getAttribute('color').array.slice(0, 3)),
+    Array.from(result.edges.getAttribute('color').array.slice(6, 9))
   );
   result.body.dispose();
   result.edges.dispose();
