@@ -1301,8 +1301,15 @@ async function runIntro() {
       // Attach the living-state adapter before creating starter forms so the
       // initial organisms follow the same persistence path as later additions.
       attachLivingSystem(visual);
-      visual.addShape('metatron');
-      visual.addShape('flower');
+      // Restore before seeding: creating defaults first would overwrite the
+      // user's saved field before it could be read.
+      const restored = window.__restoreLivingField?.();
+      if (!restored || restored.restored === 0) {
+        visual.addShape('metatron');
+        visual.addShape('flower');
+      } else {
+        console.log('[Living] Restored saved organisms:', restored);
+      }
       visual.select(null);
       $('rack').classList.add('open');
     }, 100);
@@ -1483,9 +1490,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => {
           if (typeof visual !== 'undefined' && visual) {
             attachLivingSystem(visual);
-            // Recreate saved organisms in the visual scene, not merely log their count.
-            const result = window.__restoreLivingField?.();
-            if (result) console.log('[Living] Field restore:', result);
+            // The field was restored before starter forms were seeded.
           }
         }, 400);
       };
