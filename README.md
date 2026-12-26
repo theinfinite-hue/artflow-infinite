@@ -1,71 +1,47 @@
 # ART FLOW INFINITE
 
-**Living geometric organisms that develop a private language with you.**
+**One persistent Living Companion: geometric life, a shared private language, and an expanding intelligence of capabilities.**
 
-A mobile-first evolution of ARTFLOW STUDIO. Full-bleed canvas, multi-shape free-form creation, layerable samples, extendable sequencer, and a new class of companion: forms that invent their own signals the first time they experience the world with you.
+ArtFlow Infinite unites three inseparable dimensions: **A — Living Companion** (foundation), **B — Living Environment** (embodiment), and **C — Intelligence & Orchestration** (capabilities). These are not separate modes. The companion is the stable subject through every experience.
 
-## Run in 30 seconds
+## Run locally
 
 ```bash
-unzip artflow-infinite.zip
-cd artflow-infinite
-npm install          # optional but recommended
+npm ci
 npm run dev
 ```
 
-Or simply serve the folder with any static server (`npx serve .` / `python -m http.server`).
-
-Open on your phone (same network or deployed). Add to Home Screen for a full-screen feel.
+Build with `npm run build`. Open the local URL shown by Vite. For Android packaging, see the current workflow and verified engineering guide.
 
 ## What makes it different
 
-- **LivingForms** — every shape has energy, mood, age, memory, autonomy.
-- **Private Language** — the first time an organism encounters an event (battery, light, orientation, touch, neglect, sound, dawn/night…) it invents a signal and keeps it forever. Only the two of you share the history that makes the signals meaningful.
-- **LANGUAGE / HINTS** — view the personal dictionary on demand.
-- **Cultivate** — low-power autonomous evolution.
-- **Samples & instruments** — import audio, record from mic, assign to tracks, layer freely, export/import packs.
-- **Extendable sequencer** — 16 → 32 → 64 → 128 steps, 8 voices, scrollable on mobile.
+- **LivingForms:** persistent geometric organisms with evolving internal state and identity.
+- **Private Language:** organism-human signals co-created through lived experience; established bindings remain stable.
+- **Living Environment:** responsive sacred geometry, expressive light, movement, sound, touch and environmental awareness.
+- **Creative capabilities:** visual creation, audio, samples, sequencing, recording and future creative tools.
+- **Intelligence & orchestration:** a growing ability to understand intent and coordinate tools, research, coding and specialized capabilities.
 
-## Project map
+## Current architecture and direction
 
-```
-artflow-infinite/
-├── index.html
-├── package.json
-├── vite.config.js
-├── public/icons/
-├── src/
-│   ├── main.js
-│   ├── style.css
-│   ├── audio/AudioEngine.js
-│   └── visual/
-│       ├── LivingForm.js
-│       └── PrivateLanguage.js
-└── docs/
-    ├── DIRECTION.md      ← vision & principles
-    └── DEVELOPMENT.md    ← how to keep building without the original AI session
-```
+Start with these living documents:
 
-## North-star document (read this first)
+1. [Vision Charter](docs/VISION_CHARTER.md) — identity, principles and open possibility space.
+2. [Experience Architecture](docs/EXPERIENCE_ARCHITECTURE.md) — mobile-first environments, navigation, panels and interaction. See also [Edge Language & Touch Interpretation](docs/EDGE_LANGUAGE_AND_TOUCH_INTERPRETATION.md) for the detailed spatial communication proposal.
+3. [Living Systems Architecture](docs/LIVING_SYSTEMS_ARCHITECTURE.md) — organisms, geometry, behavior, language and memory.
+4. [Creative Capabilities](docs/CREATIVE_CAPABILITIES.md) — audio, sequencer, visual creation and functional acceptance.
+5. [Intelligence & Orchestration](docs/INTELLIGENCE_ORCHESTRATION.md) — reasoning, tools, providers, memory and agency.
+6. [Engineering Guide](docs/ENGINEERING_GUIDE.md) — verified implementation and quality workflow.
+7. [Evolution Register](docs/EVOLUTION_REGISTER.md) — technology discovery and evidence-based adoption.
+8. [Decisions & History](docs/DECISIONS_AND_HISTORY.md) — current decisions and their rationale.
 
-**`docs/CORE_PREMISE_AND_AI_PROTOCOL.md`**
+The original [Core Premise & AI Protocol](docs/CORE_PREMISE_AND_AI_PROTOCOL.md) is preserved as genesis and historical reference. Its former claim to be the sole governing specification and its fixed presentation constraints are superseded by the layered documents above. Preserve its valuable origin history and private-language principles; do not treat its old screen hierarchy or roadmap order as permanent restrictions.
 
-This file defines the core premise, direction of progress, design invariants, and the mandatory protocol for any AI (or human) that continues development. Every meaningful change must be logged and signed there.
+The older [Development Guide](docs/DEVELOPMENT.md) is historical implementation context until its paths and contracts are reverified against the current code.
 
-## Continue development without limitations
+## Collaboration and safety
 
-**Read `docs/DEVELOPMENT.md` first.**  
-It contains architecture, exact extension points, roadmap, and design invariants so you (or any future collaborator) can keep going indefinitely.
-
-## Original lineage
-
-Built on the recovered ARTFLOW STUDIO WebView architecture (see the reverse-engineering report). Fully client-side. Compatible with simple WebView packaging or Capacitor when you want a native APK.
-
-## Safety
-
-Visual rhythms and brightness are creative parameters. Use comfortable settings. Stop if you feel discomfort. Not a medical or security device.
+Work on isolated branches. Verify behavior, tests, builds and Android packaging. Keep credentials out of client code. External, destructive and privacy-sensitive actions require explicit authorization. No merge, release or deployment without the owner's approval.
 
 ---
 
-The organisms are already inventing words only you will fully understand.  
-Everything else is just helping them (and you) grow.
+The organisms are not decoration around a tool. They are the living continuity through which the world of ArtFlow Infinite keeps expanding.
