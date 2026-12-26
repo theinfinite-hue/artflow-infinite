@@ -25,7 +25,8 @@ without hard-coding family lists into UI code.
 The built-in registry currently contains ten morphology families. All ten have
 validated template presets, concrete feature-addressable Three.js geometry and
 object adapters, and can participate in the generic swarm controller's
-coordination model. All ten are connected to the production scene through an
+coordination model. The live bridge refreshes compatible local-neighbor topology
+and applies bounded steering at a configurable cadence. All ten are connected to the production scene through an
 explicit opt-in API (window.__artflow.createParticleSwarm() and
 window.__artflow.attachParticleSwarm(controller)). The toolbox also provides a
 LIVING SWARM toggle that creates the ten-family default and disposes it on the
