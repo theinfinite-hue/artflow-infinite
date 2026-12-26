@@ -84,9 +84,19 @@ export class ParticleSwarmCoordinator {
       buckets.get(key).push(particle);
     }
 
-    const candidates = [];
+    // Keep only the nearest maxNeighbors candidates per particle. A dense
+    // neighborhood can still require comparisons, but candidate memory stays
+    // O(N * maxNeighbors) instead of retaining every possible local edge.
+    const nearestById = new Map(particles.map((particle) => [String(particle.id), []]));
+    const candidateCompare = (left, right) => (
+      left.distanceSquared - right.distanceSquared
+      || compareId(left.a, right.a)
+      || compareId(left.b, right.b)
+    );
+
     for (const particle of particles) {
       const cell = cellOf(particle.position);
+      const nearest = nearestById.get(String(particle.id));
       for (let dx = -1; dx <= 1; dx += 1) {
         for (let dy = -1; dy <= 1; dy += 1) {
           for (let dz = -1; dz <= 1; dz += 1) {
@@ -101,18 +111,23 @@ export class ParticleSwarmCoordinator {
               if (distanceSquared <= 1e-12 || distanceSquared > radiusSquared) continue;
               const connection = negotiateParticleConnection(particle, other);
               if (!connection) continue;
-              candidates.push({ a: particle, b: other, distanceSquared, connection });
+              nearest.push({ a: particle, b: other, distanceSquared, connection });
             }
           }
         }
       }
+      nearest.sort(candidateCompare);
+      if (nearest.length > this.maxNeighbors) nearest.length = this.maxNeighbors;
     }
 
-    candidates.sort((left, right) => (
-      left.distanceSquared - right.distanceSquared
-      || compareId(left.a, right.a)
-      || compareId(left.b, right.b)
-    ));
+    const uniqueCandidates = new Map();
+    for (const nearest of nearestById.values()) {
+      for (const candidate of nearest) {
+        const key = String(candidate.a.id) + "\u0000" + String(candidate.b.id);
+        if (!uniqueCandidates.has(key)) uniqueCandidates.set(key, candidate);
+      }
+    }
+    const candidates = [...uniqueCandidates.values()].sort(candidateCompare);
 
     const degree = new Map(particles.map((particle) => [String(particle.id), 0]));
     const neighbors = new Map(particles.map((particle) => [String(particle.id), []]));
@@ -175,6 +190,16 @@ export class ParticleSwarmCoordinator {
       });
     }
 
-    return { edges, neighbors, steering };
+    return {
+      edges,
+      neighbors,
+      steering,
+      stats: {
+        particleCount: particles.length,
+        candidateCount: candidates.length,
+        acceptedEdges: edges.length,
+        maxObservedDegree: Math.max(0, ...degree.values())
+      }
+    };
   }
 }
