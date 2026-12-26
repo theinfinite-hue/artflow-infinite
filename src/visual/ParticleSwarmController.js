@@ -11,7 +11,7 @@ import {
   resolveParticleSize
 } from './ParticleSystemSpec.js';
 import { ParticleSwarmCoordinator } from './ParticleSwarm.js';
-import { deriveFeatureColors, sampleCyclicPalette } from './ParticleColor.js';
+import { sampleCyclicPalette } from './ParticleColor.js';
 import { ParticleEffectGraph } from './ParticleEffectGraph.js';
 
 const MAX_SWARM_PARTICLES = 100000;
@@ -663,14 +663,8 @@ export class ParticleSwarmController {
       if (selector.kind === 'face') zoneBySelector.set('face:' + selector.index, zone);
       if (selector.kind === 'segment') zoneBySelector.set('segment:' + (selector.index ?? 0), zone);
     }
-    const featureColors = deriveFeatureColors(stops, featureIds, {
-      phase,
-      cycles: 1,
-      spread: colorMode === 'shared' ? 0 : this.color.featureSpread,
-      space: paletteConfig.space ?? 'oklch'
-    });
     const featurePalettes = paletteConfig.features ?? {};
-    return featureColors.map((feature, featureIndex) => {
+    return featureIds.map((featureId, featureIndex) => {
       const effectGraph = this.particleEffectGraphs.get(particleId)
         ?? this.groupEffectGraphs.get(group.id) ?? this.effectGraph;
       const featureEffect = effectGraph ? effectGraph.evaluate({
@@ -686,21 +680,21 @@ export class ParticleSwarmController {
           z: this.positions[index * 3 + 2]
         }
       }) : {};
-      const direct = featurePalettes[feature.id];
-      let selectorKey = feature.id.startsWith('vertex:') || feature.id.startsWith('edge:')
-        || feature.id.startsWith('face:') || feature.id.startsWith('segment:')
-        ? feature.id
+      const direct = featurePalettes[featureId];
+      let selectorKey = featureId.startsWith('vertex:') || featureId.startsWith('edge:')
+        || featureId.startsWith('face:') || featureId.startsWith('segment:')
+        ? featureId
         : null;
       let zone = selectorKey ? zoneBySelector.get(selectorKey) : null;
-      if (!zone && feature.id.includes(':segment:')) {
-        const endpoint = feature.id.endsWith(':start') ? 'start'
-          : feature.id.endsWith(':end') ? 'end' : null;
+      if (!zone && featureId.includes(':segment:')) {
+        const endpoint = featureId.endsWith(':start') ? 'start'
+          : featureId.endsWith(':end') ? 'end' : null;
         zone = endpoint ? instance.template.bodyZones.find((item) => (
           item.selector.kind === 'segment' && item.selector.endpoint === endpoint
         )) : null;
       }
-      if (!zone && feature.id.startsWith('shell:')) {
-        const shellIndex = Number(feature.id.slice('shell:'.length));
+      if (!zone && featureId.startsWith('shell:')) {
+        const shellIndex = Number(featureId.slice('shell:'.length));
         const shellCount = geometry.radialSegments ?? 4;
         const radius = (shellIndex + 0.5) / shellCount;
         zone = instance.template.bodyZones.find((item) => (
@@ -708,11 +702,11 @@ export class ParticleSwarmController {
           && radius >= item.selector.range[0] && radius <= item.selector.range[1]
         ));
       }
-      if (!zone && feature.id === 'surface:all') {
+      if (!zone && featureId === 'surface:all') {
         zone = instance.template.bodyZones.find((item) => item.selector.kind === 'radial'
           && item.selector.range?.[0] <= 1 && item.selector.range?.[1] >= 1);
       }
-      if (!zone && feature.id.endsWith(':body')) {
+      if (!zone && featureId.endsWith(':body')) {
         zone = instance.template.bodyZones.find((item) => item.selector.kind === 'axial')
           ?? instance.template.bodyZones.find((item) => item.selector.kind === 'surface');
       }
@@ -721,7 +715,7 @@ export class ParticleSwarmController {
       );
       const override = direct ?? zonePalette;
       return {
-        id: feature.id,
+        id: featureId,
         color: override
           ? sampleCyclicPalette(override, phase + (featureEffect.palettePhase ?? this.effectPalettePhase[index]), { space: paletteConfig.space ?? 'oklch' })
           : sampleCyclicPalette(stops, phase + (featureEffect.palettePhase ?? this.effectPalettePhase[index])
