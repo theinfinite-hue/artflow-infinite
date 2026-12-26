@@ -692,6 +692,7 @@ export class ParticleSwarmController {
       latitudeSegments: geometry.latitudeSegments ?? 6,
       longitudeSegments: geometry.longitudeSegments ?? 12,
       radialSegments: geometry.radialSegments ?? 4,
+      facetDetail: geometry.detail ?? 1,
       customFeatureAddresses: geometry.featureAddresses ?? null
     });
     if (featureIds.length > MAX_FEATURES_PER_PARTICLE) {
