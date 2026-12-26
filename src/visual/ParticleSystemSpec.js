@@ -41,9 +41,9 @@ export const PARTICLE_RENDER_MODES = freezeDeep([
 ]);
 
 export const PARTICLE_CAPABILITIES = freezeDeep([
-  'translate', 'rotate', 'scale', 'morph', 'color', 'alpha', 'emission',
-  'pulse', 'trail', 'field-sense', 'signal', 'connect', 'phase-sync',
-  'split', 'merge', 'negative-space'
+  'translate', 'rotate', 'scale', 'morph', 'color', 'feature-color', 'gradient',
+  'palette-cycle', 'hue-shift', 'alpha', 'emission', 'pulse', 'trail',
+  'field-sense', 'signal', 'connect', 'phase-sync', 'split', 'merge', 'negative-space'
 ]);
 
 export const PARTICLE_ROLES = freezeDeep([
@@ -84,6 +84,31 @@ export const STANDARD_BODY_ZONES = freezeDeep([
 ]);
 
 const SELECTOR_KINDS = new Set(['radial', 'axial', 'angular', 'surface', 'temporal', 'field', 'vertex', 'edge', 'face', 'segment', 'uv', 'spherical', 'volume']);
+
+export function getDefaultParticleBodyZones(family) {
+  if (!PARTICLE_FAMILIES[family]) throw new TypeError('Unknown particle family');
+  if (family === 'triangle') {
+    return [
+      { id: 'tip-0', selector: { kind: 'vertex', index: 0 }, paletteRole: 'tip-0', blend: 'normal' },
+      { id: 'tip-1', selector: { kind: 'vertex', index: 1 }, paletteRole: 'tip-1', blend: 'normal' },
+      { id: 'tip-2', selector: { kind: 'vertex', index: 2 }, paletteRole: 'tip-2', blend: 'normal' },
+      { id: 'edge-0', selector: { kind: 'edge', index: 0 }, paletteRole: 'edge-0', blend: 'screen' },
+      { id: 'edge-1', selector: { kind: 'edge', index: 1 }, paletteRole: 'edge-1', blend: 'screen' },
+      { id: 'edge-2', selector: { kind: 'edge', index: 2 }, paletteRole: 'edge-2', blend: 'screen' },
+      { id: 'face', selector: { kind: 'face', index: 0 }, paletteRole: 'base', blend: 'normal' }
+    ];
+  }
+  if (family === 'line' || family === 'filament') {
+    return [
+      { id: 'segment-start', selector: { kind: 'segment', endpoint: 'start' }, paletteRole: 'core', blend: 'normal' },
+      { id: 'segment-body', selector: { kind: 'axial', range: [0, 1] }, paletteRole: 'base', blend: 'normal' },
+      { id: 'segment-end', selector: { kind: 'segment', endpoint: 'end' }, paletteRole: 'accent', blend: 'normal' },
+      { id: 'strand-rim', selector: { kind: 'surface' }, paletteRole: 'edge', blend: 'screen' },
+      { id: 'trail', selector: { kind: 'temporal', range: [0, 1] }, paletteRole: 'trail', blend: 'add' }
+    ];
+  }
+  return STANDARD_BODY_ZONES;
+}
 const BLEND_MODES = new Set(['normal', 'add', 'screen', 'multiply']);
 const RENDER_MODES = new Set(PARTICLE_RENDER_MODES);
 const FAMILIES = new Set(Object.keys(PARTICLE_FAMILIES));
@@ -101,7 +126,7 @@ export function createParticleTemplate({
   geometry = {},
   scale = {},
   render = {},
-  bodyZones = STANDARD_BODY_ZONES,
+  bodyZones = null,
   capabilities = ['translate', 'scale', 'color', 'alpha', 'emission', 'pulse', 'signal'],
   roles = ['member'],
   ports = ['signal'],
@@ -133,7 +158,7 @@ export function createParticleTemplate({
       ...copy(scale)
     },
     render: { mode: 'point-sprite', ...copy(render) },
-    bodyZones: copy(bodyZones),
+    bodyZones: copy(bodyZones ?? getDefaultParticleBodyZones(family)),
     capabilities: [...capabilities],
     roles: [...roles],
     ports: [...ports],
