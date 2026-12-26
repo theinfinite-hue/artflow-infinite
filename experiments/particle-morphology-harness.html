@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ArtFlow Infinite — Particle Morphology Lab</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #050811; color: #e9f5ff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 50% 0%, #15213b 0, #080d19 48%, #04070d 100%); }
+    header { padding: 18px 20px 8px; text-align: center; }
+    h1 { margin: 0; font-size: clamp(1rem, 3vw, 1.5rem); letter-spacing: .16em; text-transform: uppercase; }
+    p { margin: 8px 0 0; color: #9fb2cb; font-size: .82rem; }
+    #stage { width: 100%; height: min(72vh, 720px); min-height: 420px; }
+    #labels { max-width: 1100px; margin: 0 auto; padding: 8px 16px 24px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    .label { text-align: center; border: 1px solid #26344c; border-radius: 9px; padding: 8px 4px; background: #0c1422bb; }
+    .label strong { display: block; font-size: .72rem; letter-spacing: .1em; }
+    .label small { color: #8ca3c0; font-size: .62rem; }
+    @media (max-width: 600px) { #stage { height: 64vh; min-height: 360px; } #labels { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Living Particle Morphology Lab</h1>
+    <p>Ten built-in body grammars · feature-addressed color · detachable Three.js adapters</p>
+  </header>
+  <main id="stage" aria-label="Interactive three-dimensional particle morphology preview"></main>
+  <section id="labels" aria-label="Morphology family labels"></section>
+  <script type="module" src="./particle-morphology-harness.js"></script>
+</body>
+</html>
