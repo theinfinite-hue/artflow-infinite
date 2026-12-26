@@ -339,6 +339,23 @@ export class ParticleSwarmController {
     return this.update(timeSeconds);
   }
 
+  clearParticlePosition(particleId, { duration = 0, timeSeconds = 0 } = {}) {
+    this._validateTransition(duration, timeSeconds);
+    const index = this.indexById.get(particleId);
+    if (index === undefined) throw new TypeError('Unknown particle id: ' + particleId);
+    const changed = this.particlePositionOverrides.delete(particleId);
+    if (!changed) return false;
+    const instance = this.instances[index];
+    const group = this.groups[instance.groupIndex];
+    const position = group.formation
+      ? formationPosition(group.formation.type, instance.localIndex, group.count, group.formation)
+      : formationPosition(this.formation.type, index, this.count, this.formation);
+    this.targetPositions.set([position.x, position.y, position.z], index * 3);
+    this._beginTransition(duration, timeSeconds);
+    this.update(timeSeconds);
+    return true;
+  }
+
   setParticleSizeTier(particleId, tier) {
     const index = this.indexById.get(particleId);
     if (index === undefined) throw new TypeError('Unknown particle id: ' + particleId);
