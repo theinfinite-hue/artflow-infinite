@@ -154,3 +154,79 @@ test('group calls, invalid settings, and queue overflow are handled explicitly',
   assert.throws(() => swarm.sendSignal({ from: 'missing' }), /Unknown signal sender/);
   assert.throws(() => swarm.setGroupPalette('missing', palette), /Unknown swarm group/);
 });
+
+
+test('individual particle palette, size, and position overrides retain group membership', () => {
+  const orb = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'orbs', template: orb, count: 3 }],
+    formation: { type: 'line', spacing: 1 },
+    palette
+  });
+  const original = swarm.getParticle('orbs:1');
+  swarm.setParticleSizeTier('orbs:1', 'L');
+  assert.equal(swarm.getParticle('orbs:1').sizeTier, 'L');
+  assert.ok(swarm.getParticle('orbs:1').scale.x > original.scale.x);
+  const personal = [
+    { at: 0, color: '#ffffff' },
+    { at: 1, color: '#ffffff' }
+  ];
+  swarm.setParticlePalette('orbs:1', { stops: personal });
+  assert.ok(swarm.getFeatureColors('orbs:1', 0).every((item) => item.color === '#ffffff'));
+  swarm.setParticlePosition('orbs:1', { x: 4, y: 5, z: 6 });
+  assert.deepEqual(swarm.getParticle('orbs:1').position, { x: 4, y: 5, z: 6 });
+  assert.equal(swarm.clearParticlePalette('orbs:1'), true);
+});
+
+test('group-specific formation transitions interpolate without replacing buffers', () => {
+  const templates = makeTemplates();
+  const swarm = new ParticleSwarmController({
+    members: [
+      { id: 'triangles', template: templates.triangle, count: 3 },
+      { id: 'orbs', template: templates.orb, count: 3 }
+    ],
+    formation: { type: 'line', spacing: 0.5 }
+  });
+  const positions = swarm.positions;
+  const before = swarm.getParticle('triangles:0').position;
+  swarm.setGroupFormation('triangles', {
+    type: 'ring', radius: 3, center: { x: 5, y: 0, z: 0 }
+  }, { duration: 2, timeSeconds: 0 });
+  const halfway = swarm.update(1).getParticle('triangles:0').position;
+  const finished = swarm.update(2).getParticle('triangles:0').position;
+  assert.notDeepEqual(halfway, before);
+  assert.notDeepEqual(finished, halfway);
+  assert.equal(swarm.positions, positions);
+  assert.deepEqual(swarm.getParticle('orbs:0').position, { x: -0.75, y: 0, z: 0 });
+});
+
+test('group color modes override shared swarm defaults', () => {
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'triangles', template: makeTemplates().triangle, count: 2 }],
+    palette,
+    color: { mode: 'shared', speed: 0.2, featureSpread: 1, particleVariation: 0 }
+  });
+  const shared = swarm.getFeatureColors('triangles:0', 0);
+  const sharedTips = shared.filter((item) => item.id.startsWith('vertex:'));
+  assert.equal(new Set(sharedTips.map((item) => item.color)).size, 1);
+  swarm.setGroupColorMode('triangles', 'feature-cycle');
+  const cycling = swarm.getFeatureColors('triangles:0', 0);
+  const cyclingTips = cycling.filter((item) => item.id.startsWith('vertex:'));
+  assert.equal(new Set(cyclingTips.map((item) => item.color)).size, 3);
+});
+
+test('swarm steering is bounded and moves the target formation without reallocating', () => {
+  const orb = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'orbs', template: orb, count: 5 }],
+    formation: { type: 'line', spacing: 0.3 },
+    connection: { enabled: true, neighborRadius: 1, maxNeighbors: 3 }
+  });
+  const positions = swarm.positions;
+  const before = swarm.getParticle('orbs:0').position;
+  swarm.coordinate();
+  swarm.applySteering({ strength: 0.2, maxStep: 0.03 });
+  const after = swarm.getParticle('orbs:0').position;
+  assert.ok(Math.hypot(after.x - before.x, after.y - before.y, after.z - before.z) <= 0.030001);
+  assert.equal(swarm.positions, positions);
+});
