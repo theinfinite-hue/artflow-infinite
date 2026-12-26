@@ -1422,6 +1422,17 @@ function attachLivingSystem(visualEngine) {
     });
   }
 
+  // Keep a bounded recovery point even when Cultivate mode is off. The living
+  // simulation updates state continuously; lifecycle events alone are not
+  // sufficient if the browser process is terminated unexpectedly.
+  if (!window.__livingAutosaveInterval) {
+    window.__livingAutosaveInterval = setInterval(() => {
+      if (document.visibilityState !== 'hidden' && living.forms.length) {
+        saveLivingField();
+      }
+    }, 30000);
+  }
+
   // Expose for UI
   window.__living = living;
 }
