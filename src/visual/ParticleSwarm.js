@@ -93,6 +93,17 @@ export class ParticleSwarmCoordinator {
       || compareId(left.a, right.a)
       || compareId(left.b, right.b)
     );
+    const retainNearest = (list, candidate) => {
+      if (list.length < this.maxNeighbors) {
+        list.push(candidate);
+        return;
+      }
+      let worstIndex = 0;
+      for (let i = 1; i < list.length; i += 1) {
+        if (candidateCompare(list[i], list[worstIndex]) > 0) worstIndex = i;
+      }
+      if (candidateCompare(candidate, list[worstIndex]) < 0) list[worstIndex] = candidate;
+    };
 
     for (const particle of particles) {
       const cell = cellOf(particle.position);
@@ -112,14 +123,13 @@ export class ParticleSwarmCoordinator {
               const connection = negotiateParticleConnection(particle, other);
               if (!connection) continue;
               const candidate = { a: particle, b: other, distanceSquared, connection };
-              nearest.push(candidate);
-              nearestById.get(String(other.id)).push(candidate);
+              retainNearest(nearest, candidate);
+              retainNearest(nearestById.get(String(other.id)), candidate);
             }
           }
         }
       }
       nearest.sort(candidateCompare);
-      if (nearest.length > this.maxNeighbors) nearest.length = this.maxNeighbors;
     }
 
     const uniqueCandidates = new Map();
