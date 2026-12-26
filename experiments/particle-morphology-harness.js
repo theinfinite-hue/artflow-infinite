@@ -39,6 +39,7 @@ families.forEach((template, index) => {
     latitudeSegments: geometry.latitudeSegments ?? 6,
     longitudeSegments: geometry.longitudeSegments ?? 12,
     radialSegments: geometry.radialSegments ?? 4,
+    facetDetail: geometry.detail ?? 1,
     customFeatureAddresses: geometry.featureAddresses ?? null
   });
   const featureColors = addresses.map((id, featureIndex) => ({
