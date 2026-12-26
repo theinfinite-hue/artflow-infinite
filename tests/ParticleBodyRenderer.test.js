@@ -99,6 +99,10 @@ test('Three.js object adapter accepts all ten built-in morphology bodies', () =>
     assert.equal(rendered.object.isGroup, true);
     assert.equal(rendered.body.isMesh || rendered.body.isLineSegments, true, template.family);
     assert.equal(rendered.body.geometry, geometry.body);
+    if (template.family === 'facet') {
+      assert.ok(rendered.edges?.isLineSegments);
+      assert.equal(rendered.object.children.length, 2);
+    }
     assert.equal(rendered.dispose(), true);
     assert.equal(rendered.dispose(), false);
   }
