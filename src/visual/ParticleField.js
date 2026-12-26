@@ -22,7 +22,11 @@ export class ParticleField {
   constructor({ columns = 24, rows = 24, seed = 1, spacing = 1, jitter = 0.08, damping = 2.4, waveSpeed = 8, maxDisplacement = 0.7 } = {}) {
     if (!Number.isInteger(columns) || columns < 2) throw new RangeError('columns must be an integer >= 2');
     if (!Number.isInteger(rows) || rows < 2) throw new RangeError('rows must be an integer >= 2');
-    if (!(spacing > 0)) throw new RangeError('spacing must be greater than zero');
+    if (!Number.isFinite(spacing) || !(spacing > 0)) throw new RangeError('spacing must be a finite number greater than zero');
+    if (!Number.isFinite(jitter) || jitter < 0) throw new RangeError('jitter must be a finite non-negative number');
+    if (!Number.isFinite(damping) || damping < 0) throw new RangeError('damping must be a finite non-negative number');
+    if (!Number.isFinite(waveSpeed) || waveSpeed < 0) throw new RangeError('waveSpeed must be a finite non-negative number');
+    if (!Number.isFinite(maxDisplacement) || maxDisplacement <= 0) throw new RangeError('maxDisplacement must be a finite positive number');
 
     this.columns = columns;
     this.rows = rows;
@@ -67,6 +71,7 @@ export class ParticleField {
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(strength)) {
       throw new TypeError('disturb expects finite x, y, and strength values');
     }
+    if (!Number.isFinite(radius)) throw new TypeError('disturb radius must be finite');
     const safeRadius = Math.max(this.spacing * 0.25, Number(radius) || this.spacing);
     const radiusSquared = safeRadius * safeRadius;
     for (let i = 0; i < this.count; i += 1) {
