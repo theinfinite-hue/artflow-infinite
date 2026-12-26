@@ -398,3 +398,62 @@ test('rebuilds compatible-neighbor calls after particles move out of range', () 
   });
   assert.equal(afterMove.delivered, 0);
 });
+
+
+test('forms heterogeneous swarms from exact sampled point targets and smooth transitions', () => {
+  const templates = makeTemplates();
+  const swarm = new ParticleSwarmController({
+    members: [
+      { id: 'triangles', template: templates.triangle, count: 3 },
+      { id: 'orbs', template: templates.orb, count: 2 }
+    ],
+    formation: { type: 'line', spacing: 0.5 }
+  });
+  const targetPoints = new Float32Array([
+    -1, 0, 0,
+    0, 1, 0,
+    1, 0, 0,
+    0, -1, 0,
+    0, 0, 1
+  ]);
+  const originalBuffer = targetPoints.slice();
+  swarm.setFormationFromPoints(targetPoints, { duration: 2, timeSeconds: 0 });
+  targetPoints.fill(99);
+  const half = swarm.update(1);
+  assert.ok(Math.abs(half.getParticle('triangles:0').position.x - (-0.5)) < 1e-6);
+  const complete = swarm.update(2);
+  assert.deepEqual(complete.getParticle('triangles:0').position, { x: -1, y: 0, z: 0 });
+  assert.deepEqual(complete.getParticle('orbs:1').position, { x: 0, y: 0, z: 1 });
+  assert.notDeepEqual(Array.from(targetPoints), Array.from(originalBuffer));
+});
+
+test('supports group-specific point targets while other groups retain the swarm formation', () => {
+  const templates = makeTemplates();
+  const swarm = new ParticleSwarmController({
+    members: [
+      { id: 'triangles', template: templates.triangle, count: 3 },
+      { id: 'orbs', template: templates.orb, count: 2 }
+    ],
+    formation: { type: 'line', spacing: 0.5 }
+  });
+  swarm.setGroupFormationFromPoints('triangles', [
+    { x: 10, y: 0, z: 0 },
+    { x: 11, y: 0, z: 0 },
+    { x: 12, y: 0, z: 0 }
+  ]);
+  assert.deepEqual(swarm.getParticle('triangles:0').position, { x: 10, y: 0, z: 0 });
+  assert.deepEqual(swarm.getParticle('triangles:2').position, { x: 12, y: 0, z: 0 });
+  assert.deepEqual(swarm.getParticle('orbs:0').position, { x: 0.25, y: 0, z: 0 });
+});
+
+test('rejects mismatched, non-finite, or oversized point formations', () => {
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'orbs', template: makeTemplates().orb, count: 2 }]
+  });
+  assert.throws(() => swarm.setFormationFromPoints([{ x: 0, y: 0, z: 0 }]), /exactly 2 positions/);
+  assert.throws(() => swarm.setFormationFromPoints([
+    { x: 0, y: 0, z: 0 }, { x: Infinity, y: 0, z: 0 }
+  ]), /finite/);
+  assert.throws(() => swarm.setFormationFromPoints(new Float32Array([0, 0, 0, NaN, 0, 0])), /finite/);
+  assert.throws(() => swarm.setFormationFromPoints(new Float32Array(300003)), /100000/);
+});
