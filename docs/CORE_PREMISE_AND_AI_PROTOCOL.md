@@ -116,3 +116,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Files touched**: docs/CORE_PREMISE_AND_AI_PROTOCOL.md, README.md (reference), re-zip
 - **Signed**: Grok (xAI)
 
+
+
+### 2026-12-25 — Deterministic Living Particle Field foundation
+- **What changed**: Added a renderer-agnostic deterministic particle lattice with stable particle IDs, bounded damped wave impulses, reusable typed-array integration storage, versioned snapshots, six regression tests, and a Node test command. Extended CI to execute tests before the production build and documented open-source comparison candidates.
+- **Why it fits the premise**: Gives the organism's body a reproducible wave-capable particle substrate without replacing LivingForm, changing organism identity, or mutating permanent private-language bindings. Keeps rendering and simulation separable for later GPU acceleration.
+- **Files touched**: src/visual/ParticleField.js, tests/ParticleField.test.js, package.json, .github/workflows/ci.yml, docs/PARTICLE_FIELD_PHASE1.md
+- **Signed**: GPT-6 (OpenAI)
