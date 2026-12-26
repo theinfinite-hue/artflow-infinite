@@ -18,3 +18,51 @@ export function composeVisualFrame({shapes=[],forms=[],dt=0,elapsedTime=0,bands=
  });
  return{delta:d,livingUpdates,writes,bands:a};
 }
+
+/** Register one organism against its live shape projection without duplicates. */
+export function registerLivingForm(forms, entry, form) {
+ if (!Array.isArray(forms) || !entry?.mesh || !form) return null;
+ const existing = forms.find((item) => item.id === form.id);
+ if (existing) {
+  entry.livingId = existing.id;
+  return existing;
+ }
+ form.mesh = entry.mesh;
+ if (!Number.isFinite(form.baseScale) || form.baseScale <= 0) {
+  form.baseScale = Number(entry.baseScale) || Number(entry.mesh.scale?.x) || 1;
+ }
+ entry.baseTransform ||= captureBaseTransform(entry.mesh);
+ entry.livingId = form.id;
+ forms.push(form);
+ return form;
+}
+
+/** Remove the organism/projection association while preserving the caller's array identity. */
+export function removeLivingForm(forms, entry) {
+ if (!Array.isArray(forms) || !entry?.livingId) return false;
+ const index = forms.findIndex((form) => form.id === entry.livingId);
+ if (index >= 0) forms.splice(index, 1);
+ entry.livingId = null;
+ return index >= 0;
+}
+
+/** Dispose a deleted mesh projection and unregister its LivingForm exactly once. */
+export function disposeLivingEntry({ forms = [], entry, root } = {}) {
+ if (!entry?.mesh || entry.disposed) return false;
+ entry.disposed = true;
+ root?.remove(entry.mesh);
+ removeLivingForm(forms, entry);
+ const geometries = new Set();
+ const materials = new Set();
+ entry.mesh.traverse((object) => {
+  if (object.geometry) geometries.add(object.geometry);
+  if (object.material) {
+   for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+    if (material) materials.add(material);
+   }
+  }
+ });
+ geometries.forEach((geometry) => geometry.dispose?.());
+ materials.forEach((material) => material.dispose?.());
+ return true;
+}
