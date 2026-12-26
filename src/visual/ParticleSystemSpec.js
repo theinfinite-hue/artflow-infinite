@@ -344,6 +344,7 @@ export function getParticleFeatureAddresses(family, {
   latitudeSegments = 6,
   longitudeSegments = 12,
   radialSegments = 4,
+  facetDetail = 1,
   customFeatureAddresses = null
 } = {}) {
   const familyDescriptor = getParticleFamilyDescriptor(family);
@@ -366,7 +367,8 @@ export function getParticleFeatureAddresses(family, {
     ['segmentCount', segmentCount, 4096],
     ['latitudeSegments', latitudeSegments, 256],
     ['longitudeSegments', longitudeSegments, 512],
-    ['radialSegments', radialSegments, 256]
+    ['radialSegments', radialSegments, 256],
+    ['facetDetail', facetDetail, 3]
   ]) {
     if (!Number.isInteger(value) || value < 1 || value > max) {
       throw new RangeError(name + ' must be an integer from 1 to ' + max);
@@ -379,6 +381,16 @@ export function getParticleFeatureAddresses(family, {
       'edge:0', 'edge:1', 'edge:2',
       'face:0', 'center:0'
     ];
+  }
+
+  if (family === 'facet') {
+    const faceCount = 20 * (4 ** facetDetail);
+    const addresses = ['surface:all', 'volume:all', 'face:all', 'edge:all'];
+    for (let face = 0; face < faceCount; face += 1) {
+      addresses.push('face:' + face);
+      for (let edge = 0; edge < 3; edge += 1) addresses.push('edge:' + (face * 3 + edge));
+    }
+    return addresses;
   }
 
   if (family === 'orb' || family === 'nucleus' || family === 'droplet') {
