@@ -451,12 +451,17 @@ These items are explicit follow-on work, not implied by a registered capability 
 src/visual/ParticleBodyGeometry.js provides isolated BufferGeometry factories for all ten built-in morphology families:
 
 - Triangle: separate indexed face geometry and edge LineSegments geometry. The body has three tip color attributes blended with the face channel; the three edges have separate per-endpoint color channels.
-- Sphere/orb: a UV sphere geometry with color, alpha, emission, and feature-index attributes evaluated from surface, latitude, longitude, and outer-shell feature channels. The default tessellation aligns with the template's 24 longitude × 12 latitude address bands.
+- Sphere/orb and sphere-derived nucleus/droplet: UV sphere geometry with color, alpha, emission, and feature-index attributes evaluated from surface, latitude, longitude, pole, and outer-shell channels.
+- Facet: non-indexed polyhedron faces with independent face channels and a separate LineSegments buffer with stable per-face edge addresses.
+- Filament: curved TubeGeometry with strand/segment start-to-end color interpolation.
+- Membrane: subdivided, foldable PlaneGeometry with separately addressable surface and edge regions.
+- Vortex: TorusGeometry with angular segment and rim channels.
+- Glyph: procedural ShapeGeometry with independently addressable fill channels.
 - Line bundle: a LineSegments-compatible buffer built from the parallel/radial/fan/woven segment generator. Every segment endpoint receives its own color, alpha, emission, and feature-index attribute.
 
 All factories return BufferGeometry only. Triangle exposes separate face and edge buffers; orb and sphere-derived nucleus/droplet use spherical UV channels; facet assigns per-face channels; filament maps strand segments along a tube; line bundles expose per-endpoint channels; membrane maps surface and edge regions; vortex maps its toroidal surface; glyph maps its fill and custom contour vocabulary. The color attribute can be consumed by a vertex-color material; particleAlpha, particleEmission, and particleFeatureIndex are custom attributes intended for a matching ShaderMaterial. Factories do not own a scene parent or connect themselves to LivingForm.
 
-src/visual/ParticleBodyRenderer.js provides the matching Three.js object adapter for all ten built-in families. It creates a ShaderMaterial that consumes the geometry's color, particleAlpha, particleEmission, and particleFeatureIndex attributes. Triangle results become a Group containing a Mesh face plus a separate LineSegments edge object; line bundles become LineSegments; the remaining built-ins become Mesh objects. The returned handle has idempotent cleanup and only disposes resources it created.
+src/visual/ParticleBodyRenderer.js provides the matching Three.js object adapter for all ten built-in families. It creates a ShaderMaterial that consumes the geometry's color, particleAlpha, particleEmission, and particleFeatureIndex attributes. Triangle and facet results become Groups containing a Mesh body plus a separate LineSegments edge object; line bundles become LineSegments; the remaining built-ins become Mesh objects. The returned handle has idempotent cleanup and only disposes resources it created.
 
 The reference shader uses emission as per-feature color intensity. It does not illuminate other objects or create bloom by itself; those are renderer/post-processing responsibilities. A later production material stack may route emission into a bloom pass while preserving the un-bloomed surface color.
 
