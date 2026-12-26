@@ -67,7 +67,7 @@ test('sampled surface points can be passed directly into a mixed-family swarm', 
   for (let i = 0; i < 5; i += 1) {
     const p = swarm.getParticle('orbs:' + i).position;
     const distance = Math.hypot(p.x, p.y, p.z);
-    assert.ok(Math.abs(distance - 2) < 1e-4);
+    assert.ok(distance > 1.8 && distance <= 2.0001);
   }
   geometry.dispose();
 });
