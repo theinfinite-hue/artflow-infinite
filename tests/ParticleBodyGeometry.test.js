@@ -129,7 +129,13 @@ test('all ten built-in morphology templates produce finite feature-addressable g
       assert.ok(Array.from(attribute.array).every(Number.isFinite), template.family + ' non-finite ' + name);
     }
     assert.ok(result.featureAddresses.length > 0, template.family + ' missing feature addresses');
+    if (template.family === 'facet') {
+      assert.ok(result.edges, 'facet should expose a separately addressable edge buffer');
+      assert.ok(result.featureAddresses.includes('face:79'));
+      assert.ok(result.featureAddresses.includes('edge:239'));
+    }
     result.body.dispose();
+    result.edges?.dispose();
   }
 });
 
@@ -137,4 +143,22 @@ test('family geometry adapter rejects unsupported extension families explicitly'
   assert.throws(() => buildParticleFamilyGeometry({
     template: { family: 'plugin.custom', geometry: {}, scale: { base: 1 } }
   }), /supported built-in/);
+});
+
+
+test('facet geometry carries independently colored face and edge attributes', () => {
+  const template = createDefaultParticleTemplateSet().find((item) => item.family === 'facet');
+  const result = buildParticleFamilyGeometry({ template, featureColors: [
+    { id: 'face:0', color: '#ff0000' },
+    { id: 'edge:0', color: '#00ff00' }
+  ] });
+  assert.ok(result.edges);
+  assert.equal(result.body.getAttribute('color').count, result.body.getAttribute('position').count);
+  assert.equal(result.edges.getAttribute('color').count, result.edges.getAttribute('position').count);
+  assert.notDeepEqual(
+    Array.from(result.body.getAttribute('color').array.slice(0, 3)),
+    Array.from(result.body.getAttribute('color').array.slice(3, 6))
+  );
+  result.body.dispose();
+  result.edges.dispose();
 });
