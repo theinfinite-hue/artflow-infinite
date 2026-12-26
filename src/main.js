@@ -1502,11 +1502,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const toolbox = document.getElementById('toolbox');
     if (toolbox && !document.getElementById('btn-cultivate')) {
       const sec = document.createElement('div');
-      sec.className = 'panel-section compact';
+      sec.className = 'panel-section compact particle-studio-section';
       sec.innerHTML = `
         <button id="btn-cultivate" class="ghost full" title="Let the forms evolve autonomously">CULTIVATE</button>
         <button id="btn-particle-swarm" class="ghost full" title="Show or hide the ten-family living particle swarm">LIVING SWARM</button>
-        <div id="particle-composition-panel" class="panel-section compact" hidden>
+        <div id="particle-composition-panel" class="panel-section compact particle-composition-panel" hidden>
           <label for="particle-composition-group">FAMILY / GROUP</label>
           <select id="particle-composition-group" class="full"></select>
           <label for="particle-composition-formation">GROUP FORMATION</label>
@@ -1564,7 +1564,7 @@ document.addEventListener('DOMContentLoaded', () => {
         groupTarget.replaceChildren(...controller.groups.map((group) => {
           const option = document.createElement('option');
           option.value = group.id;
-          option.textContent = group.id + ' · ' + group.family;
+          option.textContent = group.id + ' · ' + group.template.family;
           return option;
         }));
       };
