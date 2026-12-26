@@ -24,7 +24,7 @@ The architecture separates:
 
 This avoids a scaling failure: creating a new particle type every time a new visual effect is needed. One family can support thousands of parameterized templates. A particle can change roles or palette without changing its family identity.
 
-**Foundational answer:** 10 morphology families, 6 renderer modes, 7 standard body zones, 20 initial capability flags, 8 coordination roles, and 5 explicit connection contracts. These are a useful v1 vocabulary, not a claim that these are the only shapes or effects mathematically possible.
+**Foundational answer:** 10 built-in morphology families, 6 renderer modes, 7 standard body zones, 20 initial capability flags, 8 coordination roles, and 5 explicit connection contracts. The morphology registry is extensible: plugins can register additional data-only family descriptors and templates can provide stable custom feature addresses. There is no fixed ceiling of ten families. The built-ins are a useful starting vocabulary, not a claim that these are the only shapes or effects mathematically possible.
 
 ## 2. Ten morphology families
 
@@ -40,6 +40,8 @@ This avoids a scaling failure: creating a new particle type every time a new vis
 | vortex | torus / ring | major radius, tube radius, twist, angular velocity, open arc | orbit, ring, resonator, circulating energy |
 | droplet | asymmetric volume | taper, length, bulge, orientation, surface tension profile | directional bead, fluid motion, traveling impulse |
 | glyph | vector path / contour / extruded outline | path points, stroke, fill, extrusion, corner profile, contour animation | symbolic marks, runes, language-bearing particles, collective lettering |
+
+The built-in family registry is immutable, but plugins may register additional family IDs with a primitive descriptor and description through registerParticleFamily(). A template may also declare up to 256 stable geometry.featureAddresses such as petal:0, wing:edge, or axis:core. The registration does not execute geometry code or automatically create a renderer: a matching geometry adapter must supply the actual mesh/path/shape implementation. This keeps extension data explicit and prevents a template from smuggling executable code into the renderer.
 
 The family is a **procedural grammar**, not a single mesh. One facet family can express a tetrahedral seed, a long crystal shard, or a many-faced prism through geometry parameters. One filament family can be a hair-thin signal path, a thick connective strand, or a flowing ribbon.
 
