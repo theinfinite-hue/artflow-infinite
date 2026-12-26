@@ -57,11 +57,12 @@ test('color refresh copies GPU channels in place and preserves geometry identity
   const { handle } = bridge.handles[0];
   const geometry = handle.body.geometry;
   const before = Array.from(geometry.getAttribute('color').array);
+  const colorVersion = geometry.getAttribute('color').version;
   bridge.update(1);
   const after = Array.from(geometry.getAttribute('color').array);
   assert.equal(handle.body.geometry, geometry);
   assert.notDeepEqual(after, before);
-  assert.equal(geometry.getAttribute('color').needsUpdate, true);
+  assert.ok(geometry.getAttribute('color').version > colorVersion);
   bridge.dispose();
 });
 
