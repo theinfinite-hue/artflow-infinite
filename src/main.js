@@ -533,6 +533,7 @@ class VisualEngine {
     const idx = this.shapes.findIndex((s) => s.id === state.selectedId);
     if (idx < 0) return;
     const [removed] = this.shapes.splice(idx, 1);
+    this.unregisterLivingShape?.(removed);
     this.root.remove(removed.mesh);
     removed.mesh.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
@@ -678,14 +679,16 @@ class VisualEngine {
     );
     tube.userData = { type: 'drawing', id: shapeIdCounter++, name: 'drawing', reactive: true };
     this.root.add(tube);
-    this.shapes.push({
+    const entry = {
       id: tube.userData.id,
       mesh: tube,
       type: 'drawing',
       baseScale: 1,
       color1: state.primaryColor,
       color2: state.secondaryColor
-    });
+    };
+    this.shapes.push(entry);
+    this.registerLivingShape?.(entry);
     if (this.drawLine) {
       this.root.remove(this.drawLine);
       this.drawLine.geometry.dispose();
@@ -718,7 +721,9 @@ class VisualEngine {
     const pulse = state.visualMode === 'audio' && active ? 0 : Math.sin(t * Math.PI * 2 * state.pulse);
     const audioExpand = active ? bands.bass * state.bassMap : 0;
 
+    // LivingForm is the sole transform owner for registered organisms.
     this.shapes.forEach((s, i) => {
+      if (s.livingId && this.livingFormsByShapeId?.has(s.id)) return;
       const mesh = s.mesh;
       const scale = s.baseScale * (1 + audioExpand * 0.45 + pulse * 0.03 * state.depth);
       mesh.scale.setScalar(scale);
@@ -726,6 +731,9 @@ class VisualEngine {
       mesh.rotation.x += dt * (0.03 + bands.high * state.highMap * 0.35);
       mesh.rotation.z = Math.sin(t * 0.11 + i) * 0.1 * state.depth;
     });
+
+    // One authoritative simulation step per rendered frame, using the real capped frame delta.
+    this.livingFormsByShapeId?.forEach((form) => form.tick(dt, bands, state.pulse));
 
     if (this.bgParticles) {
       this.bgParticles.rotation.y -= dt * 0.02;
@@ -1320,6 +1328,8 @@ async function runIntro() {
     // init visual after layout
     setTimeout(() => {
       visual = new VisualEngine($('visual-stage'));
+      // Attach before seeding so starter organisms receive stable LivingForm owners.
+      attachLivingSystem(visual);
       // seed a couple of starter forms
       visual.addShape('metatron');
       visual.addShape('flower');
@@ -1337,6 +1347,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
 window.addEventListener('beforeunload', () => {
   if (state.playing) clearInterval(timer);
+  if (living.interval) clearInterval(living.interval);
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -1345,14 +1356,39 @@ window.addEventListener('beforeunload', () => {
 import { LivingForm } from './visual/LivingForm.js';
 
 const living = {
-  forms: [],          // LivingForm instances
-  cultivate: false,   // autonomous evolution loop
-  lastCultivateSave: 0
+  forms: [],          // LivingForm instances, retained for persistence and public API
+  cultivate: false,   // autosave mode; simulation always advances in the render loop
+  lastCultivateSave: 0,
+  interval: null
 };
 
 // Monkey-patch / extend the existing visual engine after it is created
 function attachLivingSystem(visualEngine) {
-  if (!visualEngine) return;
+  if (!visualEngine || visualEngine.__livingAttached) return;
+  visualEngine.__livingAttached = true;
+  visualEngine.livingFormsByShapeId = new Map();
+  visualEngine.registerLivingShape = (entry) => {
+    if (!entry?.mesh || visualEngine.livingFormsByShapeId.has(entry.id)) return null;
+    const form = new LivingForm({
+      type: entry.type,
+      color1: entry.color1 || state.primaryColor,
+      color2: entry.color2 || state.secondaryColor,
+      mesh: entry.mesh
+    });
+    form.baseScale = entry.baseScale || entry.mesh.scale.x || 1;
+    living.forms.push(form);
+    visualEngine.livingFormsByShapeId.set(entry.id, form);
+    entry.livingId = form.id;
+    return form;
+  };
+  visualEngine.unregisterLivingShape = (entry) => {
+    if (!entry) return;
+    const form = visualEngine.livingFormsByShapeId.get(entry.id);
+    if (!form) return;
+    visualEngine.livingFormsByShapeId.delete(entry.id);
+    const index = living.forms.indexOf(form);
+    if (index >= 0) living.forms.splice(index, 1);
+  };
 
   // When a shape is added through the normal palette, wrap it as LivingForm
   const originalAddShape = visualEngine.addShape?.bind(visualEngine);
@@ -1360,30 +1396,10 @@ function attachLivingSystem(visualEngine) {
     visualEngine.addShape = function(type) {
       const entry = originalAddShape(type);
       if (entry && entry.mesh) {
-        const lf = new LivingForm({
-          type,
-          color1: state.primaryColor,
-          color2: state.secondaryColor,
-          mesh: entry.mesh
-        });
-        lf.baseScale = entry.baseScale || entry.mesh.scale.x;
-        living.forms.push(lf);
-        entry.livingId = lf.id;
-        console.log('[Living] New organism born:', lf.id, type);
+        const form = visualEngine.registerLivingShape(entry);
+        if (form) console.log('[Living] New organism born:', form.id, type);
       }
       return entry;
-    };
-  }
-
-  // Hook into the animation loop by wrapping animate if possible
-  const originalAnimate = visualEngine.animate?.bind(visualEngine);
-  if (originalAnimate) {
-    visualEngine.animate = function() {
-      // Call original first so rendering still happens
-      // (we inject living tick just before render by also running here)
-      const bands = visualEngine.bands?.(state.audio?.fft()) || { bass: 0, mid: 0, high: 0 };
-      living.forms.forEach(f => f.tick(0.016, bands, state.pulse));
-      originalAnimate();
     };
   }
 
@@ -1433,19 +1449,18 @@ function toggleCultivate() {
   }
   if (living.cultivate) {
     uiSound?.whoosh?.();
-    // Gentle background evolution even when not playing
-    if (!window.__cultivateInterval) {
-      window.__cultivateInterval = setInterval(() => {
+    if (!living.interval) {
+      living.interval = setInterval(() => {
         if (!living.cultivate) return;
-        const bands = { bass: 0.1 + Math.random() * 0.15, mid: 0.1 + Math.random() * 0.1, high: Math.random() * 0.08 };
-        living.forms.forEach(f => f.tick(0.25, bands, state.pulse));
-        // Periodic autosave of the field
         if (Date.now() - living.lastCultivateSave > 30000) {
           saveLivingField();
           living.lastCultivateSave = Date.now();
         }
-      }, 250);
+      }, 1000);
     }
+  } else if (living.interval) {
+    clearInterval(living.interval);
+    living.interval = null;
   }
 }
 
