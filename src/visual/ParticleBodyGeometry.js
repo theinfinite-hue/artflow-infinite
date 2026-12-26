@@ -337,7 +337,7 @@ function buildSphereDerivedGeometry(family, {
 }
 
 function buildFacetGeometry({ featureColors = [], radius = 0.5, detail = 1 } = {}) {
-  if (!Number.isFinite(radius) || radius <= 0 || !Number.isInteger(detail) || detail < 0 || detail > 3) {
+  if (!Number.isFinite(radius) || radius <= 0 || !Number.isInteger(detail) || detail < 0 || detail > 2) {
     throw new RangeError('Facet radius or detail is outside supported limits');
   }
   const map = colorMap(featureColors);
