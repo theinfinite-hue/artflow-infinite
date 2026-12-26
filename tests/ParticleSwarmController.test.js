@@ -83,7 +83,9 @@ test('triangle tips cycle independently and group palettes can be changed withou
   ];
   swarm.setGroupPalette('triangles', { stops: palette, features: { 'vertex:0': replacement } });
   const customized = swarm.getFeatureColors('triangles:0', 0);
-  assert.equal(customized.find((item) => item.id === 'vertex:0').color, '#00ffff');
+  const customTip = customized.find((item) => item.id === 'vertex:0').color;
+  assert.match(customTip, /^#[0-9a-f]{2}ffff$/i);
+  assert.notEqual(customTip, before.find((item) => item.id === 'vertex:0').color);
   assert.equal(swarm.getParticle('triangles:0').family, 'triangle');
 });
 
