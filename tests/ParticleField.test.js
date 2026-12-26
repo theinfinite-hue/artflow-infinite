@@ -32,6 +32,7 @@ test('localized disturbance propagates and remains bounded', () => {
 
 test('invalid or suspended-frame deltas cannot destabilize the field', () => {
   const field = new ParticleField({ columns: 5, rows: 5 });
+  assert.throws(() => field.disturb(0, 0, 1, Infinity), TypeError);
   field.disturb(0, 0, 2, 2);
   field.step(Number.NaN);
   field.step(-1);
@@ -51,5 +52,7 @@ test('snapshot round-trip preserves simulation state', () => {
 
 test('rejects malformed dimensions and incompatible snapshots', () => {
   assert.throws(() => new ParticleField({ columns: 1 }), RangeError);
+  assert.throws(() => new ParticleField({ spacing: Infinity }), RangeError);
+  assert.throws(() => new ParticleField({ waveSpeed: Infinity }), RangeError);
   assert.throws(() => ParticleField.fromJSON({ version: 1, columns: 3, rows: 3, z: [], velocity: [] }), RangeError);
 });
