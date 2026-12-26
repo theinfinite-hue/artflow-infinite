@@ -132,6 +132,8 @@ export class PrivateLanguage {
 
   perform(signalName, intensity, form, binding) {
     if (!form?.mesh) return;
+    // The companion's stable private token also selects its chromatic and shape vocabulary.
+    form.setColorSignal?.(signalName, intensity, binding);
     const mesh = form.mesh;
     const s = Math.max(0.15, Math.min(1, intensity));
     const baseScale = form.baseScale || 1;
@@ -312,8 +314,9 @@ export class PrivateLanguage {
  * Stage-1 Environmental Nervous System
  */
 export class EventWatcher {
-  constructor(formsGetter) {
+  constructor(formsGetter, onEvent = null) {
     this.getForms = formsGetter;
+    this.onEvent = typeof onEvent === 'function' ? onEvent : null;
     this.last = { battery: null, light: null, orient: null, audio: 0, touch: Date.now() };
     this.started = false;
   }
@@ -405,6 +408,8 @@ export class EventWatcher {
   }
 
   broadcast(eventType, intensity = 0.7) {
+    // The shared companion can observe the event, but does not persist it by default.
+    this.onEvent?.({ type: eventType, intensity, source: 'environment' });
     const forms = this.getForms() || [];
     forms.forEach(f => {
       if (!f.language) {
