@@ -232,3 +232,37 @@ test('swarm steering is bounded and moves the target formation without reallocat
   assert.ok(Math.hypot(after.x - before.x, after.y - before.y, after.z - before.z) <= 0.030001);
   assert.equal(swarm.positions, positions);
 });
+
+
+test('individual overrides take precedence over group defaults and can be cleared', () => {
+  const orb = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'orbs', template: orb, count: 3 }],
+    formation: { type: 'line', spacing: 0.5 },
+    palette,
+    color: { mode: 'feature-cycle', speed: 0.1, featureSpread: 1, particleVariation: 0 }
+  });
+
+  swarm.setParticleSizeTier('orbs:1', 'L');
+  swarm.setGroupSizeTier('orbs', 'S');
+  assert.equal(swarm.getParticle('orbs:1').sizeTier, 'L');
+  assert.equal(swarm.getParticle('orbs:0').sizeTier, 'S');
+  swarm.clearParticleSizeOverride('orbs:1');
+  assert.equal(swarm.getParticle('orbs:1').sizeTier, 'S');
+
+  swarm.setParticlePosition('orbs:1', { x: 8, y: 9, z: 10 });
+  swarm.setFormation({ type: 'ring', radius: 2 });
+  assert.deepEqual(swarm.getParticle('orbs:1').position, { x: 8, y: 9, z: 10 });
+  assert.equal(swarm.clearParticlePosition('orbs:1'), true);
+  const restored = swarm.getParticle('orbs:1').position;
+  assert.notDeepEqual(restored, { x: 8, y: 9, z: 10 });
+
+  swarm.setGroupColorMode('orbs', 'shared');
+  const shared = swarm.getFeatureColors('orbs:0', 0).map((item) => item.color);
+  assert.equal(new Set(shared).size, 1);
+  swarm.setParticleColorMode('orbs:0', 'feature-cycle');
+  const individual = swarm.getFeatureColors('orbs:0', 0).map((item) => item.color);
+  assert.ok(new Set(individual).size > 1);
+  swarm.clearParticleColorMode('orbs:0');
+  assert.deepEqual(swarm.getFeatureColors('orbs:0', 0).map((item) => item.color), shared);
+});
