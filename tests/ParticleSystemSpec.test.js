@@ -5,7 +5,7 @@ import {
   PARTICLE_ROLES, STANDARD_BODY_ZONES, createParticleTemplate,
   validateParticleTemplate, negotiateParticleConnection,
   resolveParticleSize, getParticleFeatureAddresses, createLineBundle,
-  getDefaultParticleBodyZones
+  getDefaultParticleBodyZones, registerParticleFamily, getParticleFeatureAddresses
 } from '../src/visual/ParticleSystemSpec.js';
 
 test('publishes finite foundational vocabularies without limiting template count', () => {
@@ -116,4 +116,40 @@ test('triangle and line templates receive family-specific feature-addressable bo
   assert.ok(triangle.capabilities.includes('feature-color'));
   assert.ok(triangle.capabilities.includes('palette-cycle'));
   assert.equal(getDefaultParticleBodyZones('orb').length, 7);
+});
+
+
+test('supports registered custom morphology families with stable custom feature maps', () => {
+  const familyId = 'test.spiral-cell';
+  const descriptor = registerParticleFamily(familyId, {
+    primitive: 'custom',
+    description: 'Test-only parametric spiral cell'
+  });
+  assert.equal(descriptor.primitive, 'custom');
+  const template = createParticleTemplate({
+    id: 'spiral-cell.small',
+    family: familyId,
+    geometry: {
+      featureAddresses: ['petal:0', 'petal:1', 'axis:core', 'rim:outer']
+    }
+  });
+  assert.equal(validateParticleTemplate(template).valid, true);
+  assert.deepEqual(
+    getParticleFeatureAddresses(familyId, { customFeatureAddresses: template.geometry.featureAddresses }),
+    ['petal:0', 'petal:1', 'axis:core', 'rim:outer']
+  );
+  assert.throws(() => registerParticleFamily(familyId), /already registered/);
+  assert.throws(() => registerParticleFamily('invalid family name'), /safe identifier/);
+});
+
+test('rejects malformed custom family feature maps', () => {
+  const template = createParticleTemplate({
+    id: 'custom.bad',
+    family: 'orb',
+    geometry: { featureAddresses: ['duplicate', 'duplicate'] }
+  });
+  assert.equal(validateParticleTemplate(template).valid, false);
+  assert.throws(() => getParticleFeatureAddresses('orb', {
+    customFeatureAddresses: ['same', 'same']
+  }), /unique safe identifiers/);
 });
