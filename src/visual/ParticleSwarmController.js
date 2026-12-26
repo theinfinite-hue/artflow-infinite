@@ -98,12 +98,8 @@ function formationPosition(type, index, count, options) {
     y = (index / Math.max(1, count - 1) - 0.5) * (options.height ?? radius * 2);
     z = Math.sin(angle) * radius;
   } else if (type === 'triangle') {
-    let row = 0;
-    let remaining = index;
-    while (remaining >= row + 1) {
-      remaining -= row + 1;
-      row += 1;
-    }
+    const row = Math.floor((Math.sqrt(8 * index + 1) - 1) / 2);
+    const remaining = index - (row * (row + 1)) / 2;
     const side = Math.max(1, Math.ceil((Math.sqrt(8 * count + 1) - 1) / 2));
     x = (remaining - row / 2) * spacing;
     y = (row - (side - 1) / 2) * spacing;
