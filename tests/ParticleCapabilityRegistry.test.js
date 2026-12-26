@@ -17,7 +17,7 @@ test('registry describes every built-in family and separates contracts from adap
   for (const family of registry.families) {
     assert.equal(family.implementation.templateContract, 'implemented');
     assert.equal(family.implementation.swarmCoordination, 'implemented');
-    assert.equal(family.implementation.productionSceneIntegration, 'not-integrated');
+    assert.equal(family.implementation.productionSceneIntegration, 'opt-in');
     assert.ok(family.featureAddressCount > 0);
     assert.ok(family.capabilities.includes('feature-color'));
     assert.ok(['S', 'M', 'L'].every((tier) => family.sizeTiers.includes(tier)));
