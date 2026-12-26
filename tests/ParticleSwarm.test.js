@@ -13,10 +13,10 @@ test('forms deterministic local links across different morphology families', () 
     particle('filament-1', 'filament', 1, ['signal', 'filament']),
     particle('facet-1', 'facet', 1.5, ['anchor'])
   ]);
-  assert.equal(result.edges.length, 2);
-  assert.deepEqual(result.neighbors.get('nucleus-1'), ['filament-1']);
-  assert.deepEqual(result.neighbors.get('facet-1'), ['filament-1']);
-  assert.deepEqual(result.edges.map((edge) => edge.connection.kind), ['signal', 'structural']);
+  assert.equal(result.edges.length, 3);
+  assert.deepEqual(result.neighbors.get('nucleus-1'), ['filament-1', 'facet-1']);
+  assert.deepEqual(result.neighbors.get('facet-1'), ['filament-1', 'nucleus-1']);
+  assert.deepEqual(result.edges.map((edge) => edge.connection.kind), ['structural', 'signal', 'structural']);
 });
 
 test('requires compatible ports even for nearby particles of the same family', () => {
