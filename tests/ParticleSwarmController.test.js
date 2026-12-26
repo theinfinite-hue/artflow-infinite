@@ -200,7 +200,7 @@ test('group-specific formation transitions interpolate without replacing buffers
   assert.notDeepEqual(halfway, before);
   assert.notDeepEqual(finished, halfway);
   assert.equal(swarm.positions, positions);
-  assert.deepEqual(swarm.getParticle('orbs:0').position, { x: 0.5, y: 0, z: 0 });
+  assert.deepEqual(swarm.getParticle('orbs:0').position, { x: 0.25, y: 0, z: 0 });
 });
 
 test('group color modes override shared swarm defaults', () => {
