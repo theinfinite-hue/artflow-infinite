@@ -153,3 +153,11 @@ test('rejects malformed custom family feature maps', () => {
     customFeatureAddresses: ['same', 'same']
   }), /unique safe identifiers/);
 });
+
+
+test('bounds line bundle feature address expansion before allocating large arrays', () => {
+  assert.throws(() => getParticleFeatureAddresses('line', {
+    bundleCount: 4096,
+    segmentCount: 4096
+  }), /4096-feature budget/);
+});
