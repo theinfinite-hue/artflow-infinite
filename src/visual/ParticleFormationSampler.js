@@ -33,17 +33,13 @@ function validateSampleRequest(count, seed, normalOffset) {
   }
 }
 
-function readPoint(position, index, matrix) {
-  const point = new THREE.Vector3(
-    position.getX(index),
-    position.getY(index),
-    position.getZ(index)
-  );
-  if (![point.x, point.y, point.z].every(Number.isFinite)) {
+function readPointInto(target, position, index, matrix) {
+  target.set(position.getX(index), position.getY(index), position.getZ(index));
+  if (![target.x, target.y, target.z].every(Number.isFinite)) {
     throw new RangeError('Geometry contains a non-finite position');
   }
-  if (matrix) point.applyMatrix4(matrix);
-  return point;
+  if (matrix) target.applyMatrix4(matrix);
+  return target;
 }
 
 /**
@@ -92,9 +88,9 @@ export function sampleMeshSurfacePoints(geometry, count, {
       throw new RangeError('Geometry index references a missing vertex');
     }
 
-    a.copy(readPoint(position, ia, matrix));
-    b.copy(readPoint(position, ib, matrix));
-    c.copy(readPoint(position, ic, matrix));
+    readPointInto(a, position, ia, matrix);
+    readPointInto(b, position, ib, matrix);
+    readPointInto(c, position, ic, matrix);
     ab.subVectors(b, a);
     ac.subVectors(c, a);
     normal.crossVectors(ab, ac);
