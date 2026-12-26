@@ -1298,7 +1298,9 @@ async function runIntro() {
     // init visual after layout
     setTimeout(() => {
       visual = new VisualEngine($('visual-stage'));
-      // seed a couple of starter forms
+      // Attach the living-state adapter before creating starter forms so the
+      // initial organisms follow the same persistence path as later additions.
+      attachLivingSystem(visual);
       visual.addShape('metatron');
       visual.addShape('flower');
       visual.select(null);
@@ -1330,7 +1332,8 @@ const living = {
 
 // Monkey-patch / extend the existing visual engine after it is created
 function attachLivingSystem(visualEngine) {
-  if (!visualEngine) return;
+  if (!visualEngine || visualEngine.__livingAttached) return;
+  visualEngine.__livingAttached = true;
 
   // When a shape is added through the normal palette, wrap it as LivingForm
   const originalAddShape = visualEngine.addShape?.bind(visualEngine);
@@ -1347,6 +1350,7 @@ function attachLivingSystem(visualEngine) {
         lf.baseScale = entry.baseScale || entry.mesh.scale.x;
         living.forms.push(lf);
         entry.livingId = lf.id;
+        saveLivingField();
         console.log('[Living] New organism born:', lf.id, type);
       }
       return entry;
@@ -1397,6 +1401,19 @@ function attachLivingSystem(visualEngine) {
       return { restored: 0, skipped: 0, error: String(error.message || error) };
     }
   };
+
+  // Save when the browser backgrounds or unloads the scene. Mobile browsers
+  // may skip beforeunload, so pagehide and visibilitychange are both covered.
+  if (!window.__livingLifecycleBound) {
+    window.__livingLifecycleBound = true;
+    const persist = () => {
+      if (living.forms.length) saveLivingField();
+    };
+    window.addEventListener('pagehide', persist);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') persist();
+    });
+  }
 
   // Expose for UI
   window.__living = living;
