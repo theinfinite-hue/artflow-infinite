@@ -1507,8 +1507,29 @@ document.addEventListener('DOMContentLoaded', () => {
         <button id="btn-cultivate" class="ghost full" title="Let the forms evolve autonomously">CULTIVATE</button>
         <button id="btn-particle-swarm" class="ghost full" title="Show or hide the ten-family living particle swarm">LIVING SWARM</button>
         <div id="particle-composition-panel" class="panel-section compact" hidden>
-          <label for="particle-composition-target">PARTICLE</label>
+          <label for="particle-composition-group">FAMILY / GROUP</label>
+          <select id="particle-composition-group" class="full"></select>
+          <label for="particle-composition-formation">GROUP FORMATION</label>
+          <select id="particle-composition-formation" class="full">
+            <option value="ring">RING</option><option value="sphere">SPHERE</option>
+            <option value="helix">HELIX</option><option value="grid">GRID</option>
+            <option value="line">LINE</option><option value="triangle">TRIANGLE</option>
+          </select>
+          <label for="particle-composition-group-size">GROUP SIZE TIER</label>
+          <select id="particle-composition-group-size" class="full">
+            <option value="S">SMALL</option><option value="M" selected>MEDIUM</option><option value="L">LARGE</option>
+          </select>
+          <button id="particle-group-apply" class="ghost full">APPLY GROUP DESIGN</button>
+          <label for="particle-composition-target">INDIVIDUAL PARTICLE</label>
           <select id="particle-composition-target" class="full"></select>
+          <label>INDIVIDUAL POSITION · X / Y / Z</label>
+          <div class="particle-coordinate-row">
+            <input id="particle-position-x" type="number" step="0.1" min="-10" max="10" value="0" aria-label="Particle X position">
+            <input id="particle-position-y" type="number" step="0.1" min="-10" max="10" value="0" aria-label="Particle Y position">
+            <input id="particle-position-z" type="number" step="0.1" min="-10" max="10" value="0" aria-label="Particle Z position">
+          </div>
+          <button id="particle-position-apply" class="ghost full">MOVE PARTICLE</button>
+          <button id="particle-position-reset" class="ghost full">RESTORE FORMATION POSITION</button>
           <label for="particle-composition-feature">BODY FEATURE</label>
           <select id="particle-composition-feature" class="full"></select>
           <label for="particle-composition-color">FEATURE COLOR</label>
@@ -1524,9 +1545,67 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const compositionPanel = document.getElementById('particle-composition-panel');
       const particleTarget = document.getElementById('particle-composition-target');
+      const groupTarget = document.getElementById('particle-composition-group');
+      const groupFormation = document.getElementById('particle-composition-formation');
+      const groupSize = document.getElementById('particle-composition-group-size');
+      const positionInputs = ['x', 'y', 'z'].map((axis) => document.getElementById('particle-position-' + axis));
       const featureTarget = document.getElementById('particle-composition-feature');
       const featureColor = document.getElementById('particle-composition-color');
       const currentSwarm = () => visual?.particleSwarmRenderer?.controller ?? null;
+      const selectedParticle = () => currentSwarm()?.getParticle(particleTarget.value) ?? null;
+      const syncParticlePosition = () => {
+        const particle = selectedParticle();
+        if (!particle) return;
+        for (let i = 0; i < 3; i += 1) positionInputs[i].value = particle.position[['x', 'y', 'z'][i]].toFixed(2);
+      };
+      const populateGroupTargets = () => {
+        const controller = currentSwarm();
+        if (!controller) return;
+        groupTarget.replaceChildren(...controller.groups.map((group) => {
+          const option = document.createElement('option');
+          option.value = group.id;
+          option.textContent = group.id + ' · ' + group.family;
+          return option;
+        }));
+      };
+      groupTarget.onchange = () => {
+        const group = currentSwarm()?.groups.find((item) => item.id === groupTarget.value);
+        if (!group) return;
+        const first = currentSwarm().instances.find((item) => item.groupId === group.id);
+        if (first) particleTarget.value = first.id;
+        populateFeatureTargets();
+        syncParticlePosition();
+      };
+      document.getElementById('particle-group-apply').onclick = () => {
+        const controller = currentSwarm();
+        const group = controller?.groups.find((item) => item.id === groupTarget.value);
+        if (!group) return;
+        const type = groupFormation.value;
+        const layout = { type, radius: 1.7, spacing: 0.42, height: 3.2, turns: 2 };
+        controller.setGroupFormation(group.id, layout, { duration: 0.45, timeSeconds: controller.lastTimeSeconds ?? 0 });
+        controller.setGroupSizeTier(group.id, groupSize.value);
+        uiSound?.whoosh?.();
+        haptic(16);
+      };
+      document.getElementById('particle-position-apply').onclick = () => {
+        const controller = currentSwarm();
+        if (!controller || !particleTarget.value) return;
+        const values = positionInputs.map((input) => Number(input.value));
+        if (values.some((value) => !Number.isFinite(value) || value < -10 || value > 10)) return;
+        controller.setParticlePosition(particleTarget.value, { x: values[0], y: values[1], z: values[2] },
+          { duration: 0.35, timeSeconds: controller.lastTimeSeconds ?? 0 });
+        uiSound?.tick?.();
+        haptic(12);
+      };
+      document.getElementById('particle-position-reset').onclick = () => {
+        const controller = currentSwarm();
+        if (!controller || !particleTarget.value) return;
+        controller.clearParticlePosition(particleTarget.value,
+          { duration: 0.35, timeSeconds: controller.lastTimeSeconds ?? 0 });
+        syncParticlePosition();
+        uiSound?.tick?.();
+        haptic(10);
+      };
       const populateFeatureTargets = () => {
         const controller = currentSwarm();
         if (!controller) return;
@@ -1560,7 +1639,9 @@ document.addEventListener('DOMContentLoaded', () => {
           option.textContent = particle.id + ' · ' + particle.family;
           return option;
         }));
+        populateGroupTargets();
         populateFeatureTargets();
+        syncParticlePosition();
       };
       const applyFeaturePalette = (stops) => {
         const controller = currentSwarm();
@@ -1569,7 +1650,7 @@ document.addEventListener('DOMContentLoaded', () => {
         uiSound?.tick?.();
         haptic(12);
       };
-      particleTarget.onchange = populateFeatureTargets;
+      particleTarget.onchange = () => { populateFeatureTargets(); syncParticlePosition(); };
       document.getElementById('particle-feature-apply').onclick = () => {
         const color = featureColor.value.toLowerCase();
         applyFeaturePalette([{ at: 0, color }, { at: 1, color }]);
