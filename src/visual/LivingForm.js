@@ -1,13 +1,17 @@
 // LivingForm — geometric organism with energy, mood, memory, autonomy & private language
 import * as THREE from 'three';
 import { PrivateLanguage } from './PrivateLanguage.js';
+import { createOrganismState, reduceOrganism } from '../core/OrganismState.js';
 
 let nextOrganismId = 1;
+export const ORGANISM_SCHEMA = 'artflow-organism';
+export const ORGANISM_SCHEMA_VERSION = 2;
 
 export class LivingForm {
   constructor({ type = 'icosahedron', color1 = '#37e5ef', color2 = '#f04a9a', mesh = null } = {}) {
     this.id = 'org_' + (nextOrganismId++) + '_' + Math.random().toString(36).slice(2, 6);
     this.type = type;
+    this.name = '';
     this.born = Date.now();
     this.age = 0;
     this.energy = 0.55 + Math.random() * 0.3;
@@ -28,6 +32,32 @@ export class LivingForm {
     this._orbitAmp = 0;
 
     this.language = null;
+    this.coreState = createOrganismState({
+      organismId: this.id,
+      type,
+      name: this.name,
+      createdAt: new Date(this.born).toISOString(),
+      color1,
+      color2
+    });
+  }
+
+  dispatch(event, context = {}) {
+    this.coreState = reduceOrganism(this.coreState, event, context);
+    this.name = this.coreState.identity.name;
+    const next = this.coreState.state;
+    this.type = next.type;
+    this.age = next.age;
+    this.energy = next.energy;
+    this.mood = next.mood;
+    this.memory.set(next.memory.slice(0, this.memory.length));
+    this.lineage = next.lineage;
+    this.color1 = next.color1;
+    this.color2 = next.color2;
+    this.baseScale = next.baseScale;
+    this.autonomy = next.autonomy;
+    if (this.mesh && next.position) this.mesh.position.set(next.position.x, next.position.y, next.position.z);
+    return this.coreState;
   }
 
   initLanguage() {
@@ -109,10 +139,24 @@ export class LivingForm {
     this.initLanguage();
   }
 
+  syncCoreState() {
+    const position = this.mesh ? { x: this.mesh.position.x, y: this.mesh.position.y, z: this.mesh.position.z } : { x: 0, y: 0, z: 0 };
+    this.coreState = {
+      identity: { organismId: this.id, createdAt: new Date(this.born).toISOString(), name: this.name },
+      state: { type: this.type, age: this.age, energy: this.energy, mood: this.mood, memory: Array.from(this.memory), lineage: this.lineage, color1: this.color1, color2: this.color2, baseScale: this.baseScale, autonomy: this.autonomy, position },
+      metadata: { schema: ORGANISM_SCHEMA, version: ORGANISM_SCHEMA_VERSION, lastSavedAt: null }
+    };
+    return this.coreState;
+  }
+
   toJSON() {
+    this.syncCoreState();
     return {
+      schema: ORGANISM_SCHEMA,
+      version: ORGANISM_SCHEMA_VERSION,
       id: this.id,
       type: this.type,
+      name: this.name,
       born: this.born,
       age: this.age,
       energy: this.energy,
@@ -127,9 +171,28 @@ export class LivingForm {
     };
   }
 
+  static validateData(data) {
+    if (!data || typeof data !== 'object') throw new Error('Invalid organism data');
+    if (data.schema && data.schema !== ORGANISM_SCHEMA) throw new Error('Unsupported organism schema');
+    if (data.version != null && (!Number.isInteger(data.version) || data.version < 1 || data.version > ORGANISM_SCHEMA_VERSION)) {
+      throw new Error('Unsupported organism version');
+    }
+    if (typeof data.id !== 'string' || data.id.length < 1 || data.id.length > 128) throw new Error('Invalid organism id');
+    if (typeof data.type !== 'string' || data.type.length < 1 || data.type.length > 64) throw new Error('Invalid organism type');
+    if (data.name != null && (typeof data.name !== 'string' || data.name.length > 48)) throw new Error('Invalid organism name');
+    if (data.memory != null && (!Array.isArray(data.memory) || data.memory.length > 256)) throw new Error('Invalid organism memory');
+    if (data.lineage != null && (!Array.isArray(data.lineage) || data.lineage.length > 128)) throw new Error('Invalid organism lineage');
+    for (const key of ['energy', 'mood', 'baseScale', 'autonomy']) {
+      if (data[key] != null && !Number.isFinite(Number(data[key]))) throw new Error('Invalid organism state');
+    }
+    return true;
+  }
+
   static fromJSON(data, meshFactory) {
+    LivingForm.validateData(data);
     const form = new LivingForm({ type: data.type, color1: data.color1, color2: data.color2 });
     form.id = data.id;
+    form.name = typeof data.name === 'string' ? data.name.slice(0, 48) : '';
     form.born = data.born;
     form.age = data.age || 0;
     form.energy = data.energy ?? 0.5;
