@@ -11,9 +11,8 @@ import {
   validateParticleTemplate
 } from './ParticleSystemSpec.js';
 import { createDefaultParticleTemplateSet } from './ParticleTemplateCatalog.js';
+import { PARTICLE_BODY_GEOMETRY_FAMILIES } from './ParticleBodyGeometry.js';
 
-const GEOMETRY_ADAPTER_FAMILIES = new Set(['triangle', 'orb', 'line']);
-const OBJECT_ADAPTER_FAMILIES = new Set(['triangle', 'orb', 'line']);
 
 function deepFreeze(value) {
   if (!value || typeof value !== 'object' || Object.isFrozen(value)) return value;
@@ -52,8 +51,8 @@ function describeFamily(template) {
     radialSegments: geometry.radialSegments ?? 4,
     customFeatureAddresses: geometry.featureAddresses ?? null
   });
-  const hasGeometryAdapter = GEOMETRY_ADAPTER_FAMILIES.has(family);
-  const hasObjectAdapter = OBJECT_ADAPTER_FAMILIES.has(family);
+  const hasGeometryAdapter = PARTICLE_BODY_GEOMETRY_FAMILIES.includes(family);
+  const hasObjectAdapter = hasGeometryAdapter;
 
   return {
     id: family,
