@@ -63,3 +63,13 @@ test('rejects duplicate identities, invalid coordinates and unsafe configuration
   ]), /finite/);
   assert.throws(() => new ParticleSwarmCoordinator({ neighborRadius: 0 }), /positive/);
 });
+
+
+test('enforces bounded swarm and neighbor-degree reference budgets', () => {
+  assert.throws(() => new ParticleSwarmCoordinator({ maxNeighbors: 129 }), /from 1 to 128/);
+  const coordinator = new ParticleSwarmCoordinator();
+  const oversized = Array.from({ length: 100001 }, (_, index) => particle(
+    'particle-' + index, 'orb', index, ['signal']
+  ));
+  assert.throws(() => coordinator.update(oversized), /100000-particle reference budget/);
+});
