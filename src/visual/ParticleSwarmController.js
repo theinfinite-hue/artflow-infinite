@@ -211,7 +211,9 @@ export class ParticleSwarmController {
       for (let localIndex = 0; localIndex < group.count; localIndex += 1) {
         const id = group.id + ':' + localIndex;
         if (this.indexById.has(id)) throw new TypeError('Duplicate swarm particle id: ' + id);
-        const position = formationPosition(layout.type, localIndex, group.count, layout);
+        const position = group.formation
+          ? formationPosition(layout.type, localIndex, group.count, layout)
+          : formationPosition(this.formation.type, cursor, total, this.formation);
         const offset = cursor * 3;
         this.targetPositions.set([position.x, position.y, position.z], offset);
         this.positions.set([position.x, position.y, position.z], offset);
@@ -255,7 +257,9 @@ export class ParticleSwarmController {
     for (const group of this.groups) {
       const layout = group.formation ?? this.formation;
       for (let localIndex = 0; localIndex < group.count; localIndex += 1) {
-        const p = formationPosition(layout.type, localIndex, group.count, layout);
+        const p = group.formation
+          ? formationPosition(layout.type, localIndex, group.count, layout)
+          : formationPosition(this.formation.type, cursor, this.count, this.formation);
         const offset = cursor * 3;
         this.targetPositions[offset] = p.x;
         this.targetPositions[offset + 1] = p.y;
@@ -383,11 +387,22 @@ export class ParticleSwarmController {
     const featurePalettes = paletteConfig.features ?? {};
     return featureColors.map((feature) => {
       const direct = featurePalettes[feature.id];
-      const selectorKey = feature.id.startsWith('vertex:') || feature.id.startsWith('edge:')
+      let selectorKey = feature.id.startsWith('vertex:') || feature.id.startsWith('edge:')
         || feature.id.startsWith('face:') || feature.id.startsWith('segment:')
         ? feature.id
         : null;
-      const zone = selectorKey ? zoneBySelector.get(selectorKey) : null;
+      let zone = selectorKey ? zoneBySelector.get(selectorKey) : null;
+      if (!zone && feature.id.includes(':segment:')) {
+        const endpoint = feature.id.endsWith(':start') ? 'start'
+          : feature.id.endsWith(':end') ? 'end' : null;
+        zone = endpoint ? instance.template.bodyZones.find((item) => (
+          item.selector.kind === 'segment' && item.selector.endpoint === endpoint
+        )) : null;
+      }
+      if (!zone && feature.id.endsWith(':body')) {
+        zone = instance.template.bodyZones.find((item) => item.selector.kind === 'axial')
+          ?? instance.template.bodyZones.find((item) => item.selector.kind === 'surface');
+      }
       const zonePalette = zone && (
         featurePalettes[zone.id] || featurePalettes[zone.paletteRole]
       );
