@@ -127,7 +127,7 @@ export function createParticleTemplate({
   scale = {},
   render = {},
   bodyZones = null,
-  capabilities = ['translate', 'scale', 'color', 'alpha', 'emission', 'pulse', 'signal'],
+  capabilities = ['translate', 'scale', 'color', 'feature-color', 'gradient', 'palette-cycle', 'alpha', 'emission', 'pulse', 'signal'],
   roles = ['member'],
   ports = ['signal'],
   palette = { profile: 'swarm-default', variation: 0.08 },
