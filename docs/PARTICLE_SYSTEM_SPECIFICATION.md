@@ -433,6 +433,21 @@ Not implemented in this phase:
 
 These items are explicit follow-on work, not implied by a registered capability or port.
 
+
+### 8.1 Initial GPU-facing body geometry adapters
+
+src/visual/ParticleBodyGeometry.js provides isolated BufferGeometry factories for the three concrete body families used as examples:
+
+- Triangle: separate indexed face geometry and edge LineSegments geometry. The body has three tip color attributes blended with the face channel; the three edges have separate per-endpoint color channels.
+- Sphere/orb: a UV sphere geometry with color, alpha, emission, and feature-index attributes evaluated from surface, latitude, longitude, and outer-shell feature channels. The default tessellation aligns with the template's 24 longitude × 12 latitude address bands.
+- Line bundle: a LineSegments-compatible buffer built from the parallel/radial/fan/woven segment generator. Every segment endpoint receives its own color, alpha, emission, and feature-index attribute.
+
+All factories return BufferGeometry only. The color attribute can be consumed by a vertex-color material; particleAlpha, particleEmission, and particleFeatureIndex are custom attributes intended for a matching ShaderMaterial or later render adapter. The factory does not silently create a material that ignores these custom channels, does not own a scene parent, and does not connect itself to LivingForm. This keeps geometry creation testable and makes the shader contract explicit.
+
+The geometry attributes are the point where per-feature customization becomes actual body data. Three.js BufferGeometry/BufferAttribute are designed to carry positions, colors, UVs, and custom attributes in GPU-facing buffers. LineSegments represents each line as vertex pairs. InstancedMesh remains the preferred path for many repeated copies of a body that share geometry/material, subject to device benchmarks.
+
+This first geometry adapter intentionally covers triangle, sphere-derived orb, and line bundles. The remaining built-in families need their own geometry generators/material mappings, and custom registered families need their plugin-provided adapter. The current Three.js Points renderer remains the separate reference projection for the simulated lattice.
+
 ## 9. Rendering and performance strategy
 
 Keep one renderer-independent simulation and select a rendering backend based on device support and workload.
