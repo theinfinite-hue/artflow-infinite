@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
 import { ParticleField } from '../src/visual/ParticleField.js';
 import { ParticleFieldRenderer } from '../src/visual/ParticleFieldRenderer.js';
 
@@ -53,7 +54,7 @@ test('keeps opacity and point-size choices explicit and validated', () => {
 test('disposes only its own projection and detaches it from its parent', () => {
   const field = new ParticleField({ columns: 3, rows: 3 });
   const renderer = new ParticleFieldRenderer(field, { color: 0xffffff, size: 0.03 });
-  const parent = new (awaitThreeGroup())();
+  const parent = new THREE.Group();
   parent.add(renderer.points);
 
   let geometryDisposed = 0;
@@ -78,17 +79,3 @@ test('rejects malformed field-shaped objects before allocating renderer resource
     /y Float32Array/
   );
 });
-
-function awaitThreeGroup() {
-  // Resolve the Three.js class from the adapter's public projection object
-  // without introducing a second renderer abstraction into the test.
-  return class extends Object {
-    constructor() {
-      this.children = [];
-    }
-    add(child) {
-      child.parent = this;
-      this.children.push(child);
-    }
-  };
-}
