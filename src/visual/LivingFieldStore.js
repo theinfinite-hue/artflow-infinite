@@ -28,7 +28,29 @@ export function decodeLivingField(raw) {
       skipped++;
       continue;
     }
-    forms.push(record);
+    const finite = (value, fallback) => Number.isFinite(value) ? value : fallback;
+    const memory = Array.isArray(record.memory) ? record.memory : [];
+    const safeMemory = Array.from({ length: 16 }, (_, index) =>
+      finite(memory[index], 0)
+    );
+    const position = record.position && Number.isFinite(record.position.x) &&
+      Number.isFinite(record.position.y) && Number.isFinite(record.position.z)
+      ? { x: record.position.x, y: record.position.y, z: record.position.z }
+      : null;
+    forms.push({
+      ...record,
+      born: finite(record.born, Date.now()),
+      age: Math.max(0, finite(record.age, 0)),
+      energy: Math.max(0, Math.min(1.2, finite(record.energy, 0.5))),
+      mood: Math.max(-1, Math.min(1, finite(record.mood, 0))),
+      memory: safeMemory,
+      lineage: Array.isArray(record.lineage)
+        ? record.lineage.filter(item => typeof item === 'string').slice(0, 128)
+        : [],
+      baseScale: Math.max(0.1, Math.min(4, finite(record.baseScale, 1))),
+      autonomy: Math.max(0, Math.min(1, finite(record.autonomy, 0.35))),
+      position
+    });
   }
   return { forms, skipped, savedAt: data.savedAt || null };
 }
