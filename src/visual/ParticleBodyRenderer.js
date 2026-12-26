@@ -101,10 +101,10 @@ export function createParticleBodyObject(geometryResult, materialOptions = {}) {
   if (!geometryResult.body?.isBufferGeometry) {
     throw new TypeError('Particle geometry result must include a BufferGeometry body');
   }
-  validateParticleGeometry(geometryResult.body, 'Particle body');
   if (geometryResult.family === 'triangle' && !geometryResult.edges?.isBufferGeometry) {
     throw new TypeError('Triangle geometry result must include edge BufferGeometry');
   }
+  validateParticleGeometry(geometryResult.body, 'Particle body');
   if (geometryResult.family === 'triangle') validateParticleGeometry(geometryResult.edges, 'Triangle edges');
 
   const material = createParticleShaderMaterial(materialOptions);
