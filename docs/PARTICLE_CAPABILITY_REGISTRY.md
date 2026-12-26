@@ -23,17 +23,19 @@ without hard-coding family lists into UI code.
 ## Evidence and implementation boundaries
 
 The built-in registry currently contains ten morphology families. All ten have
-validated template presets and can participate in the generic swarm controller's
-coordination model. Triangle, orb, and line have concrete feature-addressable
-Three.js geometry and object adapters. The other seven families are currently
-template/coordination contracts; their family-specific Three.js adapters remain
-future work.
+validated template presets, concrete feature-addressable Three.js geometry and
+object adapters, and can participate in the generic swarm controller's
+coordination model. All ten are connected to the production scene through an
+explicit opt-in API (window.__artflow.createParticleSwarm() and
+window.__artflow.attachParticleSwarm(controller)). The swarm is not enabled by
+default and does not replace or mutate LivingForm identity or persistence.
 
-No family is reported as production-scene-integrated. The registry therefore
-does not imply that a capability declaration guarantees a visible production
-rendering. The states implemented, contract-only, and not-integrated are
-intentionally distinct so future UI controls can avoid presenting unavailable
-behavior as ready.
+The opt-in state means a supported adapter can be attached deliberately; it
+does not imply that the app automatically creates a swarm or that device-level
+performance has been validated. Custom families remain contract-only until
+their own geometry/object adapters are supplied. The states implemented,
+contract-only, opt-in, and not-integrated are distinct so UI controls do not
+present unavailable behavior as ready.
 
 ## Extension use
 
