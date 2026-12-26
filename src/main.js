@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { AudioEngine } from "./audio/AudioEngine.js";
+import { LivingForm } from "./visual/LivingForm.js";
+import { captureBaseTransform, composeVisualFrame } from "./visual/LivingFrameRuntime.js";
 
 // ─────────────────────────────────────────────────────────────
 // Utilities
@@ -476,8 +478,18 @@ class VisualEngine {
       type,
       baseScale: mesh.scale.x,
       color1: state.primaryColor,
-      color2: state.secondaryColor
+      color2: state.secondaryColor,
+      baseTransform: captureBaseTransform(mesh)
     };
+    const organism = new LivingForm({
+      type,
+      color1: state.primaryColor,
+      color2: state.secondaryColor,
+      mesh
+    });
+    organism.baseScale = entry.baseScale;
+    entry.livingId = organism.id;
+    living.forms.push(organism);
     this.shapes.push(entry);
     state.shapes = this.shapes;
     this.updateShapeCount();
@@ -511,6 +523,9 @@ class VisualEngine {
     const idx = this.shapes.findIndex((s) => s.id === state.selectedId);
     if (idx < 0) return;
     const [removed] = this.shapes.splice(idx, 1);
+    if (removed.livingId) {
+      living.forms = living.forms.filter((form) => form.id !== removed.livingId);
+    }
     this.root.remove(removed.mesh);
     removed.mesh.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
@@ -696,14 +711,33 @@ class VisualEngine {
     const pulse = state.visualMode === 'audio' && active ? 0 : Math.sin(t * Math.PI * 2 * state.pulse);
     const audioExpand = active ? bands.bass * state.bassMap : 0;
 
-    this.shapes.forEach((s, i) => {
-      const mesh = s.mesh;
-      const scale = s.baseScale * (1 + audioExpand * 0.45 + pulse * 0.03 * state.depth);
-      mesh.scale.setScalar(scale);
-      mesh.rotation.y += dt * (0.06 + bands.mid * state.midMap * 0.7) * state.rotation * (i % 2 ? 1 : -0.85);
-      mesh.rotation.x += dt * (0.03 + bands.high * state.highMap * 0.35);
-      mesh.rotation.z = Math.sin(t * 0.11 + i) * 0.1 * state.depth;
+    composeVisualFrame({
+      shapes: this.shapes,
+      forms: living.forms,
+      dt,
+      elapsedTime: t,
+      bands,
+      pulseHz: state.pulse,
+      visualMode: state.visualMode,
+      rotation: state.rotation,
+      depth: state.depth,
+      bassMap: state.bassMap,
+      midMap: state.midMap,
+      highMap: state.highMap,
+      cultivate: living.cultivate,
+      reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || false,
+      applyTransform: (entry, transform) => {
+        const mesh = entry.mesh;
+        mesh.position.set(transform.position.x, transform.position.y, transform.position.z);
+        mesh.rotation.set(transform.rotation.x, transform.rotation.y, transform.rotation.z);
+        mesh.scale.setScalar(transform.scale);
+      }
     });
+
+    if (living.cultivate && Date.now() - living.lastCultivateSave > 30000) {
+      saveLivingField();
+      living.lastCultivateSave = Date.now();
+    }
 
     if (this.bgParticles) {
       this.bgParticles.rotation.y -= dt * 0.02;
@@ -1319,52 +1353,29 @@ window.addEventListener('beforeunload', () => {
 // ─────────────────────────────────────────────────────────────
 // Living Forms integration (the unheard-of direction)
 // ─────────────────────────────────────────────────────────────
-import { LivingForm } from './visual/LivingForm.js';
-
 const living = {
   forms: [],          // LivingForm instances
   cultivate: false,   // autonomous evolution loop
   lastCultivateSave: 0
 };
 
-// Monkey-patch / extend the existing visual engine after it is created
+// Attach the field registry without wrapping the animation loop.
+// Shapes are registered at creation; this also adopts any pre-existing entries.
 function attachLivingSystem(visualEngine) {
   if (!visualEngine) return;
-
-  // When a shape is added through the normal palette, wrap it as LivingForm
-  const originalAddShape = visualEngine.addShape?.bind(visualEngine);
-  if (originalAddShape) {
-    visualEngine.addShape = function(type) {
-      const entry = originalAddShape(type);
-      if (entry && entry.mesh) {
-        const lf = new LivingForm({
-          type,
-          color1: state.primaryColor,
-          color2: state.secondaryColor,
-          mesh: entry.mesh
-        });
-        lf.baseScale = entry.baseScale || entry.mesh.scale.x;
-        living.forms.push(lf);
-        entry.livingId = lf.id;
-        console.log('[Living] New organism born:', lf.id, type);
-      }
-      return entry;
-    };
-  }
-
-  // Hook into the animation loop by wrapping animate if possible
-  const originalAnimate = visualEngine.animate?.bind(visualEngine);
-  if (originalAnimate) {
-    visualEngine.animate = function() {
-      // Call original first so rendering still happens
-      // (we inject living tick just before render by also running here)
-      const bands = visualEngine.bands?.(state.audio?.fft()) || { bass: 0, mid: 0, high: 0 };
-      living.forms.forEach(f => f.tick(0.016, bands, state.pulse));
-      originalAnimate();
-    };
-  }
-
-  // Expose for UI
+  visualEngine.shapes.forEach((entry) => {
+    if (entry.livingId || !entry.mesh) return;
+    const form = new LivingForm({
+      type: entry.type,
+      color1: entry.color1 || state.primaryColor,
+      color2: entry.color2 || state.secondaryColor,
+      mesh: entry.mesh
+    });
+    form.baseScale = entry.baseScale || entry.mesh.scale.x;
+    entry.livingId = form.id;
+    entry.baseTransform ||= captureBaseTransform(entry.mesh);
+    living.forms.push(form);
+  });
   window.__living = living;
 }
 
@@ -1378,19 +1389,10 @@ function toggleCultivate() {
   }
   if (living.cultivate) {
     uiSound?.whoosh?.();
-    // Gentle background evolution even when not playing
-    if (!window.__cultivateInterval) {
-      window.__cultivateInterval = setInterval(() => {
-        if (!living.cultivate) return;
-        const bands = { bass: 0.1 + Math.random() * 0.15, mid: 0.1 + Math.random() * 0.1, high: Math.random() * 0.08 };
-        living.forms.forEach(f => f.tick(0.25, bands, state.pulse));
-        // Periodic autosave of the field
-        if (Date.now() - living.lastCultivateSave > 30000) {
-          saveLivingField();
-          living.lastCultivateSave = Date.now();
-        }
-      }, 250);
-    }
+    // Evolution is advanced by the visible frame owner using measured dt.
+    living.lastCultivateSave = Date.now();
+  } else {
+    saveLivingField();
   }
 }
 
@@ -1435,7 +1437,25 @@ document.addEventListener('DOMContentLoaded', () => {
               const raw = localStorage.getItem('artflow-living-field');
               if (raw) {
                 const data = JSON.parse(raw);
-                console.log('[Living] Restored field with', data.forms?.length || 0, 'organisms');
+                if (data.schema === 'artflow-organism-field-v1' && Array.isArray(data.forms)) {
+                  data.forms.forEach((record, index) => {
+                    let entry = visual.shapes[index];
+                    if (!entry) entry = visual.addShape(record.type || 'icosahedron');
+                    const previousId = entry.livingId;
+                    if (previousId) living.forms = living.forms.filter((form) => form.id !== previousId);
+                    const restored = LivingForm.fromJSON(record, () => entry.mesh);
+                    if (record.position && entry.mesh) {
+                      entry.mesh.position.set(record.position.x || 0, record.position.y || 0, record.position.z || 0);
+                    }
+                    if (entry.mesh) entry.mesh.scale.setScalar(restored.baseScale || entry.baseScale);
+                    entry.baseScale = restored.baseScale || entry.baseScale;
+                    entry.baseTransform = captureBaseTransform(entry.mesh);
+                    entry.livingId = restored.id;
+                    restored.mesh = entry.mesh;
+                    living.forms.push(restored);
+                  });
+                  console.log('[Living] Restored field with', data.forms.length, 'organisms');
+                }
               }
             } catch (_) {}
           }
