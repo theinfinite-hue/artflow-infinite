@@ -368,7 +368,7 @@ export function getParticleFeatureAddresses(family, {
     ['latitudeSegments', latitudeSegments, 256],
     ['longitudeSegments', longitudeSegments, 512],
     ['radialSegments', radialSegments, 256],
-    ['facetDetail', facetDetail, 3]
+    ['facetDetail', facetDetail, 2]
   ]) {
     if (!Number.isInteger(value) || value < 1 || value > max) {
       throw new RangeError(name + ' must be an integer from 1 to ' + max);
