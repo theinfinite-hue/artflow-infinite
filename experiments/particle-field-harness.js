@@ -16,9 +16,19 @@ if (!stage || !stateLabel || !metrics || !countLabel || !impulseInput || !impuls
   throw new Error('Particle field harness markup is incomplete');
 }
 
+const params = new URLSearchParams(window.location.search);
+const requestedGrid = Number(params.get('grid') ?? 28);
+const gridSize = Number.isInteger(requestedGrid) && requestedGrid >= 8 && requestedGrid <= 80
+  ? requestedGrid
+  : 28;
+const requestedDpr = Number(params.get('dpr') ?? 1.5);
+const pixelRatioCap = Number.isFinite(requestedDpr) && requestedDpr >= 0.5 && requestedDpr <= 2
+  ? requestedDpr
+  : 1.5;
+
 const field = new ParticleField({
-  columns: 28,
-  rows: 28,
+  columns: gridSize,
+  rows: gridSize,
   seed: 20261225,
   spacing: 0.34,
   jitter: 0.035,
@@ -31,10 +41,10 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#05080f');
 
 const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 80);
-camera.position.set(0, 0, 12);
+camera.position.set(0, 0, Math.max(12, gridSize * 0.43));
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'low-power' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 stage.appendChild(renderer.domElement);
 
@@ -42,7 +52,7 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.minDistance = 5;
-controls.maxDistance = 28;
+controls.maxDistance = 40;
 
 const projection = new ParticleFieldRenderer(field, {
   color: '#37e5ef',
@@ -66,7 +76,7 @@ let frameCount = 0;
 let metricWindowStart = previousFrame;
 let metricDeltaTotal = 0;
 
-countLabel.textContent = `${field.count.toLocaleString()} PARTICLES`;
+countLabel.textContent = `${field.count.toLocaleString()} PARTICLES · DPR CAP ${pixelRatioCap.toFixed(1)}`;
 
 function resize() {
   const width = Math.max(1, stage.clientWidth);
