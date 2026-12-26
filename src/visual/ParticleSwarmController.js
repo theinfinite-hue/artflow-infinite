@@ -456,7 +456,8 @@ export class ParticleSwarmController {
       bundleCount: geometry.bundleCount ?? 1,
       segmentCount: geometry.segmentCount ?? 1,
       latitudeSegments: geometry.latitudeSegments ?? 6,
-      longitudeSegments: geometry.longitudeSegments ?? 12
+      longitudeSegments: geometry.longitudeSegments ?? 12,
+      radialSegments: geometry.radialSegments ?? 4
     });
     if (featureIds.length > MAX_FEATURES_PER_PARTICLE) {
       throw new RangeError('Particle feature count exceeds the reference budget');
@@ -464,12 +465,13 @@ export class ParticleSwarmController {
     const paletteConfig = this.particlePalettes.get(particleId)
       ?? group.palette ?? this.palette;
     const stops = paletteConfig.stops ?? paletteConfig;
+    const colorMode = this.groupColorModes.get(group.id) ?? this.color.mode;
     const speed = this.color.speed;
     let phase = timeSeconds * speed;
-    if (this.color.mode === 'individual' || this.color.mode === 'feature-cycle') {
+    if (colorMode === 'individual' || colorMode === 'feature-cycle') {
       phase += this.palettePhaseOffsets[index];
     }
-    if (this.color.mode === 'spatial-wave') {
+    if (colorMode === 'spatial-wave') {
       const offset = index * 3;
       phase += this.positions[offset] * 0.07 + this.positions[offset + 1] * 0.11;
     }
@@ -482,7 +484,6 @@ export class ParticleSwarmController {
       if (selector.kind === 'face') zoneBySelector.set('face:' + selector.index, zone);
       if (selector.kind === 'segment') zoneBySelector.set('segment:' + (selector.index ?? 0), zone);
     }
-    const colorMode = this.groupColorModes.get(group.id) ?? this.color.mode;
     const featureColors = deriveFeatureColors(stops, featureIds, {
       phase,
       cycles: 1,
@@ -503,6 +504,19 @@ export class ParticleSwarmController {
         zone = endpoint ? instance.template.bodyZones.find((item) => (
           item.selector.kind === 'segment' && item.selector.endpoint === endpoint
         )) : null;
+      }
+      if (!zone && feature.id.startsWith('shell:')) {
+        const shellIndex = Number(feature.id.slice('shell:'.length));
+        const shellCount = geometry.radialSegments ?? 4;
+        const radius = (shellIndex + 0.5) / shellCount;
+        zone = instance.template.bodyZones.find((item) => (
+          item.selector.kind === 'radial' && item.selector.range
+          && radius >= item.selector.range[0] && radius <= item.selector.range[1]
+        ));
+      }
+      if (!zone && feature.id === 'surface:all') {
+        zone = instance.template.bodyZones.find((item) => item.selector.kind === 'radial'
+          && item.selector.range?.[0] <= 1 && item.selector.range?.[1] >= 1);
       }
       if (!zone && feature.id.endsWith(':body')) {
         zone = instance.template.bodyZones.find((item) => item.selector.kind === 'axial')
