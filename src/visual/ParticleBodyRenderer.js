@@ -69,6 +69,31 @@ export function createParticleShaderMaterial({
  * Convert a geometry-factory result into a detachable Three.js scene object.
  * dispose() is idempotent and disposes each adapter-owned resource once.
  */
+function validateParticleGeometry(geometry, label) {
+  const expected = {
+    position: 3,
+    color: 3,
+    particleAlpha: 1,
+    particleEmission: 1,
+    particleFeatureIndex: 1
+  };
+  const position = geometry.getAttribute('position');
+  if (!position || position.itemSize !== 3 || position.count < 1) {
+    throw new TypeError(label + ' needs a non-empty vec3 position attribute');
+  }
+  for (const [name, itemSize] of Object.entries(expected)) {
+    const attribute = geometry.getAttribute(name);
+    if (!attribute || attribute.itemSize !== itemSize || attribute.count !== position.count) {
+      throw new TypeError(label + ' needs a matching ' + name + ' attribute');
+    }
+    for (let i = 0; i < attribute.array.length; i += 1) {
+      if (!Number.isFinite(attribute.array[i])) {
+        throw new RangeError(label + ' ' + name + ' attribute contains a non-finite value');
+      }
+    }
+  }
+}
+
 export function createParticleBodyObject(geometryResult, materialOptions = {}) {
   if (!geometryResult || !['triangle', 'orb', 'line'].includes(geometryResult.family)) {
     throw new TypeError('Unsupported feature-addressable particle geometry family');
@@ -76,9 +101,11 @@ export function createParticleBodyObject(geometryResult, materialOptions = {}) {
   if (!geometryResult.body?.isBufferGeometry) {
     throw new TypeError('Particle geometry result must include a BufferGeometry body');
   }
+  validateParticleGeometry(geometryResult.body, 'Particle body');
   if (geometryResult.family === 'triangle' && !geometryResult.edges?.isBufferGeometry) {
     throw new TypeError('Triangle geometry result must include edge BufferGeometry');
   }
+  if (geometryResult.family === 'triangle') validateParticleGeometry(geometryResult.edges, 'Triangle edges');
 
   const material = createParticleShaderMaterial(materialOptions);
   const object = new THREE.Group();
