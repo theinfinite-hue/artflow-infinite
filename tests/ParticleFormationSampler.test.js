@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {
   sampleMeshSurfacePoints,
-  sampleCurvePoints
+  sampleCurvePoints,
+  sampleDensityVolumePoints
 } from '../src/visual/ParticleFormationSampler.js';
 import { ParticleSwarmController } from '../src/visual/ParticleSwarmController.js';
 import { createParticleTemplate } from '../src/visual/ParticleSystemSpec.js';
@@ -84,4 +85,44 @@ test('rejects invalid mesh data and sample budgets', () => {
   assert.throws(() => sampleMeshSurfacePoints(new THREE.PlaneGeometry(), 4, { matrix: {} }), /THREE.Matrix4/);
   assert.throws(() => sampleMeshSurfacePoints(new THREE.PlaneGeometry(), 4, { normalOffset: Infinity }), /normalOffset/);
   degenerate.dispose();
+});
+
+
+test('samples voxelized 3D density fields with deterministic weighted occupancy', () => {
+  const volume = {
+    min: { x: -1, y: -1, z: -1 },
+    max: { x: 1, y: 1, z: 1 },
+    dimensions: [2, 2, 2],
+    weights: new Float32Array([1, 0, 0, 0, 0, 0, 0, 0])
+  };
+  const points = sampleDensityVolumePoints(volume, 50, { seed: 77 });
+  const again = sampleDensityVolumePoints(volume, 50, { seed: 77 });
+  assert.ok(points instanceof Float32Array);
+  assert.deepEqual(points, again);
+  for (let i = 0; i < points.length; i += 3) {
+    assert.ok(points[i] >= -1 && points[i] <= 0);
+    assert.ok(points[i + 1] >= -1 && points[i + 1] <= 0);
+    assert.ok(points[i + 2] >= -1 && points[i + 2] <= 0);
+  }
+
+  const uniform = sampleDensityVolumePoints({
+    min: { x: 0, y: 0, z: 0 },
+    max: { x: 1, y: 1, z: 1 },
+    dimensions: [1, 1, 1],
+    weights: [1]
+  }, 10);
+  assert.ok(Array.from(uniform).every((value) => value >= 0 && value <= 1));
+});
+
+test('rejects invalid density grids, bounds, and voxel budgets', () => {
+  const base = {
+    min: { x: 0, y: 0, z: 0 },
+    max: { x: 1, y: 1, z: 1 },
+    dimensions: [2, 2, 2],
+    weights: new Float32Array(8).fill(1)
+  };
+  assert.throws(() => sampleDensityVolumePoints({ ...base, weights: [1, -1, 1, 1, 1, 1, 1, 1] }, 10), /non-negative/);
+  assert.throws(() => sampleDensityVolumePoints({ ...base, weights: new Float32Array(8) }, 10), /positive weight/);
+  assert.throws(() => sampleDensityVolumePoints({ ...base, dimensions: [512, 512, 512] }, 10), /voxel budget/);
+  assert.throws(() => sampleDensityVolumePoints({ ...base, max: { x: 0, y: 1, z: 1 } }, 10), /positive extents/);
 });
