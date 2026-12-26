@@ -4,16 +4,19 @@ import * as THREE from 'three';
 import { ParticleField } from '../src/visual/ParticleField.js';
 import { ParticleFieldRenderer } from '../src/visual/ParticleFieldRenderer.js';
 
+const expectedPositions = (field) => Array.from(field.x).flatMap((x, index) => [
+  x,
+  field.y[index],
+  field.z[index]
+]);
+
 test('projects field coordinates into one reusable Three.js Points buffer', () => {
   const field = new ParticleField({ columns: 4, rows: 3, seed: 12, jitter: 0 });
   const renderer = new ParticleFieldRenderer(field, { color: 0x37e5ef, size: 0.04 });
 
   assert.equal(renderer.points.isPoints, true);
   assert.equal(renderer.geometry.getAttribute('position').count, field.count);
-  assert.deepEqual(
-    Array.from(renderer.positions),
-    field.x.flatMap((x, index) => [x, field.y[index], field.z[index]])
-  );
+  assert.deepEqual(Array.from(renderer.positions), expectedPositions(field));
 
   const buffer = renderer.positions;
   const attribute = renderer.positionAttribute;
@@ -24,10 +27,7 @@ test('projects field coordinates into one reusable Three.js Points buffer', () =
   assert.equal(renderer.positions, buffer, 'updates must reuse the typed array');
   assert.equal(renderer.positionAttribute, attribute, 'updates must reuse the GPU attribute');
   assert.ok(renderer.positionAttribute.version > 1);
-  assert.deepEqual(
-    Array.from(renderer.positions),
-    field.x.flatMap((x, index) => [x, field.y[index], field.z[index]])
-  );
+  assert.deepEqual(Array.from(renderer.positions), expectedPositions(field));
   renderer.dispose();
 });
 
