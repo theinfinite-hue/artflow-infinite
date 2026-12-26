@@ -42,7 +42,7 @@ function createConservativeBounds(field) {
   const radius = Math.hypot(
     (maxX - minX) / 2,
     (maxY - minY) / 2,
-    field.maxDisplacement
+    Math.fround(field.maxDisplacement)
   );
   return new THREE.Sphere(new THREE.Vector3(centerX, centerY, 0), radius);
 }
