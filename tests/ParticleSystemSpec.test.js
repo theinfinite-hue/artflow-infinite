@@ -87,7 +87,7 @@ test('S/M/L tiers resolve to ordered sizes while continuous aspect scaling remai
   const large = resolveParticleSize(template, 'L');
   assert.ok(small.uniform < medium.uniform && medium.uniform < large.uniform);
   assert.deepEqual(medium.xyz, [0.2, 0.4, 0.1]);
-  assert.throws(() => resolveParticleSize(template, 'XL'), /S\\/M\\/L/);
+  assert.throws(() => resolveParticleSize(template, 'XL'), (error) => error.message.includes('S/M/L'));
 });
 
 test('line bundles generate bounded parallel, radial, fan and woven segment buffers', () => {
