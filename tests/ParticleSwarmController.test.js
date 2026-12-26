@@ -471,6 +471,7 @@ test('individual feature palettes override only one address and preserve inherit
   const before = swarm.getFeatureColors(particleId, 0);
   const inheritedFace = before.find((feature) => feature.id === 'face:0');
   const inheritedVertex = before.find((feature) => feature.id === 'vertex:0');
+  const inheritedVertex1 = before.find((feature) => feature.id === 'vertex:1');
 
   swarm.setParticleFeaturePalette(particleId, 'vertex:0', [
     { at: 0, color: '#00ffff' },
@@ -479,7 +480,7 @@ test('individual feature palettes override only one address and preserve inherit
   const edited = swarm.getFeatureColors(particleId, 0);
   assert.equal(edited.find((feature) => feature.id === 'vertex:0').color, '#00ffff');
   assert.equal(edited.find((feature) => feature.id === 'face:0').color, inheritedFace.color);
-  assert.equal(edited.find((feature) => feature.id === 'vertex:1').color, inheritedVertex.color);
+  assert.equal(edited.find((feature) => feature.id === 'vertex:1').color, inheritedVertex1.color);
 
   assert.equal(swarm.clearParticleFeaturePalette(particleId, 'vertex:0'), true);
   assert.equal(swarm.getFeatureColors(particleId, 0).find((feature) => feature.id === 'vertex:0').color,
