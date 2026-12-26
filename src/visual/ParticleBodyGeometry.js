@@ -337,33 +337,71 @@ function buildSphereDerivedGeometry(family, {
 }
 
 function buildFacetGeometry({ featureColors = [], radius = 0.5, detail = 1 } = {}) {
-  if (!Number.isFinite(radius) || radius <= 0 || !Number.isInteger(detail) || detail < 0 || detail > 4) {
+  if (!Number.isFinite(radius) || radius <= 0 || !Number.isInteger(detail) || detail < 0 || detail > 3) {
     throw new RangeError('Facet radius or detail is outside supported limits');
   }
   const map = colorMap(featureColors);
-  const geometry = new THREE.IcosahedronGeometry(radius, detail).toNonIndexed();
+  const indexedGeometry = new THREE.IcosahedronGeometry(radius, detail);
+  const geometry = indexedGeometry.toNonIndexed();
+  indexedGeometry.dispose();
   const positions = geometry.getAttribute('position');
+  const faceCount = positions.count / 3;
   const colors = new Float32Array(positions.count * 3);
   const alpha = new Float32Array(positions.count);
   const emission = new Float32Array(positions.count);
   const featureIndex = new Float32Array(positions.count);
-  for (let i = 0; i < positions.count; i += 1) {
-    const faceIndex = Math.floor(i / 3);
-    const selected = feature(map, 'face:' + faceIndex, feature(map, 'face:all', feature(map, 'surface:all')));
-    writeColor(colors, i, selected.color);
-    alpha[i] = selected.alpha;
-    emission[i] = selected.emission;
-    featureIndex[i] = faceIndex;
+  const edgePositions = new Float32Array(faceCount * 3 * 2 * 3);
+  const edgeColors = new Float32Array(faceCount * 3 * 2 * 3);
+  const edgeAlpha = new Float32Array(faceCount * 3 * 2);
+  const edgeEmission = new Float32Array(faceCount * 3 * 2);
+  const edgeFeatureIndex = new Float32Array(faceCount * 3 * 2);
+  const pairs = [[0, 1], [1, 2], [2, 0]];
+
+  for (let faceIndex = 0; faceIndex < faceCount; faceIndex += 1) {
+    const faceColor = feature(map, 'face:' + faceIndex,
+      feature(map, 'face:all', feature(map, 'surface:all')));
+    for (let vertex = 0; vertex < 3; vertex += 1) {
+      const sourceIndex = faceIndex * 3 + vertex;
+      writeColor(colors, sourceIndex, faceColor.color);
+      alpha[sourceIndex] = faceColor.alpha;
+      emission[sourceIndex] = faceColor.emission;
+      featureIndex[sourceIndex] = faceIndex;
+    }
+    pairs.forEach(([from, to], edgeWithinFace) => {
+      const edgeIndex = faceIndex * 3 + edgeWithinFace;
+      const edgeColor = feature(map, 'edge:' + edgeIndex, feature(map, 'edge:all', faceColor));
+      [from, to].forEach((vertex, endpoint) => {
+        const targetIndex = edgeIndex * 2 + endpoint;
+        const sourceIndex = faceIndex * 3 + vertex;
+        edgePositions.set([
+          positions.getX(sourceIndex),
+          positions.getY(sourceIndex),
+          positions.getZ(sourceIndex)
+        ], targetIndex * 3);
+        writeColor(edgeColors, targetIndex, edgeColor.color);
+        edgeAlpha[targetIndex] = edgeColor.alpha;
+        edgeEmission[targetIndex] = edgeColor.emission;
+        edgeFeatureIndex[targetIndex] = edgeIndex;
+      });
+    });
   }
+
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geometry.setAttribute('particleAlpha', new THREE.BufferAttribute(alpha, 1));
   geometry.setAttribute('particleEmission', new THREE.BufferAttribute(emission, 1));
   geometry.setAttribute('particleFeatureIndex', new THREE.BufferAttribute(featureIndex, 1));
   geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
-  return { family: 'facet', body: geometry, featureAddresses: ['face:all', 'edge:all', 'surface:all'] };
+  const edges = installAttributes(new THREE.BufferGeometry(),
+    edgePositions, edgeColors, edgeAlpha, edgeEmission, edgeFeatureIndex);
+  edges.computeBoundingSphere();
+  const featureAddresses = ['surface:all', 'volume:all', 'face:all', 'edge:all'];
+  for (let face = 0; face < faceCount; face += 1) {
+    featureAddresses.push('face:' + face);
+    for (let edge = 0; edge < 3; edge += 1) featureAddresses.push('edge:' + (face * 3 + edge));
+  }
+  return { family: 'facet', body: geometry, edges, featureAddresses };
 }
-
 function buildFilamentGeometry({
   featureColors = [],
   length = 1,
