@@ -39,6 +39,7 @@ export class ParticleField {
     this.y = new Float32Array(this.count);
     this.z = new Float32Array(this.count);
     this.velocity = new Float32Array(this.count);
+    this._nextVelocity = new Float32Array(this.count);
     this.ids = new Uint32Array(this.count);
     this._random = createRandom(this.seed);
 
@@ -87,7 +88,7 @@ export class ParticleField {
     const dt = Math.min(deltaSeconds, 1 / 30);
     const laplacianScale = this.waveSpeed * this.waveSpeed / (this.spacing * this.spacing);
     const dampingFactor = Math.exp(-this.damping * dt);
-    const nextVelocity = new Float32Array(this.count);
+    const nextVelocity = this._nextVelocity;
 
     for (let row = 0; row < this.rows; row += 1) {
       for (let column = 0; column < this.columns; column += 1) {
@@ -106,14 +107,15 @@ export class ParticleField {
     }
 
     for (let i = 0; i < this.count; i += 1) {
-      this.velocity[i] = nextVelocity[i];
       this.z[i] = clamp(this.z[i] + nextVelocity[i] * dt, -this.maxDisplacement, this.maxDisplacement);
     }
+    this.velocity.set(nextVelocity);
   }
 
   reset() {
     this.z.fill(0);
     this.velocity.fill(0);
+    this._nextVelocity.fill(0);
   }
 
   toJSON() {
