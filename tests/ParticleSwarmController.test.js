@@ -457,3 +457,46 @@ test('rejects mismatched, non-finite, or oversized point formations', () => {
   assert.throws(() => swarm.setFormationFromPoints(new Float32Array([0, 0, 0, NaN, 0, 0])), /finite/);
   assert.throws(() => swarm.setFormationFromPoints(new Float32Array(300003)), /100000/);
 });
+
+
+test('individual feature palettes override only one address and preserve inherited palette behavior', () => {
+  const templates = makeTemplates();
+  const swarm = new ParticleSwarmController({
+    seed: 12,
+    formation: { type: 'ring', radius: 1 },
+    palette,
+    members: [{ id: 'triangles', template: templates.triangle, count: 2 }]
+  });
+  const particleId = 'triangles:0';
+  const before = swarm.getFeatureColors(particleId, 0);
+  const inheritedFace = before.find((feature) => feature.id === 'face:0');
+  const inheritedVertex = before.find((feature) => feature.id === 'vertex:0');
+
+  swarm.setParticleFeaturePalette(particleId, 'vertex:0', [
+    { at: 0, color: '#00ffff' },
+    { at: 1, color: '#00ffff' }
+  ]);
+  const edited = swarm.getFeatureColors(particleId, 0);
+  assert.equal(edited.find((feature) => feature.id === 'vertex:0').color, '#00ffff');
+  assert.equal(edited.find((feature) => feature.id === 'face:0').color, inheritedFace.color);
+  assert.equal(edited.find((feature) => feature.id === 'vertex:1').color, inheritedVertex.color);
+
+  assert.equal(swarm.clearParticleFeaturePalette(particleId, 'vertex:0'), true);
+  assert.equal(swarm.getFeatureColors(particleId, 0).find((feature) => feature.id === 'vertex:0').color,
+    inheritedVertex.color);
+  assert.equal(swarm.clearParticleFeaturePalettes(particleId), false);
+});
+
+test('feature palette editing validates particle and concrete feature addresses', () => {
+  const templates = makeTemplates();
+  const swarm = new ParticleSwarmController({
+    palette,
+    members: [{ id: 'triangles', template: templates.triangle, count: 1 }]
+  });
+  const stops = [{ at: 0, color: '#fff000' }, { at: 1, color: '#fff000' }];
+  assert.throws(() => swarm.setParticleFeaturePalette('missing:0', 'vertex:0', stops), /Unknown particle/);
+  assert.throws(() => swarm.setParticleFeaturePalette('triangles:0', 'shell:0', stops), /Unknown feature address/);
+  assert.throws(() => swarm.setParticleFeaturePalette('triangles:0', 'vertex:0', [
+    { at: 0.5, color: '#fff000' }, { at: 0.5, color: '#000000' }
+  ]), /unique, ascending/);
+});
