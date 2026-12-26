@@ -301,14 +301,16 @@ export function getParticleFeatureAddresses(family, {
   bundleCount = 1,
   segmentCount = 1,
   latitudeSegments = 6,
-  longitudeSegments = 12
+  longitudeSegments = 12,
+  radialSegments = 4
 } = {}) {
   if (!PARTICLE_FAMILIES[family]) throw new TypeError('Unknown particle family');
   for (const [name, value, max] of [
     ['bundleCount', bundleCount, 4096],
     ['segmentCount', segmentCount, 4096],
     ['latitudeSegments', latitudeSegments, 256],
-    ['longitudeSegments', longitudeSegments, 512]
+    ['longitudeSegments', longitudeSegments, 512],
+    ['radialSegments', radialSegments, 256]
   ]) {
     if (!Number.isInteger(value) || value < 1 || value > max) {
       throw new RangeError(name + ' must be an integer from 1 to ' + max);
@@ -325,6 +327,7 @@ export function getParticleFeatureAddresses(family, {
 
   if (family === 'orb' || family === 'nucleus' || family === 'droplet') {
     const addresses = ['surface:all', 'volume:all', 'pole:north', 'pole:south'];
+    for (let i = 0; i < radialSegments; i += 1) addresses.push('shell:' + i);
     for (let i = 0; i < latitudeSegments; i += 1) addresses.push('latitude:' + i);
     for (let i = 0; i < longitudeSegments; i += 1) addresses.push('longitude:' + i);
     return addresses;
