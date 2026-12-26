@@ -239,3 +239,355 @@ export function buildLineParticleGeometry({
     ))
   };
 }
+
+
+function installSurfaceChannels(geometry, map, sampler) {
+  const positions = geometry.getAttribute('position');
+  const uv = geometry.getAttribute('uv');
+  const count = positions.count;
+  const colors = new Float32Array(count * 3);
+  const alpha = new Float32Array(count);
+  const emission = new Float32Array(count);
+  const featureIndex = new Float32Array(count);
+  for (let i = 0; i < count; i += 1) {
+    const sample = sampler({
+      index: i,
+      x: positions.getX(i),
+      y: positions.getY(i),
+      z: positions.getZ(i),
+      u: uv?.getX(i) ?? 0,
+      v: uv?.getY(i) ?? 0
+    });
+    const selected = sample.feature
+      ? feature(map, sample.feature, sample.fallback ?? feature(map, 'surface:all'))
+      : (sample.fallback ?? feature(map, 'surface:all'));
+    writeColor(colors, i, selected.color);
+    alpha[i] = selected.alpha;
+    emission[i] = selected.emission;
+    featureIndex[i] = sample.index ?? 0;
+  }
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geometry.setAttribute('particleAlpha', new THREE.BufferAttribute(alpha, 1));
+  geometry.setAttribute('particleEmission', new THREE.BufferAttribute(emission, 1));
+  geometry.setAttribute('particleFeatureIndex', new THREE.BufferAttribute(featureIndex, 1));
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+function buildSphereDerivedGeometry(family, {
+  featureColors = [],
+  radius = 0.5,
+  widthSegments = 24,
+  heightSegments = 12,
+  radialSegments = 4,
+  taper = 0,
+  length = 1
+} = {}) {
+  if (!Number.isFinite(radius) || radius <= 0 || !Number.isFinite(length) || length <= 0
+    || !Number.isFinite(taper) || taper < 0 || taper > 0.95) {
+    throw new RangeError('Sphere-derived dimensions or taper are outside supported limits');
+  }
+  const map = colorMap(featureColors);
+  const geometry = new THREE.SphereGeometry(radius, widthSegments, heightSegments);
+  const positions = geometry.getAttribute('position');
+  const uv = geometry.getAttribute('uv');
+  const surface = feature(map, 'surface:all');
+  const outerShell = feature(map, 'shell:' + (radialSegments - 1), surface);
+  for (let i = 0; i < positions.count; i += 1) {
+    const y = positions.getY(i) / radius;
+    const radialScale = 1 - taper * Math.max(0, y);
+    positions.setXYZ(i,
+      positions.getX(i) * radialScale,
+      positions.getY(i) * length,
+      positions.getZ(i) * radialScale);
+  }
+  positions.needsUpdate = true;
+  const colors = new Float32Array(positions.count * 3);
+  const alpha = new Float32Array(positions.count);
+  const emission = new Float32Array(positions.count);
+  const featureIndex = new Float32Array(positions.count);
+  for (let i = 0; i < positions.count; i += 1) {
+    const u = uv.getX(i);
+    const v = uv.getY(i);
+    const longitude = Math.floor(u * widthSegments) % widthSegments;
+    const latitude = Math.min(heightSegments - 1, Math.floor((1 - v) * heightSegments));
+    const pole = v >= 0.98 ? 'pole:north' : v <= 0.02 ? 'pole:south' : null;
+    const longitudinal = feature(map, 'longitude:' + longitude, surface);
+    const latitudinal = feature(map, 'latitude:' + latitude, surface);
+    const polar = pole ? feature(map, pole, surface) : surface;
+    const combined = mixFeature(
+      mixFeature(surface, longitudinal, 0.3),
+      mixFeature(latitudinal, polar, 0.3),
+      0.5
+    );
+    const finalColor = mixFeature(combined, outerShell, 0.2);
+    writeColor(colors, i, finalColor.color);
+    alpha[i] = finalColor.alpha;
+    emission[i] = finalColor.emission;
+    featureIndex[i] = latitude * widthSegments + longitude;
+  }
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geometry.setAttribute('particleAlpha', new THREE.BufferAttribute(alpha, 1));
+  geometry.setAttribute('particleEmission', new THREE.BufferAttribute(emission, 1));
+  geometry.setAttribute('particleFeatureIndex', new THREE.BufferAttribute(featureIndex, 1));
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+  return { family, body: geometry, featureAddresses: ['surface:all', 'volume:all', 'pole:north', 'pole:south'] };
+}
+
+function buildFacetGeometry({ featureColors = [], radius = 0.5, detail = 1 } = {}) {
+  if (!Number.isFinite(radius) || radius <= 0 || !Number.isInteger(detail) || detail < 0 || detail > 4) {
+    throw new RangeError('Facet radius or detail is outside supported limits');
+  }
+  const map = colorMap(featureColors);
+  const geometry = new THREE.IcosahedronGeometry(radius, detail).toNonIndexed();
+  const positions = geometry.getAttribute('position');
+  const colors = new Float32Array(positions.count * 3);
+  const alpha = new Float32Array(positions.count);
+  const emission = new Float32Array(positions.count);
+  const featureIndex = new Float32Array(positions.count);
+  for (let i = 0; i < positions.count; i += 1) {
+    const faceIndex = Math.floor(i / 3);
+    const selected = feature(map, 'face:' + faceIndex, feature(map, 'face:all', feature(map, 'surface:all')));
+    writeColor(colors, i, selected.color);
+    alpha[i] = selected.alpha;
+    emission[i] = selected.emission;
+    featureIndex[i] = faceIndex;
+  }
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geometry.setAttribute('particleAlpha', new THREE.BufferAttribute(alpha, 1));
+  geometry.setAttribute('particleEmission', new THREE.BufferAttribute(emission, 1));
+  geometry.setAttribute('particleFeatureIndex', new THREE.BufferAttribute(featureIndex, 1));
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+  return { family: 'facet', body: geometry, featureAddresses: ['face:all', 'edge:all', 'surface:all'] };
+}
+
+function buildFilamentGeometry({
+  featureColors = [],
+  length = 1,
+  tubeRadius = 0.025,
+  segmentCount = 8,
+  radialSegments = 6,
+  taper = 0.8
+} = {}) {
+  if (![length, tubeRadius, taper].every(Number.isFinite) || length <= 0 || tubeRadius <= 0
+    || taper < 0 || taper > 1 || !Number.isInteger(segmentCount) || segmentCount < 1 || segmentCount > 256
+    || !Number.isInteger(radialSegments) || radialSegments < 3 || radialSegments > 64) {
+    throw new RangeError('Filament dimensions are outside supported limits');
+  }
+  const map = colorMap(featureColors);
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-length / 2, 0, 0),
+    new THREE.Vector3(-length / 6, tubeRadius * 2, 0),
+    new THREE.Vector3(length / 6, -tubeRadius * 2, 0),
+    new THREE.Vector3(length / 2, 0, 0)
+  ]);
+  const geometry = new THREE.TubeGeometry(curve, segmentCount, tubeRadius, radialSegments, false);
+  const positions = geometry.getAttribute('position');
+  const uv = geometry.getAttribute('uv');
+  const colors = new Float32Array(positions.count * 3);
+  const alpha = new Float32Array(positions.count);
+  const emission = new Float32Array(positions.count);
+  const featureIndex = new Float32Array(positions.count);
+  const strand = feature(map, 'strand:0:body', feature(map, 'surface:all'));
+  for (let i = 0; i < positions.count; i += 1) {
+    const t = Math.max(0, Math.min(0.999999, uv.getX(i)));
+    const segment = Math.min(segmentCount - 1, Math.floor(t * segmentCount));
+    const start = feature(map, 'strand:0:segment:' + segment + ':start', strand);
+    const end = feature(map, 'strand:0:segment:' + segment + ':end', strand);
+    const selected = mixFeature(start, end, (t * segmentCount) % 1);
+    const taperScale = 1 - taper * Math.abs(t * 2 - 1) * 0.35;
+    const center = curve.getPoint(t);
+    const p = new THREE.Vector3().fromBufferAttribute(positions, i);
+    p.sub(center).multiplyScalar(taperScale).add(center);
+    positions.setXYZ(i, p.x, p.y, p.z);
+    writeColor(colors, i, selected.color);
+    alpha[i] = selected.alpha;
+    emission[i] = selected.emission;
+    featureIndex[i] = segment;
+  }
+  positions.needsUpdate = true;
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geometry.setAttribute('particleAlpha', new THREE.BufferAttribute(alpha, 1));
+  geometry.setAttribute('particleEmission', new THREE.BufferAttribute(emission, 1));
+  geometry.setAttribute('particleFeatureIndex', new THREE.BufferAttribute(featureIndex, 1));
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+  return { family: 'filament', body: geometry, featureAddresses: ['strand:0:body'] };
+}
+
+function buildMembraneGeometry({
+  featureColors = [],
+  width = 1,
+  height = 1,
+  widthSegments = 12,
+  heightSegments = 12,
+  folds = 2,
+  thickness = 0.005
+} = {}) {
+  if (![width, height, thickness, folds].every(Number.isFinite) || width <= 0 || height <= 0
+    || thickness < 0 || !Number.isInteger(widthSegments) || widthSegments < 1 || widthSegments > 128
+    || !Number.isInteger(heightSegments) || heightSegments < 1 || heightSegments > 128) {
+    throw new RangeError('Membrane dimensions are outside supported limits');
+  }
+  const map = colorMap(featureColors);
+  const geometry = new THREE.PlaneGeometry(width, height, widthSegments, heightSegments);
+  const positions = geometry.getAttribute('position');
+  for (let i = 0; i < positions.count; i += 1) {
+    const x = positions.getX(i) / width + 0.5;
+    const y = positions.getY(i) / height + 0.5;
+    positions.setZ(i, Math.sin(x * Math.PI * folds * 2) * Math.sin(y * Math.PI * folds) * thickness);
+  }
+  positions.needsUpdate = true;
+  installSurfaceChannels(geometry, map, ({ u, v }) => {
+    const edge = Math.min(u, 1 - u, v, 1 - v) < 0.035;
+    return { feature: edge ? 'edge:all' : 'face:all', fallback: feature(map, 'surface:all') };
+  });
+  geometry.computeVertexNormals();
+  return { family: 'membrane', body: geometry, featureAddresses: ['surface:all', 'edge:all', 'face:all'] };
+}
+
+function buildVortexGeometry({
+  featureColors = [],
+  majorRadius = 0.4,
+  tubeRadius = 0.06,
+  radialSegments = 8,
+  tubularSegments = 48,
+  arc = Math.PI * 2
+} = {}) {
+  if (![majorRadius, tubeRadius, arc].every(Number.isFinite) || majorRadius <= 0 || tubeRadius <= 0
+    || arc <= 0 || arc > Math.PI * 2 || !Number.isInteger(radialSegments) || radialSegments < 3
+    || radialSegments > 64 || !Number.isInteger(tubularSegments) || tubularSegments < 8
+    || tubularSegments > 512) {
+    throw new RangeError('Vortex dimensions are outside supported limits');
+  }
+  const map = colorMap(featureColors);
+  const geometry = new THREE.TorusGeometry(majorRadius, tubeRadius, radialSegments, tubularSegments, arc);
+  installSurfaceChannels(geometry, map, ({ u, v }) => {
+    const segment = Math.min(tubularSegments - 1, Math.floor(u * tubularSegments));
+    const selected = feature(map, 'segment:' + segment,
+      feature(map, 'surface:all', feature(map, 'face:all')));
+    return { feature: v < 0.08 || v > 0.92 ? 'edge:all' : 'surface:all', fallback: selected, index: segment };
+  });
+  return { family: 'vortex', body: geometry, featureAddresses: ['surface:all', 'edge:all', 'segment:0'] };
+}
+
+function buildGlyphGeometry({
+  featureColors = [],
+  radius = 0.5,
+  points = 6,
+  innerRadius = 0.55
+} = {}) {
+  if (!Number.isFinite(radius) || radius <= 0 || !Number.isInteger(points) || points < 3 || points > 64
+    || !Number.isFinite(innerRadius) || innerRadius <= 0 || innerRadius >= 1) {
+    throw new RangeError('Glyph dimensions are outside supported limits');
+  }
+  const map = colorMap(featureColors);
+  const shape = new THREE.Shape();
+  for (let i = 0; i < points * 2; i += 1) {
+    const angle = (i / (points * 2)) * Math.PI * 2 - Math.PI / 2;
+    const r = radius * (i % 2 === 0 ? 1 : innerRadius);
+    const x = Math.cos(angle) * r;
+    const y = Math.sin(angle) * r;
+    if (i === 0) shape.moveTo(x, y);
+    else shape.lineTo(x, y);
+  }
+  shape.closePath();
+  const geometry = new THREE.ShapeGeometry(shape, 4);
+  installSurfaceChannels(geometry, map, () => ({
+    feature: 'fill:body',
+    fallback: feature(map, 'face:all', feature(map, 'surface:all'))
+  }));
+  return { family: 'glyph', body: geometry, featureAddresses: ['contour:outer', 'fill:body', 'stroke:edge'] };
+}
+
+/** Build a concrete Three.js body for every built-in morphology family. */
+export const PARTICLE_BODY_GEOMETRY_FAMILIES = Object.freeze([
+  'nucleus', 'triangle', 'orb', 'facet', 'filament',
+  'line', 'membrane', 'vortex', 'droplet', 'glyph'
+]);
+
+export function buildParticleFamilyGeometry({ template, featureColors = [] } = {}) {
+  if (!template || !PARTICLE_BODY_GEOMETRY_FAMILIES.includes(template.family)) {
+    throw new TypeError('A supported built-in particle template is required');
+  }
+  const geometry = template.geometry ?? {};
+  const commonColors = { featureColors };
+  const radius = geometry.radius ?? template.scale?.base ?? 0.5;
+  if (template.family === 'triangle') return buildTriangleParticleGeometry({ ...commonColors, radius });
+  if (template.family === 'orb') {
+    return buildSphereParticleGeometry({
+      ...commonColors,
+      radius,
+      widthSegments: geometry.longitudeSegments ?? 24,
+      heightSegments: geometry.latitudeSegments ?? 12,
+      radialSegments: geometry.radialSegments ?? 4
+    });
+  }
+  if (template.family === 'line') {
+    return buildLineParticleGeometry({
+      ...commonColors,
+      count: geometry.bundleCount ?? 3,
+      segments: geometry.segmentCount ?? 8,
+      length: geometry.length ?? 1,
+      spacing: geometry.spacing ?? 0.06,
+      pattern: geometry.layout ?? 'parallel'
+    });
+  }
+  if (template.family === 'nucleus' || template.family === 'droplet') {
+    return buildSphereDerivedGeometry(template.family, {
+      ...commonColors,
+      radius,
+      widthSegments: geometry.longitudeSegments ?? 24,
+      heightSegments: geometry.latitudeSegments ?? 12,
+      radialSegments: geometry.radialSegments ?? 4,
+      taper: template.family === 'droplet' ? geometry.taper ?? 0.65 : 0,
+      length: geometry.length ?? 1
+    });
+  }
+  if (template.family === 'facet') {
+    return buildFacetGeometry({ ...commonColors, radius, detail: geometry.detail ?? 1 });
+  }
+  if (template.family === 'filament') {
+    return buildFilamentGeometry({
+      ...commonColors,
+      length: geometry.length ?? 1,
+      tubeRadius: geometry.tubeRadius ?? 0.025,
+      segmentCount: geometry.segmentCount ?? 8,
+      radialSegments: geometry.radialSegments ?? 6,
+      taper: geometry.taper ?? 0.8
+    });
+  }
+  if (template.family === 'membrane') {
+    return buildMembraneGeometry({
+      ...commonColors,
+      width: geometry.width ?? 1,
+      height: geometry.height ?? 1,
+      widthSegments: geometry.widthSegments ?? 12,
+      heightSegments: geometry.heightSegments ?? 12,
+      folds: geometry.folds ?? 2,
+      thickness: geometry.thickness ?? 0.005
+    });
+  }
+  if (template.family === 'vortex') {
+    return buildVortexGeometry({
+      ...commonColors,
+      majorRadius: geometry.majorRadius ?? 0.4,
+      tubeRadius: geometry.tubeRadius ?? 0.06,
+      radialSegments: geometry.radialSegments ?? 8,
+      tubularSegments: geometry.tubularSegments ?? 48,
+      arc: geometry.arc ?? Math.PI * 2
+    });
+  }
+  if (template.family === 'glyph') {
+    return buildGlyphGeometry({
+      ...commonColors,
+      radius,
+      points: geometry.points ?? 6,
+      innerRadius: geometry.innerRadius ?? 0.55
+    });
+  }
+  throw new TypeError('No geometry adapter is registered for family: ' + template.family);
+}
