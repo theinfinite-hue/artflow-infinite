@@ -125,9 +125,9 @@ export function sampleMeshSurfacePoints(geometry, count, {
     const ia = index ? index.getX(base) : base;
     const ib = index ? index.getX(base + 1) : base + 1;
     const ic = index ? index.getX(base + 2) : base + 2;
-    a.copy(readPoint(position, ia, matrix));
-    b.copy(readPoint(position, ib, matrix));
-    c.copy(readPoint(position, ic, matrix));
+    readPointInto(a, position, ia, matrix);
+    readPointInto(b, position, ib, matrix);
+    readPointInto(c, position, ic, matrix);
 
     const root = Math.sqrt(random());
     const second = random();
