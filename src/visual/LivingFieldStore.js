@@ -1,7 +1,7 @@
 export const LIVING_FIELD_SCHEMA = 'artflow-organism-field-v1';
 export const LIVING_FIELD_STORAGE_KEY = 'artflow-living-field';
 export const MAX_SAVED_FORMS = 500;
-export const LIVING_FORM_TYPES = Object.freeze(['metatron', 'flower', 'icosahedron', 'torus', 'merkabah', 'hypercube', 'sphere', 'box', 'octahedron', 'particles']);
+export const LIVING_FORM_TYPES = Object.freeze(['metatron', 'flower', 'icosahedron', 'torus', 'merkabah', 'hypercube', 'sphere', 'box', 'octahedron', 'particles', 'orb']);
 
 export function encodeLivingField(forms, savedAt = new Date().toISOString()) {
   if (!Array.isArray(forms)) throw new TypeError('Living forms must be an array');
@@ -40,6 +40,7 @@ export function decodeLivingField(raw) {
       : null;
     forms.push({
       ...record,
+      type: record.type === 'orb' ? 'sphere' : record.type,
       born: finite(record.born, Date.now()),
       age: Math.max(0, finite(record.age, 0)),
       energy: Math.max(0, Math.min(1.2, finite(record.energy, 0.5))),
