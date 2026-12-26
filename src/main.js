@@ -1359,7 +1359,8 @@ const living = {
   forms: [],          // LivingForm instances, retained for persistence and public API
   cultivate: false,   // autosave mode; simulation always advances in the render loop
   lastCultivateSave: 0,
-  interval: null
+  interval: null,
+  autonomyBeforeCultivate: new Map()
 };
 
 // Monkey-patch / extend the existing visual engine after it is created
@@ -1377,6 +1378,10 @@ function attachLivingSystem(visualEngine) {
     });
     form.baseScale = entry.baseScale || entry.mesh.scale.x || 1;
     living.forms.push(form);
+    if (living.cultivate) {
+      living.autonomyBeforeCultivate.set(form.id, form.autonomy);
+      form.autonomy = Math.min(1, form.autonomy + 0.25);
+    }
     visualEngine.livingFormsByShapeId.set(entry.id, form);
     entry.livingId = form.id;
     return form;
@@ -1386,6 +1391,7 @@ function attachLivingSystem(visualEngine) {
     const form = visualEngine.livingFormsByShapeId.get(entry.id);
     if (!form) return;
     visualEngine.livingFormsByShapeId.delete(entry.id);
+    living.autonomyBeforeCultivate.delete(form.id);
     const index = living.forms.indexOf(form);
     if (index >= 0) living.forms.splice(index, 1);
   };
@@ -1446,6 +1452,21 @@ function toggleCultivate() {
   if (btn) {
     btn.textContent = living.cultivate ? '● CULTIVATING' : 'CULTIVATE';
     btn.classList.toggle('primary', living.cultivate);
+  }
+  if (living.cultivate) {
+    living.forms.forEach((form) => {
+      if (!living.autonomyBeforeCultivate.has(form.id)) {
+        living.autonomyBeforeCultivate.set(form.id, form.autonomy);
+        form.autonomy = Math.min(1, form.autonomy + 0.25);
+      }
+    });
+  } else {
+    living.forms.forEach((form) => {
+      if (living.autonomyBeforeCultivate.has(form.id)) {
+        form.autonomy = living.autonomyBeforeCultivate.get(form.id);
+      }
+    });
+    living.autonomyBeforeCultivate.clear();
   }
   if (living.cultivate) {
     uiSound?.whoosh?.();
