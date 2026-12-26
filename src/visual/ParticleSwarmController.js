@@ -12,6 +12,7 @@ import {
 } from './ParticleSystemSpec.js';
 import { ParticleSwarmCoordinator } from './ParticleSwarm.js';
 import { deriveFeatureColors, sampleCyclicPalette } from './ParticleColor.js';
+import { ParticleEffectGraph } from './ParticleEffectGraph.js';
 
 const MAX_SWARM_PARTICLES = 100000;
 const MAX_FEATURES_PER_PARTICLE = 4096;
@@ -162,7 +163,8 @@ export class ParticleSwarmController {
     color = { mode: 'feature-cycle', speed: 0.08, featureSpread: 1, particleVariation: 0.04 },
     connection = { enabled: true, neighborRadius: 1.25, maxNeighbors: 12 },
     breathing = { amplitude: 0, frequency: 0.5 },
-    maxSignalQueue = 4096
+    maxSignalQueue = 4096,
+    effectGraph = null
   } = {}) {
     if (!Array.isArray(members) || members.length === 0) {
       throw new TypeError('Swarm members must be a non-empty array of template/count entries');
@@ -196,6 +198,9 @@ export class ParticleSwarmController {
     this.palette = palette;
     this.color = { mode: 'feature-cycle', speed: 0.08, featureSpread: 1, particleVariation: 0.04, ...color };
     this.breathing = { amplitude: 0, frequency: 0.5, ...breathing };
+    this.effectGraph = effectGraph ? new ParticleEffectGraph(effectGraph) : null;
+    this.groupEffectGraphs = new Map();
+    this.particleEffectGraphs = new Map();
     this.maxSignalQueue = maxSignalQueue;
     this.groups = members.map(normalizeMember);
     const total = this.groups.reduce((sum, group) => sum + group.count, 0);
@@ -211,6 +216,17 @@ export class ParticleSwarmController {
     this.baseScales = new Float32Array(total * 3);
     this.palettePhaseOffsets = new Float32Array(total);
     this.breathPhaseOffsets = new Float32Array(total);
+    this.effectScaleMultiplier = new Float32Array(total);
+    this.effectScaleMultiplier.fill(1);
+    this.effectAlpha = new Float32Array(total);
+    this.effectAlpha.fill(1);
+    this.effectEmission = new Float32Array(total);
+    this.effectPalettePhase = new Float32Array(total);
+    this.effectRotationX = new Float32Array(total);
+    this.effectRotationY = new Float32Array(total);
+    this.effectRotationZ = new Float32Array(total);
+    this.effectMorphAmount = new Float32Array(total);
+    this.effectTrailAmount = new Float32Array(total);
     this.featureCache = new Map();
     this.particlePalettes = new Map();
     this.particleColorModes = new Map();
@@ -453,6 +469,32 @@ export class ParticleSwarmController {
     this.update(this.lastTimeSeconds ?? 0);
   }
 
+  setEffectGraph(graph) {
+    this.effectGraph = graph ? new ParticleEffectGraph(graph) : null;
+    return this.update(this.lastTimeSeconds ?? 0);
+  }
+
+  setGroupEffectGraph(groupId, graph) {
+    if (!this.groups.some((item) => item.id === groupId)) throw new TypeError('Unknown swarm group: ' + groupId);
+    if (graph) this.groupEffectGraphs.set(groupId, new ParticleEffectGraph(graph));
+    else this.groupEffectGraphs.delete(groupId);
+    return this.update(this.lastTimeSeconds ?? 0);
+  }
+
+  setParticleEffectGraph(particleId, graph) {
+    if (!this.indexById.has(particleId)) throw new TypeError('Unknown particle id: ' + particleId);
+    if (graph) this.particleEffectGraphs.set(particleId, new ParticleEffectGraph(graph));
+    else this.particleEffectGraphs.delete(particleId);
+    return this.update(this.lastTimeSeconds ?? 0);
+  }
+
+  clearParticleEffectGraph(particleId) {
+    if (!this.indexById.has(particleId)) throw new TypeError('Unknown particle id: ' + particleId);
+    const changed = this.particleEffectGraphs.delete(particleId);
+    if (changed) this.update(this.lastTimeSeconds ?? 0);
+    return changed;
+  }
+
   setPalette(palette) {
     validatePalette(palette);
     this.palette = palette;
@@ -528,10 +570,34 @@ export class ParticleSwarmController {
       const offset = i * 3;
       const phase = timeSeconds * frequency * Math.PI * 2 + this.breathPhaseOffsets[i];
       const pulse = 1 + amplitude * Math.sin(phase);
+      const effectGraph = this.particleEffectGraphs.get(instance.id)
+        ?? this.groupEffectGraphs.get(instance.groupId) ?? this.effectGraph;
+      const effect = effectGraph ? effectGraph.evaluate({
+        timeSeconds,
+        particleIndex: i,
+        particleCount: this.count,
+        featureIndex: 0,
+        featureCount: 1,
+        phaseOffset: this.palettePhaseOffsets[i],
+        position: {
+          x: this.positions[offset],
+          y: this.positions[offset + 1],
+          z: this.positions[offset + 2]
+        }
+      }) : {};
+      this.effectScaleMultiplier[i] = effect.scaleMultiplier ?? 1;
+      this.effectAlpha[i] = effect.alpha ?? 1;
+      this.effectEmission[i] = effect.emission ?? 0;
+      this.effectPalettePhase[i] = effect.palettePhase ?? 0;
+      this.effectRotationX[i] = effect.rotationX ?? 0;
+      this.effectRotationY[i] = effect.rotationY ?? 0;
+      this.effectRotationZ[i] = effect.rotationZ ?? 0;
+      this.effectMorphAmount[i] = effect.morphAmount ?? 0;
+      this.effectTrailAmount[i] = effect.trailAmount ?? 0;
       const base = this.baseScales;
-      this.scales[offset] = base[offset] * pulse;
-      this.scales[offset + 1] = base[offset + 1] * pulse;
-      this.scales[offset + 2] = base[offset + 2] * pulse;
+      this.scales[offset] = base[offset] * pulse * this.effectScaleMultiplier[i];
+      this.scales[offset + 1] = base[offset + 1] * pulse * this.effectScaleMultiplier[i];
+      this.scales[offset + 2] = base[offset + 2] * pulse * this.effectScaleMultiplier[i];
     }
     return this;
   }
@@ -580,7 +646,7 @@ export class ParticleSwarmController {
     const colorMode = this.particleColorModes.get(particleId)
       ?? this.groupColorModes.get(group.id) ?? this.color.mode;
     const speed = this.color.speed;
-    let phase = timeSeconds * speed;
+    let phase = timeSeconds * speed + this.effectPalettePhase[index];
     if (colorMode === 'individual' || colorMode === 'feature-cycle') {
       phase += this.palettePhaseOffsets[index];
     }
@@ -604,7 +670,22 @@ export class ParticleSwarmController {
       space: paletteConfig.space ?? 'oklch'
     });
     const featurePalettes = paletteConfig.features ?? {};
-    return featureColors.map((feature) => {
+    return featureColors.map((feature, featureIndex) => {
+      const effectGraph = this.particleEffectGraphs.get(particleId)
+        ?? this.groupEffectGraphs.get(group.id) ?? this.effectGraph;
+      const featureEffect = effectGraph ? effectGraph.evaluate({
+        timeSeconds,
+        particleIndex: index,
+        particleCount: this.count,
+        featureIndex,
+        featureCount: featureIds.length,
+        phaseOffset: this.palettePhaseOffsets[index],
+        position: {
+          x: this.positions[index * 3],
+          y: this.positions[index * 3 + 1],
+          z: this.positions[index * 3 + 2]
+        }
+      }) : {};
       const direct = featurePalettes[feature.id];
       let selectorKey = feature.id.startsWith('vertex:') || feature.id.startsWith('edge:')
         || feature.id.startsWith('face:') || feature.id.startsWith('segment:')
@@ -642,8 +723,12 @@ export class ParticleSwarmController {
       return {
         id: feature.id,
         color: override
-          ? sampleCyclicPalette(override, phase, { space: paletteConfig.space ?? 'oklch' })
-          : feature.color
+          ? sampleCyclicPalette(override, phase + (featureEffect.palettePhase ?? 0), { space: paletteConfig.space ?? 'oklch' })
+          : sampleCyclicPalette(stops, phase + (featureEffect.palettePhase ?? 0)
+            + (this.color.mode === 'shared' ? 0 : (featureIndex / featureIds.length) * this.color.featureSpread),
+          { space: paletteConfig.space ?? 'oklch' }),
+        alpha: featureEffect.alpha ?? this.effectAlpha[index],
+        emission: featureEffect.emission ?? this.effectEmission[index]
       };
     });
   }
@@ -762,6 +847,18 @@ export class ParticleSwarmController {
         x: this.scales[offset],
         y: this.scales[offset + 1],
         z: this.scales[offset + 2]
+      },
+      visualState: {
+        alpha: this.effectAlpha[index],
+        emission: this.effectEmission[index],
+        palettePhase: this.effectPalettePhase[index],
+        rotation: {
+          x: this.effectRotationX[index],
+          y: this.effectRotationY[index],
+          z: this.effectRotationZ[index]
+        },
+        morphAmount: this.effectMorphAmount[index],
+        trailAmount: this.effectTrailAmount[index]
       }
     };
   }
