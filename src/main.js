@@ -1364,6 +1364,42 @@ function attachLivingSystem(visualEngine) {
     };
   }
 
+  // Restore only validated records through the original mesh factory. The
+  // visual engine remains the owner of rendering; LivingForm owns saved state.
+  window.__restoreLivingField = function() {
+    try {
+      const raw = localStorage.getItem('artflow-living-field');
+      if (!raw) return { restored: 0, skipped: 0 };
+      const data = JSON.parse(raw);
+      if (!data || data.schema !== 'artflow-organism-field-v1' || !Array.isArray(data.forms)) {
+        return { restored: 0, skipped: 0, error: 'Unsupported living-field format' };
+      }
+      let restored = 0;
+      let skipped = 0;
+      for (const record of data.forms.slice(0, 500)) {
+        if (!record || typeof record.id !== 'string' || !record.id ||
+            typeof record.type !== 'string' || !record.type ||
+            living.forms.some(form => form.id === record.id)) {
+          skipped++;
+          continue;
+        }
+        const entry = originalAddShape(record.type);
+        if (!entry || !entry.mesh) {
+          skipped++;
+          continue;
+        }
+        const form = LivingForm.fromJSON(record, () => entry.mesh);
+        living.forms.push(form);
+        entry.livingId = form.id;
+        restored++;
+      }
+      return { restored, skipped };
+    } catch (error) {
+      console.warn('[Living] Could not restore saved field:', error);
+      return { restored: 0, skipped: 0, error: String(error.message || error) };
+    }
+  };
+
   // Expose for UI
   window.__living = living;
 }
@@ -1400,7 +1436,13 @@ function saveLivingField() {
     savedAt: new Date().toISOString(),
     forms: living.forms.map(f => f.toJSON())
   };
-  localStorage.setItem('artflow-living-field', JSON.stringify(data));
+  try {
+    localStorage.setItem('artflow-living-field', JSON.stringify(data));
+    return { saved: true, count: data.forms.length };
+  } catch (error) {
+    console.warn('[Living] Field save failed:', error);
+    return { saved: false, count: data.forms.length, error: String(error.message || error) };
+  }
 }
 
 function exportOrganism(id) {
@@ -1430,14 +1472,9 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => {
           if (typeof visual !== 'undefined' && visual) {
             attachLivingSystem(visual);
-            // Restore any previously cultivated field
-            try {
-              const raw = localStorage.getItem('artflow-living-field');
-              if (raw) {
-                const data = JSON.parse(raw);
-                console.log('[Living] Restored field with', data.forms?.length || 0, 'organisms');
-              }
-            } catch (_) {}
+            // Recreate saved organisms in the visual scene, not merely log their count.
+            const result = window.__restoreLivingField?.();
+            if (result) console.log('[Living] Field restore:', result);
           }
         }, 400);
       };
