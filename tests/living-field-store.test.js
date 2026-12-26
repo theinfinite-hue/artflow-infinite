@@ -34,6 +34,7 @@ test('normalizes incomplete and non-finite organism state', () => {
     forms: [{ id: 'safe', type: 'orb', energy: 99, mood: NaN, memory: [], position: { x: 1, y: 2 } }]
   }));
   const form = decoded.forms[0];
+  assert.equal(form.type, 'sphere');
   assert.equal(form.energy, 1.2);
   assert.equal(form.mood, 0);
   assert.equal(form.memory.length, 16);
