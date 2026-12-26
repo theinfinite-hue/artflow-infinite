@@ -1519,6 +1519,10 @@ function exportOrganism(id) {
 
 function importOrganismFile(file) {
   if (!file || !visual) return;
+  if (file.size > 64 * 1024) {
+    window.alert('Organism backup files must be 64 KiB or smaller.');
+    return;
+  }
   const reader = new FileReader();
   reader.onload = () => {
     try {
