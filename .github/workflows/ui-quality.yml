@@ -1,0 +1,43 @@
+name: UI and XUI Quality
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+      - 'tests/ui/**'
+      - 'scripts/install-ui-tooling.sh'
+      - '.github/workflows/ui-quality.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web-ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install selected UI tooling
+        run: bash scripts/install-ui-tooling.sh
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Build
+        run: npm run build
+      - name: Browser smoke tests
+        run: npm run test:e2e
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: artflow-ui-quality-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
