@@ -116,3 +116,40 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Files touched**: docs/CORE_PREMISE_AND_AI_PROTOCOL.md, README.md (reference), re-zip
 - **Signed**: Grok (xAI)
 
+
+
+### 2026-12-25 — Deterministic Living Particle Field foundation
+- **What changed**: Added a renderer-agnostic deterministic particle lattice with stable particle IDs, bounded damped wave impulses, reusable typed-array integration storage, versioned snapshots, six regression tests, and a Node test command. Extended CI to execute tests before the production build and documented open-source comparison candidates.
+- **Why it fits the premise**: Gives the organism's body a reproducible wave-capable particle substrate without replacing LivingForm, changing organism identity, or mutating permanent private-language bindings. Keeps rendering and simulation separable for later GPU acceleration.
+- **Files touched**: src/visual/ParticleField.js, tests/ParticleField.test.js, package.json, .github/workflows/ci.yml, docs/PARTICLE_FIELD_PHASE1.md
+- **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-26 — Machine-readable particle capability registry
+- **What changed**: Added a runtime capability registry that reports morphology families, template-declared capabilities, feature addresses, size tiers, ports, roles, and rendering contracts. It explicitly distinguishes generic swarm/template support from the three currently implemented Three.js body adapters and from production-scene integration. Added custom-family registry coverage tests and implementation-boundary documentation.
+- **Why it fits the premise**: Makes the organism's configurable body vocabulary discoverable by future authoring and rendering systems while preventing declared capabilities from being mistaken for finished visual implementations. Preserves LivingForm identity and transform ownership.
+- **Files touched**: src/visual/ParticleCapabilityRegistry.js, tests/ParticleCapabilityRegistry.test.js, docs/PARTICLE_CAPABILITY_REGISTRY.md
+- **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-26 — Concrete geometry adapters for all built-in morphologies
+- **What changed**: Added feature-channel BufferGeometry generators for nucleus, facet, filament, membrane, vortex, droplet, and glyph, completing concrete geometry generation for all ten built-in families. Extended the detachable Three.js body adapter and capability registry to report all ten built-ins as geometry/object-adapter supported. Added family-wide geometry and renderer regression tests; corrected filament palette sampling to progress along strand length.
+- **Why it fits the premise**: The same particle architecture now has a concrete visual body path for every built-in morphology, rather than treating seven families as vocabulary-only contracts. Feature channels remain explicit, and custom families still require their own validated adapter.
+- **Files touched**: src/visual/ParticleBodyGeometry.js, src/visual/ParticleBodyRenderer.js, src/visual/ParticleCapabilityRegistry.js, tests/ParticleBodyGeometry.test.js, tests/ParticleBodyRenderer.test.js, tests/ParticleCapabilityRegistry.test.js, docs/PARTICLE_CAPABILITY_REGISTRY.md, docs/PARTICLE_SYSTEM_SPECIFICATION.md
+- **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-26 — Facet-level face and edge addressing
+- **What changed**: Added bounded stable face and edge feature addresses for facet subdivisions, with separate GPU-facing face and edge buffers and renderer support for both. The default detail level now exposes independently colorable triangular faces and their three edge channels; subdivision is capped to keep feature counts bounded. Updated the visual lab and regression coverage.
+- **Why it fits the premise**: Extends the user's independently addressable body-region principle from triangle tips and sphere/line regions to crystalline facets, while preserving a bounded feature budget.
+- **Files touched**: src/visual/ParticleSystemSpec.js, src/visual/ParticleSwarmController.js, src/visual/ParticleBodyGeometry.js, src/visual/ParticleBodyRenderer.js, src/visual/ParticleCapabilityRegistry.js, experiments/particle-morphology-harness.js, tests/ParticleSystemSpec.test.js, tests/ParticleBodyGeometry.test.js, tests/ParticleBodyRenderer.test.js, docs/PARTICLE_SYSTEM_SPECIFICATION.md
+- **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-26 — Opt-in swarm-to-scene renderer bridge
+- **What changed**: Added ParticleSwarmRenderer, which creates bounded per-particle Three.js body objects, binds controller positions/scales/rotations into the scene graph, refreshes color/alpha/emission GPU attributes in place, and recomputes compatible local-neighbor links with bounded steering at configurable cadences. Wired VisualEngine.attachParticleSwarm() / detachParticleSwarm() into the existing production render loop and exposed an explicit opt-in window.__artflow creation/attachment API.
+- **Ownership**: The bridge owns its child group, generated geometries, and materials only. It does not own the VisualEngine root or ParticleSwarmController and does not alter LivingForm IDs, transforms, persistence, or private-language state.
+- **Safety budgets**: Defaults cap a bridge at 128 particles and 100,000 geometry vertices; constructor options are validated and partial allocations are disposed on failure.
+- **Validation**: GitHub Actions passed 97 tests and the Vite production build on the API/registry integration commit. The added all-ten-family bridge test and visible toolbox toggle are being validated on the current head. Device GPU, frame-time, thermal, and battery performance remain unverified.
+- **Files touched**: src/visual/ParticleSwarmRenderer.js, src/visual/ParticleCapabilityRegistry.js, src/main.js, tests/ParticleSwarmRenderer.test.js, tests/ParticleCapabilityRegistry.test.js, docs/PARTICLE_CAPABILITY_REGISTRY.md, docs/PARTICLE_SYSTEM_SPECIFICATION.md
+- **Signed**: GPT-6 (OpenAI)

@@ -1,0 +1,503 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createParticleTemplate } from '../src/visual/ParticleSystemSpec.js';
+import { ParticleSwarmController } from '../src/visual/ParticleSwarmController.js';
+import { ParticleEffectGraph } from '../src/visual/ParticleEffectGraph.js';
+
+const palette = [
+  { at: 0, color: '#ff0000' },
+  { at: 0.25, color: '#00ff00' },
+  { at: 0.5, color: '#0000ff' },
+  { at: 0.75, color: '#ffff00' },
+  { at: 1, color: '#ff0000' }
+];
+
+function makeTemplates() {
+  return {
+    triangle: createParticleTemplate({
+      id: 'triangle.template', family: 'triangle',
+      roles: ['member', 'scout'], ports: ['signal', 'bond'],
+      scale: { base: 0.2, min: 0.05, max: 0.7, aspect: [1, 1, 0.4] }
+    }),
+    orb: createParticleTemplate({
+      id: 'orb.template', family: 'orb',
+      roles: ['member', 'receiver'], ports: ['signal', 'receiver'],
+      scale: { base: 0.3, min: 0.08, max: 0.9, aspect: [1, 1, 1] }
+    }),
+    line: createParticleTemplate({
+      id: 'line.template', family: 'line',
+      geometry: { bundleCount: 3, segmentCount: 4 },
+      roles: ['member', 'relay'], ports: ['signal', 'filament']
+    })
+  };
+}
+
+test('one swarm orchestrates multiple particle families with a shared formation', () => {
+  const templates = makeTemplates();
+  const swarm = new ParticleSwarmController({
+    seed: 12,
+    formation: { type: 'grid', spacing: 0.5 },
+    palette,
+    members: [
+      { id: 'triangles', template: templates.triangle, count: 3, sizeTier: 'S' },
+      { id: 'spheres', template: templates.orb, count: 2, sizeTier: 'M' },
+      { id: 'lines', template: templates.line, count: 2, sizeTier: 'L' }
+    ]
+  });
+
+  assert.equal(swarm.count, 7);
+  assert.equal(swarm.getParticle('triangles:0').family, 'triangle');
+  assert.equal(swarm.getParticle('spheres:0').family, 'orb');
+  assert.equal(swarm.getParticle('lines:0').family, 'line');
+  assert.equal(swarm.getParticle('triangles:0').sizeTier, 'S');
+  assert.equal(swarm.getParticle('spheres:0').sizeTier, 'M');
+  assert.equal(swarm.getParticle('lines:0').sizeTier, 'L');
+
+  const positions = [];
+  for (const instance of swarm.instances) {
+    const p = swarm.getParticle(instance.id).position;
+    positions.push([p.x, p.y, p.z]);
+  }
+  assert.equal(new Set(positions.map((p) => p.join(','))).size, 7);
+  assert.equal(swarm.positions.length, 21);
+  assert.equal(swarm.scales.length, 21);
+});
+
+test('triangle tips cycle independently and group palettes can be changed without replacing templates', () => {
+  const triangle = makeTemplates().triangle;
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'triangles', template: triangle, count: 3 }],
+    palette,
+    color: { mode: 'feature-cycle', speed: 0.2, featureSpread: 1, particleVariation: 0.1 }
+  });
+
+  const before = swarm.getFeatureColors('triangles:0', 0);
+  const tips = before.filter((item) => item.id.startsWith('vertex:'));
+  assert.equal(new Set(tips.map((item) => item.color)).size, 3);
+  const after = swarm.getFeatureColors('triangles:0', 1);
+  assert.notDeepEqual(after.map((item) => item.color), before.map((item) => item.color));
+
+  const replacement = [
+    { at: 0, color: '#00ffff' },
+    { at: 0.5, color: '#ffffff' },
+    { at: 1, color: '#00ffff' }
+  ];
+  swarm.setGroupPalette('triangles', { stops: palette, features: { 'vertex:0': replacement } });
+  const customized = swarm.getFeatureColors('triangles:0', 0);
+  const customTip = customized.find((item) => item.id === 'vertex:0').color;
+  assert.match(customTip, /^#[0-9a-f]{2}ffff$/i);
+  assert.notEqual(customTip, before.find((item) => item.id === 'vertex:0').color);
+  assert.equal(swarm.getParticle('triangles:0').family, 'triangle');
+});
+
+test('line bundles expose independently sampled strand and segment colors', () => {
+  const line = makeTemplates().line;
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'lines', template: line, count: 1 }],
+    palette
+  });
+  const colors = swarm.getFeatureColors('lines:0', 0);
+  assert.ok(colors.some((item) => item.id === 'strand:2:segment:3:start'));
+  assert.ok(colors.some((item) => item.id === 'strand:1:segment:0:end'));
+  assert.ok(colors.every((item) => /^#[0-9a-f]{6}$/i.test(item.color)));
+});
+
+test('swarm logic supports formation and animation updates without reallocating state buffers', () => {
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'orbs', template: makeTemplates().orb, count: 5 }],
+    formation: { type: 'ring', radius: 2 },
+    breathing: { amplitude: 0.1, frequency: 1 }
+  });
+  const positions = swarm.positions;
+  const scales = swarm.scales;
+  const scaleBefore = swarm.scales[0];
+  swarm.update(0.25);
+  const scaleAfter = swarm.scales[0];
+  assert.notEqual(scaleBefore, scaleAfter);
+  swarm.setFormation({ type: 'helix', radius: 1.5, turns: 2, height: 3 });
+  assert.equal(swarm.positions, positions);
+  assert.equal(swarm.scales, scales);
+  assert.notDeepEqual(
+    [swarm.getParticle('orbs:0').position.x, swarm.getParticle('orbs:0').position.y],
+    [Math.cos(0) * 2, 0]
+  );
+});
+
+test('compatible swarm neighbors can signal one another and drain a bounded queue', () => {
+  const orb = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'orbs', template: orb, count: 3 }],
+    formation: { type: 'line', spacing: 0.2 },
+    connection: { enabled: true, neighborRadius: 1, maxNeighbors: 2 },
+    maxSignalQueue: 2
+  });
+
+  const result = swarm.sendSignal({
+    from: 'orbs:0', channel: 'wave.begin', payload: { phase: 0.5 }
+  });
+  assert.equal(result.delivered, 2);
+  assert.equal(swarm.drainSignals().length, 2);
+  assert.equal(swarm.drainSignals().length, 0);
+});
+
+test('group calls, invalid settings, and queue overflow are handled explicitly', () => {
+  const line = makeTemplates().line;
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'lines', template: line, count: 4 }],
+    formation: { type: 'line', spacing: 0.1 },
+    maxSignalQueue: 2
+  });
+  const result = swarm.sendSignal({
+    from: 'lines:0', scope: 'group', channel: 'palette.sync', payload: { cycle: 1 }
+  });
+  assert.equal(result.delivered, 2);
+  assert.equal(result.dropped, 1);
+  assert.equal(swarm.droppedSignals, 1);
+  assert.throws(() => swarm.setFormation({ type: 'unknown' }), /Formation/);
+  assert.throws(() => swarm.sendSignal({ from: 'missing' }), /Unknown signal sender/);
+  assert.throws(() => swarm.setGroupPalette('missing', palette), /Unknown swarm group/);
+});
+
+
+test('individual particle palette, size, and position overrides retain group membership', () => {
+  const orb = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'orbs', template: orb, count: 3 }],
+    formation: { type: 'line', spacing: 1 },
+    palette
+  });
+  const original = swarm.getParticle('orbs:1');
+  swarm.setParticleSizeTier('orbs:1', 'L');
+  assert.equal(swarm.getParticle('orbs:1').sizeTier, 'L');
+  assert.ok(swarm.getParticle('orbs:1').scale.x > original.scale.x);
+  const personal = [
+    { at: 0, color: '#ffffff' },
+    { at: 1, color: '#ffffff' }
+  ];
+  swarm.setParticlePalette('orbs:1', { stops: personal });
+  assert.ok(swarm.getFeatureColors('orbs:1', 0).every((item) => item.color === '#ffffff'));
+  swarm.setParticlePosition('orbs:1', { x: 4, y: 5, z: 6 });
+  assert.deepEqual(swarm.getParticle('orbs:1').position, { x: 4, y: 5, z: 6 });
+  assert.equal(swarm.clearParticlePalette('orbs:1'), true);
+});
+
+test('group-specific formation transitions interpolate without replacing buffers', () => {
+  const templates = makeTemplates();
+  const swarm = new ParticleSwarmController({
+    members: [
+      { id: 'triangles', template: templates.triangle, count: 3 },
+      { id: 'orbs', template: templates.orb, count: 3 }
+    ],
+    formation: { type: 'line', spacing: 0.5 }
+  });
+  const positions = swarm.positions;
+  const before = swarm.getParticle('triangles:0').position;
+  swarm.setGroupFormation('triangles', {
+    type: 'ring', radius: 3, center: { x: 5, y: 0, z: 0 }
+  }, { duration: 2, timeSeconds: 0 });
+  const halfway = swarm.update(1).getParticle('triangles:0').position;
+  const finished = swarm.update(2).getParticle('triangles:0').position;
+  assert.notDeepEqual(halfway, before);
+  assert.notDeepEqual(finished, halfway);
+  assert.equal(swarm.positions, positions);
+  assert.deepEqual(swarm.getParticle('orbs:0').position, { x: 0.25, y: 0, z: 0 });
+});
+
+test('group color modes override shared swarm defaults', () => {
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'triangles', template: makeTemplates().triangle, count: 2 }],
+    palette,
+    color: { mode: 'shared', speed: 0.2, featureSpread: 1, particleVariation: 0 }
+  });
+  const shared = swarm.getFeatureColors('triangles:0', 0);
+  const sharedTips = shared.filter((item) => item.id.startsWith('vertex:'));
+  assert.equal(new Set(sharedTips.map((item) => item.color)).size, 1);
+  swarm.setGroupColorMode('triangles', 'feature-cycle');
+  const cycling = swarm.getFeatureColors('triangles:0', 0);
+  const cyclingTips = cycling.filter((item) => item.id.startsWith('vertex:'));
+  assert.equal(new Set(cyclingTips.map((item) => item.color)).size, 3, JSON.stringify({ mode: swarm.groupColorModes.get('triangles'), config: swarm.color, colors: cyclingTips.map((item) => item.color) }));
+});
+
+test('swarm steering is bounded and moves the target formation without reallocating', () => {
+  const orb = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'orbs', template: orb, count: 5 }],
+    formation: { type: 'line', spacing: 0.3 },
+    connection: { enabled: true, neighborRadius: 1, maxNeighbors: 3 }
+  });
+  const positions = swarm.positions;
+  const before = swarm.getParticle('orbs:0').position;
+  swarm.coordinate();
+  swarm.applySteering({ strength: 0.2, maxStep: 0.03 });
+  const after = swarm.getParticle('orbs:0').position;
+  assert.ok(Math.hypot(after.x - before.x, after.y - before.y, after.z - before.z) <= 0.030001);
+  assert.equal(swarm.positions, positions);
+});
+
+
+test('individual overrides take precedence over group defaults and can be cleared', () => {
+  const orb = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'orbs', template: orb, count: 3 }],
+    formation: { type: 'line', spacing: 0.5 },
+    palette,
+    color: { mode: 'feature-cycle', speed: 0.1, featureSpread: 1, particleVariation: 0 }
+  });
+
+  swarm.setParticleSizeTier('orbs:1', 'L');
+  swarm.setGroupSizeTier('orbs', 'S');
+  assert.equal(swarm.getParticle('orbs:1').sizeTier, 'L');
+  assert.equal(swarm.getParticle('orbs:0').sizeTier, 'S');
+  swarm.clearParticleSizeOverride('orbs:1');
+  assert.equal(swarm.getParticle('orbs:1').sizeTier, 'S');
+
+  swarm.setParticlePosition('orbs:1', { x: 8, y: 9, z: 10 });
+  swarm.setFormation({ type: 'ring', radius: 2 });
+  assert.deepEqual(swarm.getParticle('orbs:1').position, { x: 8, y: 9, z: 10 });
+  assert.equal(swarm.clearParticlePosition('orbs:1'), true);
+  const restored = swarm.getParticle('orbs:1').position;
+  assert.notDeepEqual(restored, { x: 8, y: 9, z: 10 });
+
+  swarm.setGroupColorMode('orbs', 'shared');
+  const shared = swarm.getFeatureColors('orbs:0', 0).map((item) => item.color);
+  assert.equal(new Set(shared).size, 1, JSON.stringify({ mode: swarm.groupColorModes.get('orbs'), config: swarm.color, colors: shared.slice(0, 8) }));
+  swarm.setParticleColorMode('orbs:0', 'feature-cycle');
+  const individual = swarm.getFeatureColors('orbs:0', 0).map((item) => item.color);
+  assert.ok(new Set(individual).size > 1);
+  swarm.clearParticleColorMode('orbs:0');
+  assert.deepEqual(swarm.getFeatureColors('orbs:0', 0).map((item) => item.color), shared);
+});
+
+
+test('validates nested feature palettes before storing them', () => {
+  const orb = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'orbs', template: orb, count: 1 }],
+    palette
+  });
+  assert.throws(() => swarm.setGroupPalette('orbs', {
+    stops: palette,
+    features: {
+      'vertex:0': [
+        { at: 0.8, color: '#ffffff' },
+        { at: 0.2, color: '#000000' }
+      ]
+    }
+  }), /unique, ascending/);
+  assert.throws(() => swarm.setParticlePalette('orbs:0', {
+    stops: palette,
+    features: ['not-a-feature-map']
+  }), /feature-id to color-stop map/);
+});
+
+
+test('global, group, and particle effect graphs drive bounded visual channels with override precedence', () => {
+  const templates = makeTemplates();
+  const makeGraph = (scale, alpha = 1, emission = 0) => ({
+    schemaVersion: 1,
+    nodes: [
+      { id: 'scale', op: 'constant', params: { value: scale } },
+      { id: 'alpha', op: 'constant', params: { value: alpha } },
+      { id: 'emission', op: 'constant', params: { value: emission } },
+      { id: 'rotation', op: 'time' }
+    ],
+    outputs: [
+      { target: 'scaleMultiplier', node: 'scale' },
+      { target: 'alpha', node: 'alpha' },
+      { target: 'emission', node: 'emission' },
+      { target: 'rotationZ', node: 'rotation' }
+    ]
+  });
+
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'orbs', template: templates.orb, count: 2 }],
+    effectGraph: makeGraph(2, 0.8, 3)
+  });
+  swarm.update(0.25);
+  const globalState = swarm.getParticle('orbs:0').visualState;
+  assert.ok(Math.abs(globalState.alpha - 0.8) < 1e-6);
+  assert.ok(Math.abs(globalState.emission - 3) < 1e-6);
+  assert.ok(Math.abs(globalState.rotation.z - 0.25) < 1e-6);
+  assert.ok(globalState.rotation.z > 0);
+
+  swarm.setGroupEffectGraph('orbs', makeGraph(1.5, 0.6, 2));
+  swarm.setParticleEffectGraph('orbs:0', makeGraph(0.5, 0.25, 1));
+  swarm.update(0.25);
+  assert.ok(Math.abs(swarm.getParticle('orbs:0').visualState.alpha - 0.25) < 1e-6);
+  assert.ok(Math.abs(swarm.getParticle('orbs:0').visualState.emission - 1) < 1e-6);
+  assert.ok(Math.abs(swarm.getParticle('orbs:1').visualState.alpha - 0.6) < 1e-6);
+  assert.ok(Math.abs(swarm.getParticle('orbs:1').visualState.emission - 2) < 1e-6);
+  assert.ok(swarm.getParticle('orbs:0').scale.x < swarm.getParticle('orbs:1').scale.x);
+  swarm.clearParticleEffectGraph('orbs:0');
+  assert.ok(Math.abs(swarm.getParticle('orbs:0').visualState.alpha - 0.6) < 1e-6);
+});
+
+test('effect graphs can address each particle feature independently', () => {
+  const triangle = makeTemplates().triangle;
+  const graph = new ParticleEffectGraph({
+    schemaVersion: 1,
+    nodes: [
+      { id: 'feature', op: 'featureIndex' },
+      { id: 'count', op: 'featureCount' },
+      { id: 'ratio', op: 'divide', inputs: { a: 'feature', b: 'count' } },
+      { id: 'alpha', op: 'mapRange', inputs: { value: 'ratio' }, params: {
+        inMin: 0, inMax: 1, outMin: 0.2, outMax: 1
+      } },
+      { id: 'phase', op: 'multiply', inputs: { a: 'ratio', b: 'ratio' } }
+    ],
+    outputs: [
+      { target: 'alpha', node: 'alpha' },
+      { target: 'palettePhase', node: 'phase' }
+    ]
+  });
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'triangles', template: triangle, count: 1 }],
+    palette,
+    color: { mode: 'shared', speed: 0, featureSpread: 0, particleVariation: 0 },
+    effectGraph: {
+      schemaVersion: 1,
+      nodes: [
+        { id: 'feature', op: 'featureIndex' },
+        { id: 'count', op: 'featureCount' },
+        { id: 'ratio', op: 'divide', inputs: { a: 'feature', b: 'count' } },
+        { id: 'alpha', op: 'mapRange', inputs: { value: 'ratio' }, params: {
+          inMin: 0, inMax: 1, outMin: 0.2, outMax: 1
+        } },
+        { id: 'phase', op: 'multiply', inputs: { a: 'ratio', b: 'ratio' } }
+      ],
+      outputs: [
+        { target: 'alpha', node: 'alpha' },
+        { target: 'palettePhase', node: 'phase' }
+      ]
+    }
+  });
+  const colors = swarm.getFeatureColors('triangles:0', 0);
+  const tips = colors.filter((item) => item.id.startsWith('vertex:'));
+  assert.equal(tips.length, 3);
+  assert.ok(tips[0].alpha < tips[1].alpha && tips[1].alpha < tips[2].alpha);
+  assert.notEqual(tips[0].color, tips[2].color);
+  assert.ok(graph);
+});
+
+
+test('rebuilds compatible-neighbor calls after particles move out of range', () => {
+  const orb = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'orbs', template: orb, count: 3 }],
+    formation: { type: 'line', spacing: 0.2 },
+    connection: { enabled: true, neighborRadius: 0.5, maxNeighbors: 2 }
+  });
+  const initial = swarm.sendSignal({
+    from: 'orbs:0', channel: 'hello', payload: { value: 1 }
+  });
+  assert.equal(initial.delivered, 2);
+  swarm.drainSignals();
+  swarm.setParticlePosition('orbs:0', { x: 100, y: 100, z: 100 });
+  const afterMove = swarm.sendSignal({
+    from: 'orbs:0', channel: 'hello', payload: { value: 2 }
+  });
+  assert.equal(afterMove.delivered, 0);
+});
+
+
+test('forms heterogeneous swarms from exact sampled point targets and smooth transitions', () => {
+  const templates = makeTemplates();
+  const swarm = new ParticleSwarmController({
+    members: [
+      { id: 'triangles', template: templates.triangle, count: 3 },
+      { id: 'orbs', template: templates.orb, count: 2 }
+    ],
+    formation: { type: 'line', spacing: 0.5 }
+  });
+  const targetPoints = new Float32Array([
+    -3, 0, 0,
+    0, 1, 0,
+    1, 0, 0,
+    0, -1, 0,
+    0, 0, 1
+  ]);
+  const originalBuffer = targetPoints.slice();
+  swarm.setFormationFromPoints(targetPoints, { duration: 2, timeSeconds: 0 });
+  targetPoints.fill(99);
+  const half = swarm.update(1);
+  assert.ok(Math.abs(half.getParticle('triangles:0').position.x - (-2)) < 1e-6);
+  const complete = swarm.update(2);
+  assert.deepEqual(complete.getParticle('triangles:0').position, { x: -3, y: 0, z: 0 });
+  assert.deepEqual(complete.getParticle('orbs:1').position, { x: 0, y: 0, z: 1 });
+  assert.notDeepEqual(Array.from(targetPoints), Array.from(originalBuffer));
+});
+
+test('supports group-specific point targets while other groups retain the swarm formation', () => {
+  const templates = makeTemplates();
+  const swarm = new ParticleSwarmController({
+    members: [
+      { id: 'triangles', template: templates.triangle, count: 3 },
+      { id: 'orbs', template: templates.orb, count: 2 }
+    ],
+    formation: { type: 'line', spacing: 0.5 }
+  });
+  swarm.setGroupFormationFromPoints('triangles', [
+    { x: 10, y: 0, z: 0 },
+    { x: 11, y: 0, z: 0 },
+    { x: 12, y: 0, z: 0 }
+  ]);
+  assert.deepEqual(swarm.getParticle('triangles:0').position, { x: 10, y: 0, z: 0 });
+  assert.deepEqual(swarm.getParticle('triangles:2').position, { x: 12, y: 0, z: 0 });
+  assert.deepEqual(swarm.getParticle('orbs:0').position, { x: 0.5, y: 0, z: 0 });
+});
+
+test('rejects mismatched, non-finite, or oversized point formations', () => {
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'orbs', template: makeTemplates().orb, count: 2 }]
+  });
+  assert.throws(() => swarm.setFormationFromPoints([{ x: 0, y: 0, z: 0 }]), /exactly 2 positions/);
+  assert.throws(() => swarm.setFormationFromPoints([
+    { x: 0, y: 0, z: 0 }, { x: Infinity, y: 0, z: 0 }
+  ]), /finite/);
+  assert.throws(() => swarm.setFormationFromPoints(new Float32Array([0, 0, 0, NaN, 0, 0])), /finite/);
+  assert.throws(() => swarm.setFormationFromPoints(new Float32Array(300003)), /100000/);
+});
+
+
+test('individual feature palettes override only one address and preserve inherited palette behavior', () => {
+  const templates = makeTemplates();
+  const swarm = new ParticleSwarmController({
+    seed: 12,
+    formation: { type: 'ring', radius: 1 },
+    palette,
+    members: [{ id: 'triangles', template: templates.triangle, count: 2 }]
+  });
+  const particleId = 'triangles:0';
+  const before = swarm.getFeatureColors(particleId, 0);
+  const inheritedFace = before.find((feature) => feature.id === 'face:0');
+  const inheritedVertex = before.find((feature) => feature.id === 'vertex:0');
+  const inheritedVertex1 = before.find((feature) => feature.id === 'vertex:1');
+
+  swarm.setParticleFeaturePalette(particleId, 'vertex:0', [
+    { at: 0, color: '#00ffff' },
+    { at: 1, color: '#00ffff' }
+  ]);
+  const edited = swarm.getFeatureColors(particleId, 0);
+  assert.equal(edited.find((feature) => feature.id === 'vertex:0').color, '#00ffff');
+  assert.equal(edited.find((feature) => feature.id === 'face:0').color, inheritedFace.color);
+  assert.equal(edited.find((feature) => feature.id === 'vertex:1').color, inheritedVertex1.color);
+
+  assert.equal(swarm.clearParticleFeaturePalette(particleId, 'vertex:0'), true);
+  assert.equal(swarm.getFeatureColors(particleId, 0).find((feature) => feature.id === 'vertex:0').color,
+    inheritedVertex.color);
+  assert.equal(swarm.clearParticleFeaturePalettes(particleId), false);
+});
+
+test('feature palette editing validates particle and concrete feature addresses', () => {
+  const templates = makeTemplates();
+  const swarm = new ParticleSwarmController({
+    palette,
+    members: [{ id: 'triangles', template: templates.triangle, count: 1 }]
+  });
+  const stops = [{ at: 0, color: '#fff000' }, { at: 1, color: '#fff000' }];
+  assert.throws(() => swarm.setParticleFeaturePalette('missing:0', 'vertex:0', stops), /Unknown particle/);
+  assert.throws(() => swarm.setParticleFeaturePalette('triangles:0', 'shell:0', stops), /Unknown feature address/);
+  assert.throws(() => swarm.setParticleFeaturePalette('triangles:0', 'vertex:0', [
+    { at: 0.5, color: '#fff000' }, { at: 0.5, color: '#000000' }
+  ]), /unique, ascending/);
+});

@@ -474,3 +474,33 @@ textarea {
   }
   .sample-list { max-height: 110px; }
 }
+
+
+/* Living Particle Composition Studio */
+.particle-coordinate-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 6px 0;
+}
+.particle-coordinate-row input {
+  min-width: 0;
+  width: 100%;
+  background: #101e2e;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  color: #cde0ef;
+  padding: 8px 6px;
+  font: 11px var(--mono);
+}
+.particle-studio-section { min-width: 0; }
+.particle-composition-panel { min-width: 0; }
+.particle-composition-panel label {
+  display: block;
+  margin-top: 8px;
+}
+@media (max-width: 560px) {
+  .panel-section.compact.particle-studio-section { display: block; }
+  .panel-section.compact.particle-composition-panel:not([hidden]) { display: block; }
+  .particle-studio-section { max-height: min(64vh, 520px); overflow-y: auto; }
+}

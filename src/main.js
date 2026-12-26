@@ -1,6 +1,10 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { AudioEngine } from "./audio/AudioEngine.js";
+import { ParticleSwarmController } from "./visual/ParticleSwarmController.js";
+import { ParticleSwarmRenderer } from "./visual/ParticleSwarmRenderer.js";
+import { createDefaultParticleTemplateSet } from "./visual/ParticleTemplateCatalog.js";
+import { getParticleFeatureAddresses } from "./visual/ParticleSystemSpec.js";
 
 // ─────────────────────────────────────────────────────────────
 // Utilities
@@ -428,6 +432,7 @@ class VisualEngine {
 
     this.root = new THREE.Group();
     this.scene.add(this.root);
+    this.particleSwarmRenderer = null;
     this.clock = new THREE.Clock();
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
@@ -463,6 +468,23 @@ class VisualEngine {
       new THREE.PointsMaterial({ color: 0x37e5ef, size: 0.02, transparent: true, opacity: 0.35 })
     );
     this.scene.add(this.bgParticles);
+  }
+
+  attachParticleSwarm(controller, options = {}) {
+    this.detachParticleSwarm();
+    this.particleSwarmRenderer = new ParticleSwarmRenderer({
+      controller,
+      parent: this.root,
+      ...options
+    });
+    return this.particleSwarmRenderer;
+  }
+
+  detachParticleSwarm() {
+    if (!this.particleSwarmRenderer) return false;
+    this.particleSwarmRenderer.dispose();
+    this.particleSwarmRenderer = null;
+    return true;
   }
 
   addShape(type) {
@@ -511,6 +533,7 @@ class VisualEngine {
     const idx = this.shapes.findIndex((s) => s.id === state.selectedId);
     if (idx < 0) return;
     const [removed] = this.shapes.splice(idx, 1);
+    this.unregisterLivingShape?.(removed);
     this.root.remove(removed.mesh);
     removed.mesh.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
@@ -656,14 +679,16 @@ class VisualEngine {
     );
     tube.userData = { type: 'drawing', id: shapeIdCounter++, name: 'drawing', reactive: true };
     this.root.add(tube);
-    this.shapes.push({
+    const entry = {
       id: tube.userData.id,
       mesh: tube,
       type: 'drawing',
       baseScale: 1,
       color1: state.primaryColor,
       color2: state.secondaryColor
-    });
+    };
+    this.shapes.push(entry);
+    this.registerLivingShape?.(entry);
     if (this.drawLine) {
       this.root.remove(this.drawLine);
       this.drawLine.geometry.dispose();
@@ -696,7 +721,9 @@ class VisualEngine {
     const pulse = state.visualMode === 'audio' && active ? 0 : Math.sin(t * Math.PI * 2 * state.pulse);
     const audioExpand = active ? bands.bass * state.bassMap : 0;
 
+    // LivingForm is the sole transform owner for registered organisms.
     this.shapes.forEach((s, i) => {
+      if (s.livingId && this.livingFormsByShapeId?.has(s.id)) return;
       const mesh = s.mesh;
       const scale = s.baseScale * (1 + audioExpand * 0.45 + pulse * 0.03 * state.depth);
       mesh.scale.setScalar(scale);
@@ -705,12 +732,16 @@ class VisualEngine {
       mesh.rotation.z = Math.sin(t * 0.11 + i) * 0.1 * state.depth;
     });
 
+    // One authoritative simulation step per rendered frame, using the real capped frame delta.
+    this.livingFormsByShapeId?.forEach((form) => form.tick(dt, bands, state.pulse));
+
     if (this.bgParticles) {
       this.bgParticles.rotation.y -= dt * 0.02;
       this.bgParticles.rotation.x += dt * 0.008;
       this.bgParticles.material.opacity = 0.25 + bands.high * 0.35;
     }
 
+    this.particleSwarmRenderer?.update(t);
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
 
@@ -1297,6 +1328,8 @@ async function runIntro() {
     // init visual after layout
     setTimeout(() => {
       visual = new VisualEngine($('visual-stage'));
+      // Attach before seeding so starter organisms receive stable LivingForm owners.
+      attachLivingSystem(visual);
       // seed a couple of starter forms
       visual.addShape('metatron');
       visual.addShape('flower');
@@ -1314,6 +1347,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
 window.addEventListener('beforeunload', () => {
   if (state.playing) clearInterval(timer);
+  if (living.interval) clearInterval(living.interval);
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -1322,14 +1356,45 @@ window.addEventListener('beforeunload', () => {
 import { LivingForm } from './visual/LivingForm.js';
 
 const living = {
-  forms: [],          // LivingForm instances
-  cultivate: false,   // autonomous evolution loop
-  lastCultivateSave: 0
+  forms: [],          // LivingForm instances, retained for persistence and public API
+  cultivate: false,   // autosave mode; simulation always advances in the render loop
+  lastCultivateSave: 0,
+  interval: null,
+  autonomyBeforeCultivate: new Map()
 };
 
 // Monkey-patch / extend the existing visual engine after it is created
 function attachLivingSystem(visualEngine) {
-  if (!visualEngine) return;
+  if (!visualEngine || visualEngine.__livingAttached) return;
+  visualEngine.__livingAttached = true;
+  visualEngine.livingFormsByShapeId = new Map();
+  visualEngine.registerLivingShape = (entry) => {
+    if (!entry?.mesh || visualEngine.livingFormsByShapeId.has(entry.id)) return null;
+    const form = new LivingForm({
+      type: entry.type,
+      color1: entry.color1 || state.primaryColor,
+      color2: entry.color2 || state.secondaryColor,
+      mesh: entry.mesh
+    });
+    form.baseScale = entry.baseScale || entry.mesh.scale.x || 1;
+    living.forms.push(form);
+    if (living.cultivate) {
+      living.autonomyBeforeCultivate.set(form.id, form.autonomy);
+      form.autonomy = Math.min(1, form.autonomy + 0.25);
+    }
+    visualEngine.livingFormsByShapeId.set(entry.id, form);
+    entry.livingId = form.id;
+    return form;
+  };
+  visualEngine.unregisterLivingShape = (entry) => {
+    if (!entry) return;
+    const form = visualEngine.livingFormsByShapeId.get(entry.id);
+    if (!form) return;
+    visualEngine.livingFormsByShapeId.delete(entry.id);
+    living.autonomyBeforeCultivate.delete(form.id);
+    const index = living.forms.indexOf(form);
+    if (index >= 0) living.forms.splice(index, 1);
+  };
 
   // When a shape is added through the normal palette, wrap it as LivingForm
   const originalAddShape = visualEngine.addShape?.bind(visualEngine);
@@ -1337,32 +1402,44 @@ function attachLivingSystem(visualEngine) {
     visualEngine.addShape = function(type) {
       const entry = originalAddShape(type);
       if (entry && entry.mesh) {
-        const lf = new LivingForm({
-          type,
-          color1: state.primaryColor,
-          color2: state.secondaryColor,
-          mesh: entry.mesh
-        });
-        lf.baseScale = entry.baseScale || entry.mesh.scale.x;
-        living.forms.push(lf);
-        entry.livingId = lf.id;
-        console.log('[Living] New organism born:', lf.id, type);
+        const form = visualEngine.registerLivingShape(entry);
+        if (form) console.log('[Living] New organism born:', form.id, type);
       }
       return entry;
     };
   }
 
-  // Hook into the animation loop by wrapping animate if possible
-  const originalAnimate = visualEngine.animate?.bind(visualEngine);
-  if (originalAnimate) {
-    visualEngine.animate = function() {
-      // Call original first so rendering still happens
-      // (we inject living tick just before render by also running here)
-      const bands = visualEngine.bands?.(state.audio?.fft()) || { bass: 0, mid: 0, high: 0 };
-      living.forms.forEach(f => f.tick(0.016, bands, state.pulse));
-      originalAnimate();
-    };
-  }
+  // Explicit opt-in bridge for the production Three.js scene.
+  const createParticleSwarm = (options = {}) => {
+    const {
+      countPerFamily = 1,
+      members = null,
+      ...controllerOptions
+    } = options;
+    const templates = createDefaultParticleTemplateSet();
+    const swarmMembers = members ?? templates.map((template) => ({
+      id: template.family,
+      template,
+      count: countPerFamily
+    }));
+    return new ParticleSwarmController({
+      ...controllerOptions,
+      members: swarmMembers
+    });
+  };
+  window.__artflow = {
+    visual: visualEngine,
+    createParticleSwarm,
+    attachParticleSwarm: (controller, options = {}) => (
+      visualEngine.attachParticleSwarm(controller, options)
+    ),
+    createAndAttachParticleSwarm: (options = {}) => {
+      const controller = createParticleSwarm(options);
+      const renderer = visualEngine.attachParticleSwarm(controller, options.renderer ?? {});
+      return { controller, renderer };
+    },
+    detachParticleSwarm: () => visualEngine.detachParticleSwarm()
+  };
 
   // Expose for UI
   window.__living = living;
@@ -1377,20 +1454,34 @@ function toggleCultivate() {
     btn.classList.toggle('primary', living.cultivate);
   }
   if (living.cultivate) {
+    living.forms.forEach((form) => {
+      if (!living.autonomyBeforeCultivate.has(form.id)) {
+        living.autonomyBeforeCultivate.set(form.id, form.autonomy);
+        form.autonomy = Math.min(1, form.autonomy + 0.25);
+      }
+    });
+  } else {
+    living.forms.forEach((form) => {
+      if (living.autonomyBeforeCultivate.has(form.id)) {
+        form.autonomy = living.autonomyBeforeCultivate.get(form.id);
+      }
+    });
+    living.autonomyBeforeCultivate.clear();
+  }
+  if (living.cultivate) {
     uiSound?.whoosh?.();
-    // Gentle background evolution even when not playing
-    if (!window.__cultivateInterval) {
-      window.__cultivateInterval = setInterval(() => {
+    if (!living.interval) {
+      living.interval = setInterval(() => {
         if (!living.cultivate) return;
-        const bands = { bass: 0.1 + Math.random() * 0.15, mid: 0.1 + Math.random() * 0.1, high: Math.random() * 0.08 };
-        living.forms.forEach(f => f.tick(0.25, bands, state.pulse));
-        // Periodic autosave of the field
         if (Date.now() - living.lastCultivateSave > 30000) {
           saveLivingField();
           living.lastCultivateSave = Date.now();
         }
-      }, 250);
+      }, 1000);
     }
+  } else if (living.interval) {
+    clearInterval(living.interval);
+    living.interval = null;
   }
 }
 
@@ -1447,13 +1538,202 @@ document.addEventListener('DOMContentLoaded', () => {
     const toolbox = document.getElementById('toolbox');
     if (toolbox && !document.getElementById('btn-cultivate')) {
       const sec = document.createElement('div');
-      sec.className = 'panel-section compact';
+      sec.className = 'panel-section compact particle-studio-section';
       sec.innerHTML = `
         <button id="btn-cultivate" class="ghost full" title="Let the forms evolve autonomously">CULTIVATE</button>
+        <button id="btn-particle-swarm" class="ghost full" title="Show or hide the ten-family living particle swarm">LIVING SWARM</button>
+        <div id="particle-composition-panel" class="panel-section compact particle-composition-panel" hidden>
+          <label for="particle-composition-group">FAMILY / GROUP</label>
+          <select id="particle-composition-group" class="full"></select>
+          <label for="particle-composition-formation">GROUP FORMATION</label>
+          <select id="particle-composition-formation" class="full">
+            <option value="ring">RING</option><option value="sphere">SPHERE</option>
+            <option value="helix">HELIX</option><option value="grid">GRID</option>
+            <option value="line">LINE</option><option value="triangle">TRIANGLE</option>
+          </select>
+          <label for="particle-composition-group-size">GROUP SIZE TIER</label>
+          <select id="particle-composition-group-size" class="full">
+            <option value="S">SMALL</option><option value="M" selected>MEDIUM</option><option value="L">LARGE</option>
+          </select>
+          <button id="particle-group-apply" class="ghost full">APPLY GROUP DESIGN</button>
+          <label for="particle-composition-target">INDIVIDUAL PARTICLE</label>
+          <select id="particle-composition-target" class="full"></select>
+          <label>INDIVIDUAL POSITION · X / Y / Z</label>
+          <div class="particle-coordinate-row">
+            <input id="particle-position-x" type="number" step="0.1" min="-10" max="10" value="0" aria-label="Particle X position">
+            <input id="particle-position-y" type="number" step="0.1" min="-10" max="10" value="0" aria-label="Particle Y position">
+            <input id="particle-position-z" type="number" step="0.1" min="-10" max="10" value="0" aria-label="Particle Z position">
+          </div>
+          <button id="particle-position-apply" class="ghost full">MOVE PARTICLE</button>
+          <button id="particle-position-reset" class="ghost full">RESTORE FORMATION POSITION</button>
+          <label for="particle-composition-feature">BODY FEATURE</label>
+          <select id="particle-composition-feature" class="full"></select>
+          <label for="particle-composition-color">FEATURE COLOR</label>
+          <input id="particle-composition-color" type="color" value="#37e5ef" class="full">
+          <button id="particle-feature-apply" class="ghost full">APPLY COLOR</button>
+          <button id="particle-feature-cycle" class="ghost full">LUMINOUS CYCLE</button>
+          <button id="particle-feature-reset" class="ghost full">RESTORE INHERITED COLOR</button>
+        </div>
         <button id="btn-export-organism" class="ghost full" title="Export selected living form">EXPORT .ORGANISM</button>
       `;
       toolbox.appendChild(sec);
       document.getElementById('btn-cultivate').onclick = toggleCultivate;
+
+      const compositionPanel = document.getElementById('particle-composition-panel');
+      const particleTarget = document.getElementById('particle-composition-target');
+      const groupTarget = document.getElementById('particle-composition-group');
+      const groupFormation = document.getElementById('particle-composition-formation');
+      const groupSize = document.getElementById('particle-composition-group-size');
+      const positionInputs = ['x', 'y', 'z'].map((axis) => document.getElementById('particle-position-' + axis));
+      const featureTarget = document.getElementById('particle-composition-feature');
+      const featureColor = document.getElementById('particle-composition-color');
+      const currentSwarm = () => visual?.particleSwarmRenderer?.controller ?? null;
+      const selectedParticle = () => currentSwarm()?.getParticle(particleTarget.value) ?? null;
+      const syncParticlePosition = () => {
+        const particle = selectedParticle();
+        if (!particle) return;
+        for (let i = 0; i < 3; i += 1) positionInputs[i].value = particle.position[['x', 'y', 'z'][i]].toFixed(2);
+      };
+      const populateGroupTargets = () => {
+        const controller = currentSwarm();
+        if (!controller) return;
+        groupTarget.replaceChildren(...controller.groups.map((group) => {
+          const option = document.createElement('option');
+          option.value = group.id;
+          option.textContent = group.id + ' · ' + group.template.family;
+          return option;
+        }));
+      };
+      groupTarget.onchange = () => {
+        const group = currentSwarm()?.groups.find((item) => item.id === groupTarget.value);
+        if (!group) return;
+        const first = currentSwarm().instances.find((item) => item.groupId === group.id);
+        if (first) particleTarget.value = first.id;
+        populateFeatureTargets();
+        syncParticlePosition();
+      };
+      document.getElementById('particle-group-apply').onclick = () => {
+        const controller = currentSwarm();
+        const group = controller?.groups.find((item) => item.id === groupTarget.value);
+        if (!group) return;
+        const type = groupFormation.value;
+        const layout = { type, radius: 1.7, spacing: 0.42, height: 3.2, turns: 2 };
+        controller.setGroupFormation(group.id, layout, { duration: 0.45, timeSeconds: controller.lastTimeSeconds ?? 0 });
+        controller.setGroupSizeTier(group.id, groupSize.value);
+        uiSound?.whoosh?.();
+        haptic(16);
+      };
+      document.getElementById('particle-position-apply').onclick = () => {
+        const controller = currentSwarm();
+        if (!controller || !particleTarget.value) return;
+        const values = positionInputs.map((input) => Number(input.value));
+        if (values.some((value) => !Number.isFinite(value) || value < -10 || value > 10)) return;
+        controller.setParticlePosition(particleTarget.value, { x: values[0], y: values[1], z: values[2] },
+          { duration: 0.35, timeSeconds: controller.lastTimeSeconds ?? 0 });
+        uiSound?.tick?.();
+        haptic(12);
+      };
+      document.getElementById('particle-position-reset').onclick = () => {
+        const controller = currentSwarm();
+        if (!controller || !particleTarget.value) return;
+        controller.clearParticlePosition(particleTarget.value,
+          { duration: 0.35, timeSeconds: controller.lastTimeSeconds ?? 0 });
+        syncParticlePosition();
+        uiSound?.tick?.();
+        haptic(10);
+      };
+      const populateFeatureTargets = () => {
+        const controller = currentSwarm();
+        if (!controller) return;
+        const particle = controller.instances.find((item) => item.id === particleTarget.value)
+          ?? controller.instances[0];
+        if (!particle) return;
+        particleTarget.value = particle.id;
+        const geometry = particle.template.geometry ?? {};
+        const addresses = getParticleFeatureAddresses(particle.family, {
+          bundleCount: geometry.bundleCount ?? 1,
+          segmentCount: geometry.segmentCount ?? 1,
+          latitudeSegments: geometry.latitudeSegments ?? 6,
+          longitudeSegments: geometry.longitudeSegments ?? 12,
+          radialSegments: geometry.radialSegments ?? 4,
+          facetDetail: geometry.detail ?? 1,
+          customFeatureAddresses: geometry.featureAddresses ?? null
+        });
+        featureTarget.replaceChildren(...addresses.map((address) => {
+          const option = document.createElement('option');
+          option.value = address;
+          option.textContent = address;
+          return option;
+        }));
+      };
+      const populateParticleTargets = () => {
+        const controller = currentSwarm();
+        if (!controller) return;
+        particleTarget.replaceChildren(...controller.instances.map((particle) => {
+          const option = document.createElement('option');
+          option.value = particle.id;
+          option.textContent = particle.id + ' · ' + particle.family;
+          return option;
+        }));
+        populateGroupTargets();
+        populateFeatureTargets();
+        syncParticlePosition();
+      };
+      const applyFeaturePalette = (stops) => {
+        const controller = currentSwarm();
+        if (!controller || !particleTarget.value || !featureTarget.value) return;
+        controller.setParticleFeaturePalette(particleTarget.value, featureTarget.value, stops);
+        uiSound?.tick?.();
+        haptic(12);
+      };
+      particleTarget.onchange = () => { populateFeatureTargets(); syncParticlePosition(); };
+      document.getElementById('particle-feature-apply').onclick = () => {
+        const color = featureColor.value.toLowerCase();
+        applyFeaturePalette([{ at: 0, color }, { at: 1, color }]);
+      };
+      document.getElementById('particle-feature-cycle').onclick = () => {
+        const color = featureColor.value.toLowerCase();
+        applyFeaturePalette([
+          { at: 0, color },
+          { at: 0.5, color: '#a66bff' },
+          { at: 1, color }
+        ]);
+      };
+      document.getElementById('particle-feature-reset').onclick = () => {
+        const controller = currentSwarm();
+        if (!controller) return;
+        controller.clearParticleFeaturePalette(particleTarget.value, featureTarget.value);
+        uiSound?.tick?.();
+        haptic(10);
+      };
+      document.getElementById('btn-particle-swarm').onclick = () => {
+        if (!visual || !window.__artflow) return;
+        const button = document.getElementById('btn-particle-swarm');
+        if (visual.particleSwarmRenderer) {
+          visual.detachParticleSwarm();
+          compositionPanel.hidden = true;
+          button.textContent = 'LIVING SWARM';
+          button.classList.remove('primary');
+        } else {
+          const controller = window.__artflow.createParticleSwarm({
+            formation: { type: 'ring', radius: 2.15, spacing: 0.42 },
+            color: { mode: 'spatial-wave', speed: 0.08 },
+            breathing: { amplitude: 0.08, frequency: 0.42 },
+            connection: { enabled: true, neighborRadius: 1.4, maxNeighbors: 6 }
+          });
+          visual.attachParticleSwarm(controller, {
+            maxParticles: 32,
+            maxVertexCount: 50000,
+            colorRefreshHz: 5
+          });
+          populateParticleTargets();
+          compositionPanel.hidden = false;
+          button.textContent = '● SWARM ACTIVE';
+          button.classList.add('primary');
+        }
+        uiSound.whoosh();
+        haptic(18);
+      };
       document.getElementById('btn-export-organism').onclick = () => {
         if (state.selectedId && living.forms.length) {
           // export the most recently interacted or first
