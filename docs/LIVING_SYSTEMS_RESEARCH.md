@@ -186,3 +186,98 @@ Never turn an unverified idea into a factual claim. Never silently remove a foun
 - Update this document when a source is added, a decision changes, or an implementation reaches a meaningful milestone.
 - Record actual code changes and test results; do not claim work that has not been run.
 - Preserve the project's core premise and append a signed contribution entry to `docs/CORE_PREMISE_AND_AI_PROTOCOL.md` for each meaningful implementation/documentation change.
+
+
+## 10. Deep-research synthesis and design decisions (2026-12-25)
+
+### 10.1 Evidence-backed findings
+
+- **Shape change is a design vocabulary, not merely an animation.** Coelho and Zigelbaum's survey frames shape-changing interfaces through dynamic material properties and a soft-mechanical alphabet; the work discusses changes in topology, texture, and permeability. Morphino (Qamar et al., DIS 2020) translates nature-inspired morphing mechanisms into a toolkit for ideation. ArtFlow should therefore define recognizable, learnable transformations with explicit affordances, not arbitrary particle dissolves.
+- **Mobile fluid simulation needs locality and bounded work.** Piao et al. (2017) describe a lightweight SPH-based fluid approach for mobile and reduce computation by grouping nearby particles. This supports spatially bounded neighbor interactions as a candidate, but does not establish a safe particle budget for ArtFlow devices.
+- **Wave-particle methods are relevant to the Telegram mesh reference.** Mikeš (2015) describes interactive wave propagation using wave particles and GPU implementation. The transferable concept is traveling disturbances and boundary interaction; it does not establish that the Telegram animation uses the same algorithm.
+- **Fluid and agent motion can be coupled.** Liu, Kayar, and Perlin (2024) combine GPU SPH fluid particles with boid agents and reconstruct a surface from particle attributes. This is a research direction for coordinated tendrils and swarm-like movement, not a recommendation to port their DirectX implementation into a browser app.
+- **Reaction-diffusion is a separate pattern-forming process.** Gray–Scott implementations can generate organic textures and spots from local reaction rules. Treat this as a membrane/surface pattern layer, not as the core particle motion or organism identity.
+- **Renderer modernization has a migration cost.** Three.js documents WebGPURenderer with a WebGL 2 fallback, but also documents experimental status and incompatibilities for some legacy ShaderMaterial/EffectComposer workflows. Keep the existing renderer stable; benchmark and prototype a backend adapter before adopting WebGPU.
+- **Animation must remain controllable and efficient.** W3C's 2026 Web Sustainability Guidelines draft recommends using animation where it supports understanding, limiting resource impact, and allowing users to control moving content. ArtFlow should provide pause/quiet states and reduced-motion behavior, while keeping the organism's state understandable without constant motion.
+
+### 10.2 Product-design synthesis
+
+The central design problem is **continuity across transformation**: users should recognize the same companion when its particle body becomes a browser, dialer, launcher, media surface, or information view.
+
+Use these design rules:
+
+1. **Stable identity anchors:** preserve the nucleus signature, color relationships, motion character, and selected particle traits across modes. The canonical Particle Harmonic Node remains intact.
+2. **Mode-specific topology:** browser, dialer, launcher, media, and information modes may have different spatial layouts, but they are expressions of one organism, not unrelated app skins.
+3. **Semantic controls remain real:** every particle-rendered control must map to a semantic, accessible control with labels, focus, keyboard/switch support where relevant, and a dependable hit target. Never make particles the only way to enter text, dial, navigate, or activate a critical action.
+4. **Progressive disclosure:** begin with the organism's familiar body; reveal dense interface structures only when the task requires them. Return to the resting morphology without losing app state.
+5. **Predictable transformation grammar:** each mode has an identifiable entry cue, transition, stable interaction state, exit/reversal gesture, and cancellation behavior. Avoid motion that hides the current task or moves controls under the user's finger.
+6. **Direct manipulation with safe boundaries:** touch can create local disturbances, pull/cluster particles, or select a semantic region; consequential actions (calling, sending, purchasing, permissions) require explicit confirmation or normal platform safeguards.
+7. **Graceful motion alternatives:** reduced-motion mode uses crossfades or immediate layout changes; pause and quiet modes preserve current information and controls.
+8. **Power-aware presence:** idle animation should be low-frequency and bounded; suspend or reduce work when hidden, backgrounded, battery-constrained, or thermally stressed. Do not promise background evolution unless platform lifecycle behavior supports it.
+9. **The organism communicates, not decorates:** motion, density, color, and shape may express mood/state, but the private lexicon is authoritative for learned meaning. New visual modes must not silently alter existing event-to-signal bindings.
+10. **No forced zero-chrome dogma:** keep conventional UI available as a clear fallback. Minimal chrome is an aesthetic direction, not a reason to compromise discoverability, accessibility, or task completion.
+
+### 10.3 Repository baseline audit (read-only)
+
+Audited `docs/CORE_PREMISE_AND_AI_PROTOCOL.md`, `docs/DEVELOPMENT.md`, `docs/DIRECTION.md`, `package.json`, and `src/visual/LivingForm.js` on `main`.
+
+Observed facts:
+- The product premise explicitly makes geometry the organism's body, sound/haptics its voice, and its private lexicon the shared meaning.
+- Development documentation identifies `LivingForm` and `PrivateLanguage` as core modules and records localStorage persistence keys for the living field and per-organism lexicon.
+- `LivingForm` currently owns a Three.js mesh reference and updates energy, mood, memory, rotation, tremor, orbit, breathing scale, and drift in `tick()`. The inspected file does not implement a dedicated particle field, neighbor graph, wave solver, morphology transition engine, or interface-mode adapter.
+- The current `tick()` includes random mood/tremor behavior; deterministic simulation will require seeded inputs or isolated deterministic subsystems rather than assuming the current lifecycle is reproducible.
+- `package.json` currently declares Three.js `^0.172.0`, Vite, and the PWA plugin. The documented architecture is client-side and does not include a server dependency.
+
+This is a bounded file audit, not a full repository test/build audit. No production code was changed in this research pass.
+
+### 10.4 Proposed architecture contracts
+
+Keep the first implementation deliberately small and testable:
+
+- `OrganismState`: existing `LivingForm` remains the identity/state authority. Visual systems receive immutable per-frame snapshots and return observations; they must not recreate identity or write private-language bindings.
+- `ParticleField`: deterministic seeded particle records with stable IDs, position, velocity, role, and bounded neighbor lookup. First prototype can use a 2D/2.5D sheet before full volumetric simulation.
+- `WaveField`: damped traveling impulses over a bounded neighbor graph. Touch input injects an impulse; wave output influences particle displacement but does not directly mutate organism memory.
+- `MorphologyLibrary`: named target configurations with entry/exit rules, transition duration, cancellation, and reduced-motion alternatives. Each morphology includes a semantic layout contract.
+- `Choreography`: maps time-based scene events to target trajectories and color/size envelopes; deterministic seed and timeline enable replay.
+- `InterfaceAdapters`: provide semantic content/actions for browser, dialer, launcher, media, and information modes. The visual renderer decorates and spatially organizes those controls; it is not the sole control implementation.
+- `RendererAdapter`: isolates simulation state from Three.js rendering. Existing WebGL renderer remains the baseline until a separately measured WebGPU prototype demonstrates a net benefit.
+
+### 10.5 First experiment plan and acceptance checks
+
+**Experiment A — Telegram-inspired wave sheet**
+- Build a deterministic, low-count particle sheet with visible neighbor links and one or more damped traveling impulses.
+- Measure frame time at several particle counts on the target Android device; record device/browser, DPR, canvas size, and thermal/battery conditions.
+- Acceptance: fixed seed reproduces the same initial state; impulse spreads to neighbors, decays, and remains numerically bounded; no NaN/Infinity; reduced-motion can stop or simplify motion; touch target remains responsive.
+
+**Experiment B — identity-preserving morphology**
+- Morph the same particle IDs between resting body, wave sheet, canonical harmonic node, and one functional layout prototype.
+- Acceptance: organism ID and private-language storage key remain unchanged; transition can reverse/cancel; no duplicate organism or lost app state; canonical harmonic-node geometry remains recognizable.
+
+**Experiment C — one functional mode**
+- Prototype a dialer-like layout first because its keypad and call action provide clear semantic and safety boundaries. Use real buttons and accessible labels; do not initiate calls automatically.
+- Acceptance: every visible key maps to a real control; text entry works without particle precision; call action requires explicit user action; the mode can collapse back to the companion without losing typed state unexpectedly.
+
+Do not begin browser-mode implementation until address entry, origin/security indicators, history, tabs, downloads, permissions, and safe external navigation are specified.
+
+### 10.6 Research confidence labels
+
+Use these labels consistently:
+- **Verified source finding:** explicitly supported by a cited paper or official technical documentation.
+- **Observed reference:** user-provided or directly captured visual behavior; underlying mechanism may be unknown.
+- **ArtFlow design decision:** product choice derived from research and user direction.
+- **Hypothesis:** plausible behavior requiring a prototype.
+- **Implemented and tested:** code exists and named tests/build checks passed in the recorded environment.
+
+The Telegram mesh remains an **observed reference** until its exact video or screenshot is archived. Do not claim its internal algorithm is known.
+
+### 10.7 References added or confirmed
+
+- Coelho, M. and Zigelbaum, J. (2011). *Shape-changing interfaces*. Personal and Ubiquitous Computing. DOI: https://doi.org/10.1007/s00779-010-0311-y
+- Qamar, I. P. S. et al. (2020). *Morphino: a nature-inspired tool for the design of shape-changing interfaces*. DIS 2020. DOI: https://doi.org/10.1145/3357236.3395453
+- Piao, J.-C. et al. (2017). *Lightweight particle-based real-time fluid simulation for mobile environment*. Simulation Modelling Practice and Theory 77, 32–48. DOI: https://doi.org/10.1016/j.simpat.2017.05.003
+- Mikeš, D. (2015). *Water Simulation using Wave Particles*. Czech Technical University thesis: https://dcgi.fel.cvut.cz/en/theses/2015/mikesda1/
+- Liu, X., Kayar, G., and Perlin, K. (2024). *A GPU-based hydrodynamic simulator with boid interactions*. Parallel Computing 119, 103062. DOI: https://doi.org/10.1016/j.parco.2023.103062
+- Gray–Scott reaction-diffusion implementation (illustrative code reference, not a peer-reviewed source): https://github.com/piellardj/reaction-diffusion-webgl
+- Three.js. *WebGPURenderer*: https://threejs.org/manual/pages/webgpurenderer
+- W3C. *Web Sustainability Guidelines (WSG), 2026 draft*: https://www.w3.org/TR/2026/DNOTE-web-sustainability-guidelines-20261208/
+
