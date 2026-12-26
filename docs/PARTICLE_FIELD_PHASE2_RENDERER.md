@@ -6,6 +6,8 @@ This phase adds an isolated Three.js projection for the CPU reference field.
 
 - `src/visual/ParticleFieldRenderer.js` projects the field's `x`, `y`, and `z` typed arrays into one `THREE.Points` object.
 - The position buffer and `BufferAttribute` are allocated once and reused by `update()`; the adapter does not allocate per-particle objects during frame updates.
+- A conservative bounding sphere is calculated once from the static x/y lattice and Float32-rounded displacement limit. It is reused rather than rescanning all vertices each frame.
+- The adapter validates finite coordinates and rejects z values outside the configured displacement envelope before uploading them.
 - Color and point size are explicit constructor inputs. Opacity and size-attenuation are validated options rather than silently calibrated visual choices.
 - The adapter owns and disposes only its geometry and material. Disposal is idempotent and detaches the Points object from any parent.
 - The adapter does not step the simulation, own the parent object, or import/mutate `LivingForm`.
@@ -18,7 +20,7 @@ The current legacy mesh renderer remains untouched and available as the fallback
 
 ## Verification
 
-`tests/ParticleFieldRenderer.test.js` covers coordinate projection, typed-buffer reuse, explicit style inputs, malformed field rejection, and idempotent resource cleanup. The repository's existing `npm test` and `npm run build` workflows are the required CI checks.
+`tests/ParticleFieldRenderer.test.js` covers coordinate projection, typed-buffer reuse, conservative frustum bounds, Float32 displacement rounding, explicit style inputs, invalid coordinates, malformed field rejection, and idempotent resource cleanup. The repository's existing `npm test` and `npm run build` workflows are the required CI checks.
 
 ## Not yet established
 
