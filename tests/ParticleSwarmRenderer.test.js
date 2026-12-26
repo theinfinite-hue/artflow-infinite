@@ -96,3 +96,31 @@ test('renderer rejects invalid parents and unsafe configuration', () => {
     controller, parent: new THREE.Group(), colorRefreshHz: 0
   }), /colorRefreshHz/);
 });
+
+
+test('production bridge renders all ten built-in morphologies in one heterogeneous swarm', () => {
+  const templates = createDefaultParticleTemplateSet();
+  const controller = new ParticleSwarmController({
+    members: templates.map((template) => ({ id: template.family, template, count: 1 })),
+    formation: { type: 'ring', radius: 2.15, spacing: 0.42 },
+    color: { mode: 'spatial-wave', speed: 0.08 },
+    connection: { enabled: true, neighborRadius: 1.4, maxNeighbors: 6 }
+  });
+  const parent = new THREE.Group();
+  const bridge = new ParticleSwarmRenderer({
+    controller, parent, maxParticles: 32, maxVertexCount: 50000, colorRefreshHz: 5
+  });
+  assert.equal(bridge.handles.length, 10);
+  assert.deepEqual(
+    bridge.handles.map(({ instance }) => instance.family).sort(),
+    templates.map((template) => template.family).sort()
+  );
+  assert.ok(bridge.vertexCount > 0 && bridge.vertexCount < 50000);
+  assert.equal(bridge.update(0.5), true);
+  for (const { handle } of bridge.handles) {
+    assert.ok(handle.body.geometry.getAttribute('color'));
+    assert.ok(handle.body.geometry.getAttribute('particleEmission'));
+  }
+  assert.equal(bridge.dispose(), true);
+  assert.equal(parent.children.length, 0);
+});
