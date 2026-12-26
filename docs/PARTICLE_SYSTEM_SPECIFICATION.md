@@ -305,6 +305,21 @@ The swarm controller accepts one graph at swarm scope, a group graph, or an indi
 
 An effect graph can create many variations by composing reusable operators; the graph is the visual behavior recipe, while the morphology template remains the reusable body recipe.
 
+## Live feature composition
+
+The swarm controller exposes `setParticleFeaturePalette(particleId, featureId, stops)`
+and matching clear methods. These edit one validated concrete body address on one
+particle while retaining its inherited palette for all other addresses. Feature
+palette precedence is particle feature override → particle palette feature map →
+group palette feature map → inherited swarm palette. Palette stops are sampled
+against the active color phase, so a two-stop constant palette produces a fixed
+color while a multi-stop palette produces an animated feature cycle.
+
+The opt-in LIVING SWARM toolbox panel exposes stable particle IDs, each selected
+particle's actual family-specific feature addresses, a color picker, a luminous
+cycle preset, and a restore-inherited action. The panel is only available while
+the live swarm is attached; it does not alter LivingForm identity or persistence.
+
 ## 7. Swarm architecture: homogeneous and heterogeneous
 
 A swarm may contain:
