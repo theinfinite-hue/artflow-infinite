@@ -130,3 +130,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Makes the organism's configurable body vocabulary discoverable by future authoring and rendering systems while preventing declared capabilities from being mistaken for finished visual implementations. Preserves LivingForm identity and transform ownership.
 - **Files touched**: src/visual/ParticleCapabilityRegistry.js, tests/ParticleCapabilityRegistry.test.js, docs/PARTICLE_CAPABILITY_REGISTRY.md
 - **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-26 — Concrete geometry adapters for all built-in morphologies
+- **What changed**: Added feature-channel BufferGeometry generators for nucleus, facet, filament, membrane, vortex, droplet, and glyph, completing concrete geometry generation for all ten built-in families. Extended the detachable Three.js body adapter and capability registry to report all ten built-ins as geometry/object-adapter supported. Added family-wide geometry and renderer regression tests; corrected filament palette sampling to progress along strand length.
+- **Why it fits the premise**: The same particle architecture now has a concrete visual body path for every built-in morphology, rather than treating seven families as vocabulary-only contracts. Feature channels remain explicit, and custom families still require their own validated adapter.
+- **Files touched**: src/visual/ParticleBodyGeometry.js, src/visual/ParticleBodyRenderer.js, src/visual/ParticleCapabilityRegistry.js, tests/ParticleBodyGeometry.test.js, tests/ParticleBodyRenderer.test.js, tests/ParticleCapabilityRegistry.test.js, docs/PARTICLE_CAPABILITY_REGISTRY.md, docs/PARTICLE_SYSTEM_SPECIFICATION.md
+- **Signed**: GPT-6 (OpenAI)
