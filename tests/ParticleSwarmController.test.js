@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createParticleTemplate } from '../src/visual/ParticleSystemSpec.js';
 import { ParticleSwarmController } from '../src/visual/ParticleSwarmController.js';
+import { ParticleEffectGraph } from '../src/visual/ParticleEffectGraph.js';
 
 const palette = [
   { at: 0, color: '#ff0000' },
@@ -287,4 +288,93 @@ test('validates nested feature palettes before storing them', () => {
     stops: palette,
     features: ['not-a-feature-map']
   }), /feature-id to color-stop map/);
+});
+
+
+test('global, group, and particle effect graphs drive bounded visual channels with override precedence', () => {
+  const templates = makeTemplates();
+  const makeGraph = (scale, alpha = 1, emission = 0) => ({
+    schemaVersion: 1,
+    nodes: [
+      { id: 'scale', op: 'constant', params: { value: scale } },
+      { id: 'alpha', op: 'constant', params: { value: alpha } },
+      { id: 'emission', op: 'constant', params: { value: emission } },
+      { id: 'rotation', op: 'time' }
+    ],
+    outputs: [
+      { target: 'scaleMultiplier', node: 'scale' },
+      { target: 'alpha', node: 'alpha' },
+      { target: 'emission', node: 'emission' },
+      { target: 'rotationZ', node: 'rotation' }
+    ]
+  });
+
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'orbs', template: templates.orb, count: 2 }],
+    effectGraph: makeGraph(2, 0.8, 3)
+  });
+  swarm.update(0.25);
+  const globalState = swarm.getParticle('orbs:0').visualState;
+  assert.equal(globalState.alpha, 0.8);
+  assert.equal(globalState.emission, 3);
+  assert.equal(globalState.rotation.z, 0.25);
+  assert.ok(globalState.rotation.z > 0);
+
+  swarm.setGroupEffectGraph('orbs', makeGraph(1.5, 0.6, 2));
+  swarm.setParticleEffectGraph('orbs:0', makeGraph(0.5, 0.25, 1));
+  swarm.update(0.25);
+  assert.equal(swarm.getParticle('orbs:0').visualState.alpha, 0.25);
+  assert.equal(swarm.getParticle('orbs:0').visualState.emission, 1);
+  assert.equal(swarm.getParticle('orbs:1').visualState.alpha, 0.6);
+  assert.equal(swarm.getParticle('orbs:1').visualState.emission, 2);
+  assert.ok(swarm.getParticle('orbs:0').scale.x < swarm.getParticle('orbs:1').scale.x);
+  swarm.clearParticleEffectGraph('orbs:0');
+  assert.equal(swarm.getParticle('orbs:0').visualState.alpha, 0.6);
+});
+
+test('effect graphs can address each particle feature independently', () => {
+  const triangle = makeTemplates().triangle;
+  const graph = new ParticleEffectGraph({
+    schemaVersion: 1,
+    nodes: [
+      { id: 'feature', op: 'featureIndex' },
+      { id: 'count', op: 'featureCount' },
+      { id: 'ratio', op: 'divide', inputs: { a: 'feature', b: 'count' } },
+      { id: 'alpha', op: 'mapRange', inputs: { value: 'ratio' }, params: {
+        inMin: 0, inMax: 1, outMin: 0.2, outMax: 1
+      } },
+      { id: 'phase', op: 'multiply', inputs: { a: 'ratio', b: 'ratio' } }
+    ],
+    outputs: [
+      { target: 'alpha', node: 'alpha' },
+      { target: 'palettePhase', node: 'phase' }
+    ]
+  });
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'triangles', template: triangle, count: 1 }],
+    palette,
+    color: { mode: 'shared', speed: 0, featureSpread: 0, particleVariation: 0 },
+    effectGraph: {
+      schemaVersion: 1,
+      nodes: [
+        { id: 'feature', op: 'featureIndex' },
+        { id: 'count', op: 'featureCount' },
+        { id: 'ratio', op: 'divide', inputs: { a: 'feature', b: 'count' } },
+        { id: 'alpha', op: 'mapRange', inputs: { value: 'ratio' }, params: {
+          inMin: 0, inMax: 1, outMin: 0.2, outMax: 1
+        } },
+        { id: 'phase', op: 'multiply', inputs: { a: 'ratio', b: 'ratio' } }
+      ],
+      outputs: [
+        { target: 'alpha', node: 'alpha' },
+        { target: 'palettePhase', node: 'phase' }
+      ]
+    }
+  });
+  const colors = swarm.getFeatureColors('triangles:0', 0);
+  const tips = colors.filter((item) => item.id.startsWith('vertex:'));
+  assert.equal(tips.length, 3);
+  assert.ok(tips[0].alpha < tips[1].alpha && tips[1].alpha < tips[2].alpha);
+  assert.notEqual(tips[0].color, tips[2].color);
+  assert.ok(graph);
 });
