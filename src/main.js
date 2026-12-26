@@ -707,10 +707,6 @@ class VisualEngine {
     const t = this.clock.elapsedTime;
     const fft = state.audio?.fft();
     const bands = this.bands(fft);
-    const active = state.visualMode !== 'independent';
-    const pulse = state.visualMode === 'audio' && active ? 0 : Math.sin(t * Math.PI * 2 * state.pulse);
-    const audioExpand = active ? bands.bass * state.bassMap : 0;
-
     composeVisualFrame({
       shapes: this.shapes,
       forms: living.forms,
