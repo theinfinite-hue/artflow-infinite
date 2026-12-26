@@ -297,7 +297,7 @@ The supported outputs are:
 - morphology interpolation amount;
 - trail amount.
 
-The graph validator requires valid node IDs, known operators, complete input references, valid ranges, unique output targets, and an acyclic dependency graph. It bounds graph size to 128 nodes and 16 output channels. Output values are clamped to channel-specific safe ranges. This makes imported effect recipes inspectable and rejects executable payloads or invalid graph structures.
+The graph validator requires valid node IDs, known operators, complete input references, valid ranges, unique output targets, and an acyclic dependency graph. It bounds graph size to 128 nodes and 16 output channels. Line/filament feature address expansion is checked before allocation; line-bundle generation has its own 65,536-segment buffer budget. Output values are clamped to channel-specific safe ranges. This makes imported effect recipes inspectable and rejects executable payloads or invalid graph structures.
 
 The swarm controller accepts one graph at swarm scope, a group graph, or an individual particle graph. Precedence is individual graph → group graph → swarm graph. The same graph can be evaluated with a feature index and feature count so individual triangle tips, sphere zones, or line segments can receive different alpha, palette phase, emission, or other effect channels. These channels are returned with each feature color for a renderer to consume.
 
@@ -420,7 +420,7 @@ src/visual/ParticleSwarm.js implements a deterministic CPU reference coordinator
 - weighted separation, alignment, and cohesion steering vectors;
 - validation of IDs, positions, velocities, radius, and neighbor limits.
 
-The initial implementation is a reference model, not a production GPU swarm runtime. Its graph and steering results can be tested independently of rendering.
+The initial implementation is a reference model, not a production GPU swarm runtime. Its graph and steering results can be tested independently of rendering. The reference controller caps a swarm at 100,000 particles, caps each particle's resolved feature address list at 4,096 entries, and caps a particle's neighbor degree at 128. These are safety/test budgets, not promised mobile-device capacities; actual device limits must be benchmarked.
 
 Not implemented in this phase:
 - signal queue, acknowledgements, or multi-hop relay;
