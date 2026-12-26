@@ -144,3 +144,12 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Extends the user's independently addressable body-region principle from triangle tips and sphere/line regions to crystalline facets, while preserving a bounded feature budget.
 - **Files touched**: src/visual/ParticleSystemSpec.js, src/visual/ParticleSwarmController.js, src/visual/ParticleBodyGeometry.js, src/visual/ParticleBodyRenderer.js, src/visual/ParticleCapabilityRegistry.js, experiments/particle-morphology-harness.js, tests/ParticleSystemSpec.test.js, tests/ParticleBodyGeometry.test.js, tests/ParticleBodyRenderer.test.js, docs/PARTICLE_SYSTEM_SPECIFICATION.md
 - **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-26 — Opt-in swarm-to-scene renderer bridge
+- **What changed**: Added ParticleSwarmRenderer, which creates bounded per-particle Three.js body objects, binds controller positions/scales/rotations into the scene graph, and refreshes color/alpha/emission GPU attributes in place at a configurable cadence. Wired VisualEngine.attachParticleSwarm() / detachParticleSwarm() into the existing production render loop and exposed an explicit opt-in window.__artflow creation/attachment API.
+- **Ownership**: The bridge owns its child group, generated geometries, and materials only. It does not own the VisualEngine root or ParticleSwarmController and does not alter LivingForm IDs, transforms, persistence, or private-language state.
+- **Safety budgets**: Defaults cap a bridge at 128 particles and 100,000 geometry vertices; constructor options are validated and partial allocations are disposed on failure.
+- **Validation target**: New bridge tests cover scene parenting, transform synchronization, in-place color-channel refresh, budget rejection, and idempotent disposal. Device GPU, frame-time, thermal, and battery performance remain unverified.
+- **Files touched**: src/visual/ParticleSwarmRenderer.js, src/visual/ParticleCapabilityRegistry.js, src/main.js, tests/ParticleSwarmRenderer.test.js, tests/ParticleCapabilityRegistry.test.js, docs/PARTICLE_CAPABILITY_REGISTRY.md, docs/PARTICLE_SYSTEM_SPECIFICATION.md
+- **Signed**: GPT-6 (OpenAI)
