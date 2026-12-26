@@ -28,9 +28,9 @@ export function advanceLivingState(form,dt,bands={},pulseHz=7.8,{cultivate=false
 export function getLivingExpression(form,{dt=0,bands={},globalPulse=7.8,reducedMotion=false}={}){
  const s=signalState(form),a=normalizeAudioBands(bands),age=Math.max(0,finite(form.age)),energy=clamp(form.energy,0,1.2,.5),mood=clamp(form.mood,-1,1),auto=clamp(form.autonomy,0,1),d=clamp(dt,0,.05);
  const p=s.scalePulse,pp=p.duration>0?clamp(p.elapsed/p.duration,0,1):1;
- const ps=1+clamp(p.amplitude,0,.5)*Math.sin(Math.PI*pp)*(1-smooth(pp));
+ const ps=reducedMotion?1:1+clamp(p.amplitude,0,.5)*Math.sin(Math.PI*pp)*(1-smooth(pp));
  const bt=finite(s.heartbeat.elapsed),be=bt<.28?Math.sin(Math.PI*bt/.28):bt>=.32&&bt<.54?Math.sin(Math.PI*(bt-.32)/.22)*.65:0;
- const bs=1+clamp(s.heartbeat.amplitude,0,.5)*Math.max(0,be);
+ const bs=reducedMotion?1:1+clamp(s.heartbeat.amplitude,0,.5)*Math.max(0,be);
  const breathe=reducedMotion?1:1+Math.sin(age*clamp(globalPulse,0,20,7.8)*.5)*.04*energy+a.bass*.12,natural=reducedMotion?0:auto*(.4+energy);
  return{scale:clamp(breathe*ps*bs*s.moodScale,.75,1.8,1),rotation:{x:reducedMotion?0:d*(.02+a.high*.05)*natural,y:reducedMotion?0:d*(.04+mood*.03+a.mid*.1)*natural+(reducedMotion?0:s.spinBoost*d),z:reducedMotion?0:s.tremor*.025*Math.sin(age*71)+Math.sin(age*.11+mood)*.12*energy},position:{x:reducedMotion?0:clamp(s.driftX+Math.cos(s.orbitTime)*s.orbitAmplitude*.12+Math.sin(age*.03+String(form.id||'').length)*.0015*natural,-.5,.5),y:reducedMotion?0:clamp(s.driftY+Math.sin(s.orbitTime)*s.orbitAmplitude*.12+Math.cos(age*.025)*.0012*natural,-.5,.5),z:0}};
 }
