@@ -111,7 +111,9 @@ export class ParticleSwarmCoordinator {
               if (distanceSquared <= 1e-12 || distanceSquared > radiusSquared) continue;
               const connection = negotiateParticleConnection(particle, other);
               if (!connection) continue;
-              nearest.push({ a: particle, b: other, distanceSquared, connection });
+              const candidate = { a: particle, b: other, distanceSquared, connection };
+              nearest.push(candidate);
+              nearestById.get(String(other.id)).push(candidate);
             }
           }
         }
@@ -198,7 +200,7 @@ export class ParticleSwarmCoordinator {
         particleCount: particles.length,
         candidateCount: candidates.length,
         acceptedEdges: edges.length,
-        maxObservedDegree: Math.max(0, ...degree.values())
+        maxObservedDegree: [...degree.values()].reduce((maximum, value) => Math.max(maximum, value), 0)
       }
     };
   }
