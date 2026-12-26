@@ -378,3 +378,23 @@ test('effect graphs can address each particle feature independently', () => {
   assert.notEqual(tips[0].color, tips[2].color);
   assert.ok(graph);
 });
+
+
+test('rebuilds compatible-neighbor calls after particles move out of range', () => {
+  const orb = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'orbs', template: orb, count: 3 }],
+    formation: { type: 'line', spacing: 0.2 },
+    connection: { enabled: true, neighborRadius: 0.5, maxNeighbors: 2 }
+  });
+  const initial = swarm.sendSignal({
+    from: 'orbs:0', channel: 'hello', payload: { value: 1 }
+  });
+  assert.equal(initial.delivered, 2);
+  swarm.drainSignals();
+  swarm.setParticlePosition('orbs:0', { x: 100, y: 100, z: 100 });
+  const afterMove = swarm.sendSignal({
+    from: 'orbs:0', channel: 'hello', payload: { value: 2 }
+  });
+  assert.equal(afterMove.delivered, 0);
+});
