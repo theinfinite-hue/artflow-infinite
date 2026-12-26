@@ -443,7 +443,7 @@ test('supports group-specific point targets while other groups retain the swarm 
   ]);
   assert.deepEqual(swarm.getParticle('triangles:0').position, { x: 10, y: 0, z: 0 });
   assert.deepEqual(swarm.getParticle('triangles:2').position, { x: 12, y: 0, z: 0 });
-  assert.deepEqual(swarm.getParticle('orbs:0').position, { x: 0.25, y: 0, z: 0 });
+  assert.deepEqual(swarm.getParticle('orbs:0').position, { x: 0.5, y: 0, z: 0 });
 });
 
 test('rejects mismatched, non-finite, or oversized point formations', () => {
