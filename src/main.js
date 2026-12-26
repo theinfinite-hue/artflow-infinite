@@ -1,6 +1,9 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { AudioEngine } from "./audio/AudioEngine.js";
+import { ParticleSwarmController } from "./visual/ParticleSwarmController.js";
+import { ParticleSwarmRenderer } from "./visual/ParticleSwarmRenderer.js";
+import { createDefaultParticleTemplateSet } from "./visual/ParticleTemplateCatalog.js";
 
 // ─────────────────────────────────────────────────────────────
 // Utilities
@@ -428,6 +431,7 @@ class VisualEngine {
 
     this.root = new THREE.Group();
     this.scene.add(this.root);
+    this.particleSwarmRenderer = null;
     this.clock = new THREE.Clock();
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
@@ -463,6 +467,23 @@ class VisualEngine {
       new THREE.PointsMaterial({ color: 0x37e5ef, size: 0.02, transparent: true, opacity: 0.35 })
     );
     this.scene.add(this.bgParticles);
+  }
+
+  attachParticleSwarm(controller, options = {}) {
+    this.detachParticleSwarm();
+    this.particleSwarmRenderer = new ParticleSwarmRenderer({
+      controller,
+      parent: this.root,
+      ...options
+    });
+    return this.particleSwarmRenderer;
+  }
+
+  detachParticleSwarm() {
+    if (!this.particleSwarmRenderer) return false;
+    this.particleSwarmRenderer.dispose();
+    this.particleSwarmRenderer = null;
+    return true;
   }
 
   addShape(type) {
@@ -711,6 +732,7 @@ class VisualEngine {
       this.bgParticles.material.opacity = 0.25 + bands.high * 0.35;
     }
 
+    this.particleSwarmRenderer?.update(t);
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
 
