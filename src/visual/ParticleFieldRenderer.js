@@ -18,6 +18,33 @@ function validateField(field) {
       throw new TypeError(`ParticleFieldRenderer requires a ${key} Float32Array matching count`);
     }
   }
+
+  if (!Number.isFinite(field.maxDisplacement) || field.maxDisplacement <= 0) {
+    throw new TypeError('ParticleFieldRenderer requires a finite positive maxDisplacement');
+  }
+}
+
+function createConservativeBounds(field) {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+
+  for (let i = 0; i < field.count; i += 1) {
+    minX = Math.min(minX, field.x[i]);
+    maxX = Math.max(maxX, field.x[i]);
+    minY = Math.min(minY, field.y[i]);
+    maxY = Math.max(maxY, field.y[i]);
+  }
+
+  const centerX = (minX + maxX) / 2;
+  const centerY = (minY + maxY) / 2;
+  const radius = Math.hypot(
+    (maxX - minX) / 2,
+    (maxY - minY) / 2,
+    field.maxDisplacement
+  );
+  return new THREE.Sphere(new THREE.Vector3(centerX, centerY, 0), radius);
 }
 
 export class ParticleFieldRenderer {
@@ -42,6 +69,9 @@ export class ParticleFieldRenderer {
     this.geometry = new THREE.BufferGeometry();
     this.positionAttribute = new THREE.BufferAttribute(this.positions, 3);
     this.geometry.setAttribute('position', this.positionAttribute);
+    // The field's x/y lattice is static and z is bounded by maxDisplacement.
+    // A conservative sphere avoids rescanning every vertex on every frame.
+    this.geometry.boundingSphere = createConservativeBounds(field);
     this.material = new THREE.PointsMaterial({
       color,
       size,
@@ -63,13 +93,21 @@ export class ParticleFieldRenderer {
 
     for (let i = 0; i < this.field.count; i += 1) {
       const offset = i * 3;
-      this.positions[offset] = this.field.x[i];
-      this.positions[offset + 1] = this.field.y[i];
-      this.positions[offset + 2] = this.field.z[i];
+      const x = this.field.x[i];
+      const y = this.field.y[i];
+      const z = this.field.z[i];
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
+        throw new RangeError('ParticleField coordinates must remain finite');
+      }
+      if (Math.abs(z) > this.field.maxDisplacement + Number.EPSILON) {
+        throw new RangeError('ParticleField z coordinates exceed maxDisplacement');
+      }
+      this.positions[offset] = x;
+      this.positions[offset + 1] = y;
+      this.positions[offset + 2] = z;
     }
 
     this.positionAttribute.needsUpdate = true;
-    this.geometry.computeBoundingSphere();
     return this.points;
   }
 
