@@ -38,7 +38,7 @@ export function linearRgbToHex(rgb) {
     throw new TypeError('Linear RGB must contain three finite channels');
   }
   const bytes = rgb.map((channel) => Math.round(clamp01(linearToSrgbChannel(channel)) * 255));
-  return \`#\${bytes.map((v) => v.toString(16).padStart(2, '0')).join('')}\`;
+  return `#${bytes.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 }
 
 export function linearRgbToOklab([r, g, b]) {
@@ -101,7 +101,7 @@ export function interpolateColor(start, end, amount, { space = 'oklch' } = {}) {
     return linearRgbToHex(oklabToLinearRgb(a.map((channel, i) => channel + (b[i] - channel) * t)));
   }
   if (space === 'oklch') return linearRgbToHex(interpolateOklch(start, end, t));
-  throw new TypeError(\`Unsupported interpolation space: \${space}\`);
+  throw new TypeError(`Unsupported interpolation space: ${space}`);
 }
 
 export function interpolatePremultipliedAlpha(start, end, amount) {
@@ -153,7 +153,7 @@ export function deriveParticleColor(palette, {
   phase = 0
 } = {}) {
   if (!palette || typeof palette !== 'object' || !palette.zones || !palette.zones[zone]) {
-    throw new TypeError(\`Palette is missing body zone: \${zone}\`);
+    throw new TypeError(`Palette is missing body zone: ${zone}`);
   }
   if (!Number.isFinite(variation) || variation < 0 || variation > 1) {
     throw new RangeError('variation must be between zero and one');
