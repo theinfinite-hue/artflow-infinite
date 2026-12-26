@@ -461,7 +461,7 @@ export class ParticleSwarmController {
 
   setParticlePalette(particleId, palette) {
     if (!this.indexById.has(particleId)) throw new TypeError('Unknown particle id: ' + particleId);
-    validatePalette(palette.stops ?? palette);
+    validatePalette(palette);
     this.particlePalettes.set(particleId, palette);
   }
 
@@ -486,7 +486,7 @@ export class ParticleSwarmController {
   setGroupPalette(groupId, palette) {
     const group = this.groups.find((item) => item.id === groupId);
     if (!group) throw new TypeError('Unknown swarm group: ' + groupId);
-    validatePalette(palette.stops ?? palette);
+    validatePalette(palette);
     group.palette = palette;
     this.featureCache.clear();
   }
