@@ -56,7 +56,8 @@ export function registerParticleFamily(id, {
 }
 
 export function getParticleFamilyDescriptor(id) {
-  return PARTICLE_FAMILIES[id] ?? CUSTOM_PARTICLE_FAMILIES.get(id) ?? null;
+  if (Object.hasOwn(PARTICLE_FAMILIES, id)) return PARTICLE_FAMILIES[id];
+  return CUSTOM_PARTICLE_FAMILIES.get(id) ?? null;
 }
 
 export const PARTICLE_SIZE_TIERS = freezeDeep({
