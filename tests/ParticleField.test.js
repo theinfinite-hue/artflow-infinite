@@ -57,3 +57,29 @@ test('rejects malformed dimensions and incompatible snapshots', () => {
   assert.throws(() => new ParticleField({ waveSpeed: Infinity }), RangeError);
   assert.throws(() => ParticleField.fromJSON({ version: 1, columns: 3, rows: 3, z: [], velocity: [] }), RangeError);
 });
+
+
+test('snapshot round-trip preserves the exact seeded lattice configuration', () => {
+  const original = new ParticleField({
+    columns: 7, rows: 5, seed: 99, spacing: 0.37, jitter: 0.21
+  });
+  const restored = ParticleField.fromJSON(original.toJSON());
+  assert.equal(restored.jitter, original.jitter);
+  assert.deepEqual(Array.from(restored.x), Array.from(original.x));
+  assert.deepEqual(Array.from(restored.y), Array.from(original.y));
+});
+
+test('snapshot import rejects non-finite or out-of-range simulation state', () => {
+  const snapshot = new ParticleField({ columns: 3, rows: 3, jitter: 0 }).toJSON();
+  const invalidDisplacement = structuredClone(snapshot);
+  invalidDisplacement.z[0] = Number.POSITIVE_INFINITY;
+  assert.throws(() => ParticleField.fromJSON(invalidDisplacement), /invalid displacement/);
+
+  const excessiveDisplacement = structuredClone(snapshot);
+  excessiveDisplacement.z[0] = snapshot.maxDisplacement + 0.01;
+  assert.throws(() => ParticleField.fromJSON(excessiveDisplacement), /invalid displacement/);
+
+  const invalidVelocity = structuredClone(snapshot);
+  invalidVelocity.velocity[0] = Number.NaN;
+  assert.throws(() => ParticleField.fromJSON(invalidVelocity), /invalid velocity/);
+});
