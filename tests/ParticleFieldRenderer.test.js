@@ -58,6 +58,14 @@ test('keeps opacity and point-size choices explicit and validated', () => {
   renderer.dispose();
 });
 
+test('accepts Float32-rounded values at the configured displacement boundary', () => {
+  const field = new ParticleField({ columns: 2, rows: 2, maxDisplacement: 0.1 });
+  const renderer = new ParticleFieldRenderer(field, { color: 0xffffff, size: 0.03 });
+  field.z[0] = Math.fround(field.maxDisplacement);
+  assert.doesNotThrow(() => renderer.update());
+  renderer.dispose();
+});
+
 test('rejects non-finite or out-of-bound coordinates rather than uploading invalid geometry', () => {
   const field = new ParticleField({ columns: 2, rows: 2 });
   const renderer = new ParticleFieldRenderer(field, { color: 0xffffff, size: 0.03 });
@@ -91,10 +99,9 @@ test('disposes only its own projection and detaches it from its parent', () => {
 
 test('rejects malformed field-shaped objects before allocating renderer resources', () => {
   assert.throws(
-    () => new ParticleFieldRenderer({ count: 2, x: new Float32Array(2), y: [], z: new Float32Array(2) }, {
+    () => new ParticleFieldRenderer({ count: 2, x: new Float32Array(2), y: [], z: new Float32Array(2), maxDisplacement: 1 }, {
       color: 0xffffff,
-      size: 0.03,
-      maxDisplacement: 1
+      size: 0.03
     }),
     /y Float32Array/
   );
