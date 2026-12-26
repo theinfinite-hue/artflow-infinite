@@ -7,7 +7,7 @@ The [Living Particle Field harness](./particle-field-harness.html) is a developm
 From the repository root:
 
 ```sh
-npm install
+npm ci
 npm run dev -- --host 0.0.0.0
 ```
 
