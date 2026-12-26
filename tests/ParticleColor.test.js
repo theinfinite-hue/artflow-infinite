@@ -56,3 +56,35 @@ test('samples ordered palette stops and maps colors to semantic body zones', () 
   ], 0.4), /unique, ascending/);
   assert.throws(() => deriveParticleColor(palette, { zone: 'aura' }), /missing body zone/);
 });
+
+
+test('cycles separate colors across triangular tips and advances the whole pattern over time', () => {
+  const rainbow = [
+    { at: 0, color: '#ff0000' },
+    { at: 0.25, color: '#00ff00' },
+    { at: 0.5, color: '#0000ff' },
+    { at: 0.75, color: '#ffff00' },
+    { at: 1, color: '#ff0000' }
+  ];
+  const tips = ['vertex:0', 'vertex:1', 'vertex:2'];
+  const first = deriveFeatureColors(rainbow, tips, { phase: 0 });
+  const later = deriveFeatureColors(rainbow, tips, { phase: 0.2 });
+  assert.equal(new Set(first.map((item) => item.color)).size, 3);
+  assert.notDeepEqual(later.map((item) => item.color), first.map((item) => item.color));
+  assert.equal(sampleCyclicPalette(rainbow, 0), '#ff0000');
+  assert.equal(sampleCyclicPalette(rainbow, 1), '#ff0000');
+});
+
+test('feature color sequencing supports reverse travel and validates addresses', () => {
+  const palette = [
+    { at: 0, color: '#ff0000' },
+    { at: 0.5, color: '#00ff00' },
+    { at: 1, color: '#0000ff' }
+  ];
+  const forward = deriveFeatureColors(palette, ['a', 'b', 'c'], { phase: 0, direction: 'forward' });
+  const reverse = deriveFeatureColors(palette, ['a', 'b', 'c'], { phase: 0, direction: 'reverse' });
+  assert.equal(forward[0].color, reverse[0].color);
+  assert.notEqual(forward[1].color, reverse[1].color);
+  assert.throws(() => deriveFeatureColors(palette, ['a', 'a']), /unique/);
+  assert.throws(() => deriveFeatureColors(palette, ['a'], { spread: 1.5 }), /spread/);
+});
