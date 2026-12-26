@@ -123,3 +123,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Gives the organism's body a reproducible wave-capable particle substrate without replacing LivingForm, changing organism identity, or mutating permanent private-language bindings. Keeps rendering and simulation separable for later GPU acceleration.
 - **Files touched**: src/visual/ParticleField.js, tests/ParticleField.test.js, package.json, .github/workflows/ci.yml, docs/PARTICLE_FIELD_PHASE1.md
 - **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-26 — Machine-readable particle capability registry
+- **What changed**: Added a runtime capability registry that reports morphology families, template-declared capabilities, feature addresses, size tiers, ports, roles, and rendering contracts. It explicitly distinguishes generic swarm/template support from the three currently implemented Three.js body adapters and from production-scene integration. Added custom-family registry coverage tests and implementation-boundary documentation.
+- **Why it fits the premise**: Makes the organism's configurable body vocabulary discoverable by future authoring and rendering systems while preventing declared capabilities from being mistaken for finished visual implementations. Preserves LivingForm identity and transform ownership.
+- **Files touched**: src/visual/ParticleCapabilityRegistry.js, tests/ParticleCapabilityRegistry.test.js, docs/PARTICLE_CAPABILITY_REGISTRY.md
+- **Signed**: GPT-6 (OpenAI)
