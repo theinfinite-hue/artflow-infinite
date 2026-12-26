@@ -79,18 +79,24 @@ function validateNode(node, ids) {
   }
 
   const params = safeParams(node);
-  const finiteParams = {
+  const requiredParams = {
     constant: ['value'],
     clamp: ['min', 'max'],
     smoothstep: ['edge0', 'edge1'],
     mapRange: ['inMin', 'inMax', 'outMin', 'outMax'],
-    oscillator: ['frequency', 'amplitude', 'offset', 'dutyCycle'],
+    oscillator: ['frequency']
+  }[node.op] ?? [];
+  const optionalNumericParams = {
+    oscillator: ['amplitude', 'offset', 'dutyCycle'],
     noise1d: ['seed']
   }[node.op] ?? [];
-  for (const key of finiteParams) {
-    const value = params[key];
-    if (value === undefined && key === 'seed' && node.op === 'noise1d') continue;
-    if (!isFiniteNumber(value)) errors.push('parameter ' + key + ' must be finite');
+  for (const key of requiredParams) {
+    if (!isFiniteNumber(params[key])) errors.push('parameter ' + key + ' must be finite');
+  }
+  for (const key of optionalNumericParams) {
+    if (params[key] !== undefined && !isFiniteNumber(params[key])) {
+      errors.push('parameter ' + key + ' must be finite');
+    }
   }
   if (node.op === 'constant' && !isFiniteNumber(params.value)) errors.push('constant value must be finite');
   if (node.op === 'clamp' && isFiniteNumber(params.min) && isFiniteNumber(params.max) && params.min > params.max) {
@@ -188,18 +194,19 @@ function smoothNoise(value, seed) {
 }
 
 function readContext(context, key) {
-  const sources = {
-    time: context.timeSeconds ?? 0,
-    particleIndex: context.particleIndex ?? 0,
-    particleCount: context.particleCount ?? 1,
-    featureIndex: context.featureIndex ?? 0,
-    featureCount: context.featureCount ?? 1,
-    phaseOffset: context.phaseOffset ?? 0,
-    positionX: context.position?.x ?? 0,
-    positionY: context.position?.y ?? 0,
-    positionZ: context.position?.z ?? 0
-  };
-  const value = sources[key];
+  let value;
+  switch (key) {
+    case 'time': value = context.timeSeconds ?? 0; break;
+    case 'particleIndex': value = context.particleIndex ?? 0; break;
+    case 'particleCount': value = context.particleCount ?? 1; break;
+    case 'featureIndex': value = context.featureIndex ?? 0; break;
+    case 'featureCount': value = context.featureCount ?? 1; break;
+    case 'phaseOffset': value = context.phaseOffset ?? 0; break;
+    case 'positionX': value = context.position?.x ?? 0; break;
+    case 'positionY': value = context.position?.y ?? 0; break;
+    case 'positionZ': value = context.position?.z ?? 0; break;
+    default: throw new TypeError('Unknown effect context key: ' + key);
+  }
   if (!isFiniteNumber(value)) throw new TypeError('Effect context ' + key + ' must be finite');
   return value;
 }
@@ -259,8 +266,8 @@ export class ParticleEffectGraph {
   constructor(graph) {
     const validation = validateParticleEffectGraph(graph);
     if (!validation.valid) throw new TypeError('Invalid particle effect graph: ' + validation.errors.join('; '));
-    this.graph = graph;
-    this.nodes = new Map(graph.nodes.map((node) => [node.id, node]));
+    this.graph = JSON.parse(JSON.stringify(graph));
+    this.nodes = new Map(this.graph.nodes.map((node) => [node.id, node]));
     this.order = [];
     const visited = new Set();
     const visit = (node) => {
@@ -269,7 +276,7 @@ export class ParticleEffectGraph {
       visited.add(node.id);
       this.order.push(node);
     };
-    for (const node of graph.nodes) visit(node);
+    for (const node of this.graph.nodes) visit(node);
   }
 
   evaluate(context = {}) {
