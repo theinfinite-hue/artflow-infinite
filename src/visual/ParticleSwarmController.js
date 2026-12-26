@@ -646,7 +646,7 @@ export class ParticleSwarmController {
     const colorMode = this.particleColorModes.get(particleId)
       ?? this.groupColorModes.get(group.id) ?? this.color.mode;
     const speed = this.color.speed;
-    let phase = timeSeconds * speed + this.effectPalettePhase[index];
+    let phase = timeSeconds * speed;
     if (colorMode === 'individual' || colorMode === 'feature-cycle') {
       phase += this.palettePhaseOffsets[index];
     }
@@ -723,12 +723,20 @@ export class ParticleSwarmController {
       return {
         id: feature.id,
         color: override
-          ? sampleCyclicPalette(override, phase + (featureEffect.palettePhase ?? 0), { space: paletteConfig.space ?? 'oklch' })
-          : sampleCyclicPalette(stops, phase + (featureEffect.palettePhase ?? 0)
-            + (this.color.mode === 'shared' ? 0 : (featureIndex / featureIds.length) * this.color.featureSpread),
+          ? sampleCyclicPalette(override, phase + (featureEffect.palettePhase ?? this.effectPalettePhase[index]), { space: paletteConfig.space ?? 'oklch' })
+          : sampleCyclicPalette(stops, phase + (featureEffect.palettePhase ?? this.effectPalettePhase[index])
+            + (colorMode === 'shared' ? 0 : (featureIndex / featureIds.length) * this.color.featureSpread),
           { space: paletteConfig.space ?? 'oklch' }),
         alpha: featureEffect.alpha ?? this.effectAlpha[index],
-        emission: featureEffect.emission ?? this.effectEmission[index]
+        emission: featureEffect.emission ?? this.effectEmission[index],
+        scaleMultiplier: featureEffect.scaleMultiplier ?? this.effectScaleMultiplier[index],
+        rotation: {
+          x: featureEffect.rotationX ?? this.effectRotationX[index],
+          y: featureEffect.rotationY ?? this.effectRotationY[index],
+          z: featureEffect.rotationZ ?? this.effectRotationZ[index]
+        },
+        morphAmount: featureEffect.morphAmount ?? this.effectMorphAmount[index],
+        trailAmount: featureEffect.trailAmount ?? this.effectTrailAmount[index]
       };
     });
   }
