@@ -14,20 +14,20 @@ function validateParticle(particle) {
     throw new TypeError('Every swarm particle needs a string or safe-integer id');
   }
   if (!particle.position || ['x', 'y', 'z'].some((key) => !Number.isFinite(particle.position[key]))) {
-    throw new TypeError(\`Particle \${particle.id} needs finite x, y, and z coordinates\`);
+    throw new TypeError(`Particle ${particle.id} needs finite x, y, and z coordinates`);
   }
   const velocity = particle.velocity ?? ZERO;
   if (['x', 'y', 'z'].some((key) => !Number.isFinite(velocity[key] ?? 0))) {
-    throw new TypeError(\`Particle \${particle.id} has invalid velocity\`);
+    throw new TypeError(`Particle ${particle.id} has invalid velocity`);
   }
   if (!Array.isArray(particle.ports) || particle.ports.length === 0) {
-    throw new TypeError(\`Particle \${particle.id} needs at least one declared connection port\`);
+    throw new TypeError(`Particle ${particle.id} needs at least one declared connection port`);
   }
   return { ...particle, velocity: { x: velocity.x ?? 0, y: velocity.y ?? 0, z: velocity.z ?? 0 } };
 }
 
 function cellKey(x, y, z) {
-  return \`\${x},\${y},\${z}\`;
+  return `${x},${y},${z}`;
 }
 
 export class ParticleSwarmCoordinator {
@@ -47,7 +47,7 @@ export class ParticleSwarmCoordinator {
     for (const [name, value] of Object.entries({
       separationWeight, alignmentWeight, cohesionWeight
     })) {
-      if (!Number.isFinite(value) || value < 0) throw new RangeError(\`\${name} must be finite and non-negative\`);
+      if (!Number.isFinite(value) || value < 0) throw new RangeError(`${name} must be finite and non-negative`);
     }
     this.neighborRadius = neighborRadius;
     this.maxNeighbors = maxNeighbors;
@@ -64,7 +64,7 @@ export class ParticleSwarmCoordinator {
     const ids = new Set();
     for (const particle of particles) {
       const key = String(particle.id);
-      if (ids.has(key)) throw new TypeError(\`Duplicate swarm particle id: \${key}\`);
+      if (ids.has(key)) throw new TypeError(`Duplicate swarm particle id: ${key}`);
       ids.add(key);
     }
 
