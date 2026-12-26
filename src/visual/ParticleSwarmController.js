@@ -776,7 +776,7 @@ export class ParticleSwarmController {
     }
     const featurePalettes = {
       ...(paletteConfig.features ?? {}),
-      ...(this.particleFeaturePalettes.get(particleId) ?? {})
+      ...Object.fromEntries(this.particleFeaturePalettes.get(particleId) ?? [])
     };
     return featureIds.map((featureId, featureIndex) => {
       const effectGraph = this.particleEffectGraphs.get(particleId)
