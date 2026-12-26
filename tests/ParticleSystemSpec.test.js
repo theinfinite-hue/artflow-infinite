@@ -8,7 +8,7 @@ import {
 } from '../src/visual/ParticleSystemSpec.js';
 
 test('publishes finite foundational vocabularies without limiting template count', () => {
-  assert.equal(Object.keys(PARTICLE_FAMILIES).length, 8);
+  assert.equal(Object.keys(PARTICLE_FAMILIES).length, 10);
   assert.equal(PARTICLE_RENDER_MODES.length, 6);
   assert.equal(STANDARD_BODY_ZONES.length, 7);
   assert.ok(PARTICLE_CAPABILITIES.includes('morph'));
