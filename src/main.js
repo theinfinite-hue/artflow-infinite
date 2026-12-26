@@ -4,6 +4,7 @@ import { AudioEngine } from "./audio/AudioEngine.js";
 import { ParticleSwarmController } from "./visual/ParticleSwarmController.js";
 import { ParticleSwarmRenderer } from "./visual/ParticleSwarmRenderer.js";
 import { createDefaultParticleTemplateSet } from "./visual/ParticleTemplateCatalog.js";
+import { getParticleFeatureAddresses } from "./visual/ParticleSystemSpec.js";
 
 // ─────────────────────────────────────────────────────────────
 // Utilities
@@ -1505,15 +1506,95 @@ document.addEventListener('DOMContentLoaded', () => {
       sec.innerHTML = `
         <button id="btn-cultivate" class="ghost full" title="Let the forms evolve autonomously">CULTIVATE</button>
         <button id="btn-particle-swarm" class="ghost full" title="Show or hide the ten-family living particle swarm">LIVING SWARM</button>
+        <div id="particle-composition-panel" class="panel-section compact" hidden>
+          <label for="particle-composition-target">PARTICLE</label>
+          <select id="particle-composition-target" class="full"></select>
+          <label for="particle-composition-feature">BODY FEATURE</label>
+          <select id="particle-composition-feature" class="full"></select>
+          <label for="particle-composition-color">FEATURE COLOR</label>
+          <input id="particle-composition-color" type="color" value="#37e5ef" class="full">
+          <button id="particle-feature-apply" class="ghost full">APPLY COLOR</button>
+          <button id="particle-feature-cycle" class="ghost full">LUMINOUS CYCLE</button>
+          <button id="particle-feature-reset" class="ghost full">RESTORE INHERITED COLOR</button>
+        </div>
         <button id="btn-export-organism" class="ghost full" title="Export selected living form">EXPORT .ORGANISM</button>
       `;
       toolbox.appendChild(sec);
       document.getElementById('btn-cultivate').onclick = toggleCultivate;
+
+      const compositionPanel = document.getElementById('particle-composition-panel');
+      const particleTarget = document.getElementById('particle-composition-target');
+      const featureTarget = document.getElementById('particle-composition-feature');
+      const featureColor = document.getElementById('particle-composition-color');
+      const currentSwarm = () => visual?.particleSwarmRenderer?.controller ?? null;
+      const populateFeatureTargets = () => {
+        const controller = currentSwarm();
+        if (!controller) return;
+        const particle = controller.instances.find((item) => item.id === particleTarget.value)
+          ?? controller.instances[0];
+        if (!particle) return;
+        particleTarget.value = particle.id;
+        const geometry = particle.template.geometry ?? {};
+        const addresses = getParticleFeatureAddresses(particle.family, {
+          bundleCount: geometry.bundleCount ?? 1,
+          segmentCount: geometry.segmentCount ?? 1,
+          latitudeSegments: geometry.latitudeSegments ?? 6,
+          longitudeSegments: geometry.longitudeSegments ?? 12,
+          radialSegments: geometry.radialSegments ?? 4,
+          facetDetail: geometry.detail ?? 1,
+          customFeatureAddresses: geometry.featureAddresses ?? null
+        });
+        featureTarget.replaceChildren(...addresses.map((address) => {
+          const option = document.createElement('option');
+          option.value = address;
+          option.textContent = address;
+          return option;
+        }));
+      };
+      const populateParticleTargets = () => {
+        const controller = currentSwarm();
+        if (!controller) return;
+        particleTarget.replaceChildren(...controller.instances.map((particle) => {
+          const option = document.createElement('option');
+          option.value = particle.id;
+          option.textContent = particle.id + ' · ' + particle.family;
+          return option;
+        }));
+        populateFeatureTargets();
+      };
+      const applyFeaturePalette = (stops) => {
+        const controller = currentSwarm();
+        if (!controller || !particleTarget.value || !featureTarget.value) return;
+        controller.setParticleFeaturePalette(particleTarget.value, featureTarget.value, stops);
+        uiSound?.tick?.();
+        haptic(12);
+      };
+      particleTarget.onchange = populateFeatureTargets;
+      document.getElementById('particle-feature-apply').onclick = () => {
+        const color = featureColor.value.toLowerCase();
+        applyFeaturePalette([{ at: 0, color }, { at: 1, color }]);
+      };
+      document.getElementById('particle-feature-cycle').onclick = () => {
+        const color = featureColor.value.toLowerCase();
+        applyFeaturePalette([
+          { at: 0, color },
+          { at: 0.5, color: '#a66bff' },
+          { at: 1, color }
+        ]);
+      };
+      document.getElementById('particle-feature-reset').onclick = () => {
+        const controller = currentSwarm();
+        if (!controller) return;
+        controller.clearParticleFeaturePalette(particleTarget.value, featureTarget.value);
+        uiSound?.tick?.();
+        haptic(10);
+      };
       document.getElementById('btn-particle-swarm').onclick = () => {
         if (!visual || !window.__artflow) return;
         const button = document.getElementById('btn-particle-swarm');
         if (visual.particleSwarmRenderer) {
           visual.detachParticleSwarm();
+          compositionPanel.hidden = true;
           button.textContent = 'LIVING SWARM';
           button.classList.remove('primary');
         } else {
@@ -1528,6 +1609,8 @@ document.addEventListener('DOMContentLoaded', () => {
             maxVertexCount: 50000,
             colorRefreshHz: 5
           });
+          populateParticleTargets();
+          compositionPanel.hidden = false;
           button.textContent = '● SWARM ACTIVE';
           button.classList.add('primary');
         }
