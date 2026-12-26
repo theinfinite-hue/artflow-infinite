@@ -215,7 +215,7 @@ test('group color modes override shared swarm defaults', () => {
   swarm.setGroupColorMode('triangles', 'feature-cycle');
   const cycling = swarm.getFeatureColors('triangles:0', 0);
   const cyclingTips = cycling.filter((item) => item.id.startsWith('vertex:'));
-  assert.equal(new Set(cyclingTips.map((item) => item.color)).size, 3);
+  assert.equal(new Set(cyclingTips.map((item) => item.color)).size, 3, JSON.stringify({ mode: swarm.groupColorModes.get('triangles'), config: swarm.color, colors: cyclingTips.map((item) => item.color) }));
 });
 
 test('swarm steering is bounded and moves the target formation without reallocating', () => {
@@ -260,7 +260,7 @@ test('individual overrides take precedence over group defaults and can be cleare
 
   swarm.setGroupColorMode('orbs', 'shared');
   const shared = swarm.getFeatureColors('orbs:0', 0).map((item) => item.color);
-  assert.equal(new Set(shared).size, 1);
+  assert.equal(new Set(shared).size, 1, JSON.stringify({ mode: swarm.groupColorModes.get('orbs'), config: swarm.color, colors: shared.slice(0, 8) }));
   swarm.setParticleColorMode('orbs:0', 'feature-cycle');
   const individual = swarm.getFeatureColors('orbs:0', 0).map((item) => item.color);
   assert.ok(new Set(individual).size > 1);
