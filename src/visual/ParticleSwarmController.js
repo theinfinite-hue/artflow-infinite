@@ -413,9 +413,6 @@ export class ParticleSwarmController {
       const offset = i * 3;
       const phase = timeSeconds * frequency * Math.PI * 2 + this.breathPhaseOffsets[i];
       const pulse = 1 + amplitude * Math.sin(phase);
-      this.positions[offset] = this.targetPositions[offset];
-      this.positions[offset + 1] = this.targetPositions[offset + 1];
-      this.positions[offset + 2] = this.targetPositions[offset + 2];
       const base = this.baseScales;
       this.scales[offset] = base[offset] * pulse;
       this.scales[offset + 1] = base[offset + 1] * pulse;
