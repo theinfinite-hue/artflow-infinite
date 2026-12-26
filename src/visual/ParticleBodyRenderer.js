@@ -6,6 +6,7 @@
  * or take ownership of any parent scene object.
  */
 import * as THREE from 'three';
+import { PARTICLE_BODY_GEOMETRY_FAMILIES } from './ParticleBodyGeometry.js';
 
 const VERTEX_SHADER = [
   'attribute vec3 color;',
@@ -95,7 +96,7 @@ function validateParticleGeometry(geometry, label) {
 }
 
 export function createParticleBodyObject(geometryResult, materialOptions = {}) {
-  if (!geometryResult || !['triangle', 'orb', 'line'].includes(geometryResult.family)) {
+  if (!geometryResult || !PARTICLE_BODY_GEOMETRY_FAMILIES.includes(geometryResult.family)) {
     throw new TypeError('Unsupported feature-addressable particle geometry family');
   }
   if (!geometryResult.body?.isBufferGeometry) {
