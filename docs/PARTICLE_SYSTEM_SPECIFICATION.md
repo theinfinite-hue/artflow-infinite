@@ -351,6 +351,37 @@ Reynolds' 1987 boids model shows how separation, alignment, and cohesion based o
 
 The swarm can form a temporary structure or coordinated effect while preserving the identity and individual attributes of its members.
 
+
+### 7.5 Swarm controller and customization hierarchy
+
+The orchestration API lives in src/visual/ParticleSwarmController.js. It treats the swarm as a coordinated assembly of template groups, where each group may contain a different family, template, and S/M/L tier.
+
+A control may be applied at three scopes:
+
+| Scope | Example controls | Intended effect |
+|---|---|---|
+| Swarm | formation, base palette, color mode, breathing, connection radius | coordinate the full composition |
+| Group / family batch | group palette, group color mode, group formation, group size tier | coordinate one subset without changing other groups |
+| Individual particle | body palette/features, color phase, size tier, position | create deliberate local exceptions |
+
+The precedence rule is **individual override → group override → swarm default**. An override should never rewrite the underlying template. Clearing an individual override should reveal the active group or swarm setting again.
+
+Swarm formation presets in the CPU reference controller include line, ring, sphere, helix, triangular packing, and grid. A group may inherit the complete swarm layout (so mixed families interleave in one formation) or declare its own formation. Time-based transitions use a smoothstep interpolation over reusable position buffers.
+
+Palette modes include:
+- shared — a single common palette phase across all features;
+- individual — stable per-particle phase offsets;
+- feature-cycle — independent addressable feature offsets, e.g. three triangle tips;
+- spatial-wave — phase derived partly from particle position, producing a color wave across the swarm.
+
+A group may override its palette and color mode; an individual may supply a complete palette with per-feature overrides. This supports a shared organism palette with a different core/rim treatment for one particle or independently cycling triangle vertices within one coordinated color wave.
+
+S/M/L and continuous world-unit scale remain per template. Group-level size tier changes can coordinate a whole family batch; an individual can be deliberately larger/smaller without becoming a new family.
+
+Signals use typed channel names and JSON-serializable payloads with a bounded queue. Direct neighbor delivery requires a compatible signal connection. Group-scope delivery reaches signal-capable/receiver-capable group members. This is a local reference call mechanism, not a network protocol or a claim of emergent cognition.
+
+The controller returns typed arrays for positions, target positions, and scales. Renderers consume these buffers; they do not own swarm logic. The controller does not replace the existing LivingForm transform or persistence owner.
+
 ## 8. Initial executable coordination model
 
 src/visual/ParticleSwarm.js implements a deterministic CPU reference coordinator:
