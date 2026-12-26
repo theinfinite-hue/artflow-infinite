@@ -444,6 +444,10 @@ src/visual/ParticleBodyGeometry.js provides isolated BufferGeometry factories fo
 
 All factories return BufferGeometry only. The color attribute can be consumed by a vertex-color material; particleAlpha, particleEmission, and particleFeatureIndex are custom attributes intended for a matching ShaderMaterial or later render adapter. The factory does not silently create a material that ignores these custom channels, does not own a scene parent, and does not connect itself to LivingForm. This keeps geometry creation testable and makes the shader contract explicit.
 
+src/visual/ParticleBodyRenderer.js provides the matching Three.js object adapter. It creates a ShaderMaterial that consumes the geometry's color, particleAlpha, particleEmission, and particleFeatureIndex attributes. Triangle results become a Group containing a Mesh face plus a separate LineSegments edge object; sphere results become a Mesh; line bundles become LineSegments. The returned handle has idempotent cleanup and only disposes resources it created.
+
+The reference shader uses emission as per-feature color intensity. It does not illuminate other objects or create bloom by itself; those are renderer/post-processing responsibilities. A later production material stack may route emission into a bloom pass while preserving the un-bloomed surface color.
+
 The geometry attributes are the point where per-feature customization becomes actual body data. Three.js BufferGeometry/BufferAttribute are designed to carry positions, colors, UVs, and custom attributes in GPU-facing buffers. LineSegments represents each line as vertex pairs. InstancedMesh remains the preferred path for many repeated copies of a body that share geometry/material, subject to device benchmarks.
 
 This first geometry adapter intentionally covers triangle, sphere-derived orb, and line bundles. The remaining built-in families need their own geometry generators/material mappings, and custom registered families need their plugin-provided adapter. The current Three.js Points renderer remains the separate reference projection for the simulated lattice.
