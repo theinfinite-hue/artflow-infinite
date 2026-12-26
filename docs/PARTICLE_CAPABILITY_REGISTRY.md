@@ -27,8 +27,10 @@ validated template presets, concrete feature-addressable Three.js geometry and
 object adapters, and can participate in the generic swarm controller's
 coordination model. All ten are connected to the production scene through an
 explicit opt-in API (window.__artflow.createParticleSwarm() and
-window.__artflow.attachParticleSwarm(controller)). The swarm is not enabled by
-default and does not replace or mutate LivingForm identity or persistence.
+window.__artflow.attachParticleSwarm(controller)). The toolbox also provides a
+LIVING SWARM toggle that creates the ten-family default and disposes it on the
+next tap. The swarm is not enabled by default and does not replace or mutate
+LivingForm identity or persistence.
 
 The opt-in state means a supported adapter can be attached deliberately; it
 does not imply that the app automatically creates a swarm or that device-level
