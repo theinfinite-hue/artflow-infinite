@@ -63,6 +63,9 @@ test('accepts Float32-rounded values at the configured displacement boundary', (
   const renderer = new ParticleFieldRenderer(field, { color: 0xffffff, size: 0.03 });
   field.z[0] = Math.fround(field.maxDisplacement);
   assert.doesNotThrow(() => renderer.update());
+  assert.ok(renderer.geometry.boundingSphere.containsPoint(
+    new THREE.Vector3(field.x[0], field.y[0], field.z[0])
+  ));
   renderer.dispose();
 });
 
