@@ -7,6 +7,8 @@
 import { negotiateParticleConnection } from './ParticleSystemSpec.js';
 
 const ZERO = Object.freeze({ x: 0, y: 0, z: 0 });
+const MAX_SWARM_PARTICLES = 100000;
+const MAX_NEIGHBORS_PER_PARTICLE = 128;
 const compareId = (a, b) => String(a.id).localeCompare(String(b.id));
 
 function validateParticle(particle) {
@@ -41,8 +43,8 @@ export class ParticleSwarmCoordinator {
     if (!Number.isFinite(neighborRadius) || neighborRadius <= 0) {
       throw new RangeError('neighborRadius must be finite and positive');
     }
-    if (!Number.isInteger(maxNeighbors) || maxNeighbors < 1) {
-      throw new RangeError('maxNeighbors must be a positive integer');
+    if (!Number.isInteger(maxNeighbors) || maxNeighbors < 1 || maxNeighbors > MAX_NEIGHBORS_PER_PARTICLE) {
+      throw new RangeError('maxNeighbors must be an integer from 1 to ' + MAX_NEIGHBORS_PER_PARTICLE);
     }
     for (const [name, value] of Object.entries({
       separationWeight, alignmentWeight, cohesionWeight
@@ -60,6 +62,9 @@ export class ParticleSwarmCoordinator {
    */
   update(inputParticles) {
     if (!Array.isArray(inputParticles)) throw new TypeError('particles must be an array');
+    if (inputParticles.length > MAX_SWARM_PARTICLES) {
+      throw new RangeError('Swarm exceeds the 100000-particle reference budget');
+    }
     const particles = inputParticles.map(validateParticle).sort(compareId);
     const ids = new Set();
     for (const particle of particles) {
