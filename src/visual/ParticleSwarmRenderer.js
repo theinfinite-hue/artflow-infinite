@@ -56,7 +56,7 @@ export class ParticleSwarmRenderer {
     this.parent = parent;
     this.maxVertexCount = maxVertexCount;
     this.colorRefreshInterval = 1 / colorRefreshHz;
-    this.lastColorRefresh = -Infinity;
+    this.lastColorRefresh = 0;
     this.lastTimeSeconds = 0;
     this.disposed = false;
     this.group = new THREE.Group();
