@@ -305,6 +305,21 @@ The swarm controller accepts one graph at swarm scope, a group graph, or an indi
 
 An effect graph can create many variations by composing reusable operators; the graph is the visual behavior recipe, while the morphology template remains the reusable body recipe.
 
+## Group and individual composition controls
+
+The live composition panel also exposes the controller's existing hierarchical
+layout and size operations. A group selector scopes a formation preset
+(ring, sphere, helix, grid, line, or triangle) and S/M/L size tier to one
+family group. Group sizing preserves individual size overrides. The individual
+particle controls apply bounded XYZ position targets with a short transition,
+or clear the target to return the particle to its current group/swarm formation.
+The editor uses the controller's existing validation and transition methods;
+it does not introduce a second transform store.
+
+On narrow mobile viewports, the studio section and expanded editor remain
+visible and scroll within a bounded panel. The coordinate controls use a
+three-column layout so the primary transform operation stays usable one-handed.
+
 ## Live feature composition
 
 The swarm controller exposes `setParticleFeaturePalette(particleId, featureId, stops)`
@@ -585,4 +600,4 @@ Implemented in this phase:
 
 Existing ParticleField simulation and ParticleFieldRenderer projection remain separate. The swarm coordinator is not yet wired to the production LivingForm or production render loop. It does not own organism identity, persistence, private language, or parent transforms.
 
-**Decision:** keep the eight morphology families as the v1 foundational grammar; grow the system through templates, zone masks, capabilities, effect graphs, and connection contracts rather than multiplying base families for every new effect.
+**Decision:** keep the eight morphology families as the v1 foundational grammar; grow the system through templates, zone masks, capabilities, effect graphs, and connection contracts rather than multiplying base families for every new effect. The opt-in production bridge and first composition controls are now implemented on the feature branch; browser visual parity and physical-device performance gates remain open.
