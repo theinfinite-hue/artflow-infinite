@@ -13,14 +13,18 @@ This module is the first executable foundation from `docs/LIVING_SYSTEMS_RESEARC
 
 A renderer may read `ids`, `x`, `y`, and `z` each frame and update an instanced buffer. The field is deliberately independent of rendering and the companion's persistent identity. Keep simulation stepping on a fixed timestep and cap catch-up work after tab suspension.
 
+## Follow-on renderer
+
+Phase 2 now provides an isolated Three.js projection in `src/visual/ParticleFieldRenderer.js`. It reuses a typed position buffer and keeps ownership of its geometry/material separate from the field and its parent organism. See [the Phase 2 renderer contract](./PARTICLE_FIELD_PHASE2_RENDERER.md). It is not yet wired into the live scene; the existing mesh path remains the fallback.
+
+A visual comparison harness and target-device benchmarks are still required before selecting particle budgets or changing default rendering.
+
 ## Run checks
 
 ```sh
 npm test
 npm run build
 ```
-
-The current phase adds no UI integration. The next phase should add a Three.js adapter and visual comparison harness, then benchmark on target Android hardware before selecting particle budgets.
 
 ## Open-source research candidates (reviewed 2026-12-25)
 
