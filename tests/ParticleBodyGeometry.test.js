@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import {
   buildTriangleParticleGeometry,
   buildSphereParticleGeometry,
-  buildLineParticleGeometry
+  buildLineParticleGeometry,
+  buildParticleFamilyGeometry
 } from '../src/visual/ParticleBodyGeometry.js';
+import { createDefaultParticleTemplateSet } from '../src/visual/ParticleTemplateCatalog.js';
 
 const colors = [
   { id: 'surface:all', color: '#ffffff', alpha: 1, emission: 0.1 },
@@ -112,4 +114,27 @@ test('geometry factories reject invalid geometry budgets and feature colors', ()
   assert.throws(() => buildSphereParticleGeometry({
     featureColors: [{ id: 'surface:all', color: '#ffffff', alpha: 2 }]
   }), /alpha/);
+});
+
+
+test('all ten built-in morphology templates produce finite feature-addressable geometry', () => {
+  for (const template of createDefaultParticleTemplateSet()) {
+    const result = buildParticleFamilyGeometry({ template, featureColors: colors });
+    assert.equal(result.family, template.family);
+    const position = result.body.getAttribute('position');
+    for (const name of ['color', 'particleAlpha', 'particleEmission', 'particleFeatureIndex']) {
+      const attribute = result.body.getAttribute(name);
+      assert.ok(attribute, template.family + ' missing ' + name);
+      assert.equal(attribute.count, position.count, template.family + ' ' + name + ' count');
+      assert.ok(Array.from(attribute.array).every(Number.isFinite), template.family + ' non-finite ' + name);
+    }
+    assert.ok(result.featureAddresses.length > 0, template.family + ' missing feature addresses');
+    result.body.dispose();
+  }
+});
+
+test('family geometry adapter rejects unsupported extension families explicitly', () => {
+  assert.throws(() => buildParticleFamilyGeometry({
+    template: { family: 'plugin.custom', geometry: {}, scale: { base: 1 } }
+  }), /supported built-in/);
 });
