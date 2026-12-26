@@ -1,6 +1,6 @@
 // LivingForm — geometric organism with energy, mood, memory, autonomy & private language
-import * as THREE from 'three';
 import { PrivateLanguage } from './PrivateLanguage.js';
+import { advanceLivingState, getLivingExpression } from './LivingExpression.js';
 
 let nextOrganismId = 1;
 
@@ -48,56 +48,13 @@ export class LivingForm {
     return this.language.getLexiconForUser();
   }
 
-  tick(dt, bands = { bass: 0, mid: 0, high: 0 }, globalPulse = 7.8) {
-    this.age += dt;
+  // Domain-only compatibility API. Rendering is owned by VisualEngine.animate().
+  tick(dt, bands = { bass: 0, mid: 0, high: 0 }, globalPulse = 7.8, options = {}) {
+    return advanceLivingState(this, dt, bands, globalPulse, options);
+  }
 
-    const targetEnergy = 0.35 + bands.bass * 0.5 + Math.sin(this.age * 0.07) * 0.08;
-    this.energy += (targetEnergy - this.energy) * 0.04;
-
-    this.mood += (bands.mid - 0.3) * 0.01 + (Math.random() - 0.5) * 0.002 * this.autonomy;
-    this.mood = Math.max(-1, Math.min(1, this.mood));
-
-    const memIdx = Math.floor(this.age * 0.1) % this.memory.length;
-    this.memory[memIdx] = this.memory[memIdx] * 0.98 + this.energy * 0.02;
-
-    if (!this.mesh) return;
-
-    const auto = this.autonomy * (0.4 + this.energy);
-    let rotY = dt * (0.04 + this.mood * 0.03 + bands.mid * 0.1) * auto;
-    let rotX = dt * (0.02 + bands.high * 0.05) * auto;
-
-    // Apply signal-driven boosts
-    if (this._spinBoost > 0) {
-      rotY += dt * this._spinBoost;
-      this._spinBoost *= 0.96;
-    }
-
-    this.mesh.rotation.y += rotY;
-    this.mesh.rotation.x += rotX;
-
-    // Tremor
-    if (this._tremor > 0) {
-      this.mesh.rotation.z = (Math.random() - 0.5) * 0.08 * this._tremor;
-      this._tremor *= 0.94;
-    } else {
-      this.mesh.rotation.z = Math.sin(this.age * 0.11 + this.mood) * 0.12 * this.energy;
-    }
-
-    // Orbit
-    if (this._orbitAmp > 0.001) {
-      this._orbitT = (this._orbitT || 0) + dt * 2.2;
-      this.mesh.position.x += Math.cos(this._orbitT) * this._orbitAmp * dt * 3;
-      this.mesh.position.y += Math.sin(this._orbitT) * this._orbitAmp * dt * 3;
-      this._orbitAmp *= 0.985;
-    }
-
-    // Natural breathe + audio
-    const breathe = 1 + Math.sin(this.age * globalPulse * 0.5) * 0.04 * this.energy + bands.bass * 0.25;
-    this.mesh.scale.setScalar(this.baseScale * breathe);
-
-    // Gentle autonomous drift
-    this.mesh.position.x += Math.sin(this.age * 0.03 + this.id.length) * 0.0015 * auto;
-    this.mesh.position.y += Math.cos(this.age * 0.025) * 0.0012 * auto;
+  getExpression(inputs = {}) {
+    return getLivingExpression(this, inputs);
   }
 
   interact(intensity = 0.5) {
