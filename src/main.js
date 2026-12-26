@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { AudioEngine } from "./audio/AudioEngine.js";
+import { decodeLivingField, encodeLivingField, LIVING_FIELD_STORAGE_KEY } from "./visual/LivingFieldStore.js";
 
 // ─────────────────────────────────────────────────────────────
 // Utilities
@@ -1368,15 +1369,12 @@ function attachLivingSystem(visualEngine) {
   // visual engine remains the owner of rendering; LivingForm owns saved state.
   window.__restoreLivingField = function() {
     try {
-      const raw = localStorage.getItem('artflow-living-field');
+      const raw = localStorage.getItem(LIVING_FIELD_STORAGE_KEY);
       if (!raw) return { restored: 0, skipped: 0 };
-      const data = JSON.parse(raw);
-      if (!data || data.schema !== 'artflow-organism-field-v1' || !Array.isArray(data.forms)) {
-        return { restored: 0, skipped: 0, error: 'Unsupported living-field format' };
-      }
+      const data = decodeLivingField(raw);
       let restored = 0;
-      let skipped = 0;
-      for (const record of data.forms.slice(0, 500)) {
+      let skipped = data.skipped;
+      for (const record of data.forms) {
         if (!record || typeof record.id !== 'string' || !record.id ||
             typeof record.type !== 'string' || !record.type ||
             living.forms.some(form => form.id === record.id)) {
@@ -1431,17 +1429,13 @@ function toggleCultivate() {
 }
 
 function saveLivingField() {
-  const data = {
-    schema: 'artflow-organism-field-v1',
-    savedAt: new Date().toISOString(),
-    forms: living.forms.map(f => f.toJSON())
-  };
   try {
-    localStorage.setItem('artflow-living-field', JSON.stringify(data));
-    return { saved: true, count: data.forms.length };
+    const raw = encodeLivingField(living.forms);
+    localStorage.setItem(LIVING_FIELD_STORAGE_KEY, raw);
+    return { saved: true, count: living.forms.length };
   } catch (error) {
     console.warn('[Living] Field save failed:', error);
-    return { saved: false, count: data.forms.length, error: String(error.message || error) };
+    return { saved: false, count: living.forms.length, error: String(error.message || error) };
   }
 }
 
