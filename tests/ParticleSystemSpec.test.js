@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {
   PARTICLE_FAMILIES, PARTICLE_RENDER_MODES, PARTICLE_CAPABILITIES,
   PARTICLE_ROLES, STANDARD_BODY_ZONES, createParticleTemplate,
-  validateParticleTemplate, negotiateParticleConnection
+  validateParticleTemplate, negotiateParticleConnection,
+  resolveParticleSize, getParticleFeatureAddresses, createLineBundle
 } from '../src/visual/ParticleSystemSpec.js';
 
 test('publishes finite foundational vocabularies without limiting template count', () => {
@@ -55,4 +56,48 @@ test('same-family and cross-family particles connect only through compatible por
   });
   assert.equal(negotiateParticleConnection({ family: 'orb', ports: ['field'] }, receiver), null);
   assert.equal(negotiateParticleConnection(orb, receiver, 'light'), null);
+});
+
+
+test('triangle, sphere and line bodies expose independently addressable features', () => {
+  const triangle = createParticleTemplate({ id: 'triangle', family: 'triangle', render: { mode: 'instanced-mesh' } });
+  const triangleFeatures = getParticleFeatureAddresses(triangle.family);
+  assert.deepEqual(triangleFeatures.slice(0, 3), ['vertex:0', 'vertex:1', 'vertex:2']);
+  assert.deepEqual(triangleFeatures.slice(3, 6), ['edge:0', 'edge:1', 'edge:2']);
+  assert.ok(triangleFeatures.includes('face:0'));
+
+  const sphereFeatures = getParticleFeatureAddresses('orb', { latitudeSegments: 4, longitudeSegments: 8 });
+  assert.ok(sphereFeatures.includes('surface:all'));
+  assert.ok(sphereFeatures.includes('volume:all'));
+  assert.ok(sphereFeatures.includes('latitude:3'));
+  assert.ok(sphereFeatures.includes('longitude:7'));
+
+  const lineFeatures = getParticleFeatureAddresses('line', { bundleCount: 3, segmentCount: 2 });
+  assert.ok(lineFeatures.includes('strand:2:segment:1:start'));
+  assert.ok(lineFeatures.includes('strand:2:segment:1:end'));
+});
+
+test('S/M/L tiers resolve to ordered sizes while continuous aspect scaling remains available', () => {
+  const template = createParticleTemplate({
+    scale: { base: 0.2, min: 0.05, max: 0.6, aspect: [1, 2, 0.5] }
+  });
+  const small = resolveParticleSize(template, 'S');
+  const medium = resolveParticleSize(template, 'M');
+  const large = resolveParticleSize(template, 'L');
+  assert.ok(small.uniform < medium.uniform && medium.uniform < large.uniform);
+  assert.deepEqual(medium.xyz, [0.2, 0.4, 0.1]);
+  assert.throws(() => resolveParticleSize(template, 'XL'), /S\\/M\\/L/);
+});
+
+test('line bundles generate bounded parallel, radial, fan and woven segment buffers', () => {
+  for (const pattern of ['parallel', 'radial', 'fan', 'woven']) {
+    const bundle = createLineBundle({ count: 4, segments: 3, pattern });
+    assert.equal(bundle.count, 12);
+    assert.equal(bundle.positions.length, 72);
+    assert.equal(bundle.strandIds.length, 12);
+    assert.equal(bundle.segmentIds.length, 12);
+    assert.ok(Array.from(bundle.positions).every(Number.isFinite));
+  }
+  assert.throws(() => createLineBundle({ count: 2, segments: 0 }), /segments/);
+  assert.throws(() => createLineBundle({ pattern: 'spiral' }), /pattern/);
 });
