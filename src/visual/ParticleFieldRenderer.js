@@ -39,11 +39,13 @@ function createConservativeBounds(field) {
 
   const centerX = (minX + maxX) / 2;
   const centerY = (minY + maxY) / 2;
-  const radius = Math.hypot(
+  const extent = Math.hypot(
     (maxX - minX) / 2,
     (maxY - minY) / 2,
     Math.fround(field.maxDisplacement)
   );
+  // Add a small scale-aware margin for Float32 coordinate rounding.
+  const radius = extent + Math.max(1e-5, extent * 1e-5);
   return new THREE.Sphere(new THREE.Vector3(centerX, centerY, 0), radius);
 }
 
