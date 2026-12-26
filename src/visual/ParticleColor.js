@@ -162,3 +162,58 @@ export function deriveParticleColor(palette, {
   const drift = variation * Math.sin(phase);
   return samplePalette(stops, clamp(position + drift, 0, 1), { space: palette.space ?? 'oklch' });
 }
+
+
+/**
+ * Sample a closed palette cycle. The final stop blends back to the first,
+ * allowing independent body features to travel around the same palette.
+ */
+export function sampleCyclicPalette(stops, phase, { space = 'oklch' } = {}) {
+  if (!Number.isFinite(phase)) throw new TypeError('Palette phase must be finite');
+  samplePalette(stops, 0, { space });
+  const t = ((phase % 1) + 1) % 1;
+  const first = stops[0];
+  const last = stops[stops.length - 1];
+  if (t >= first.at && t <= last.at) return samplePalette(stops, t, { space });
+
+  const span = (1 - last.at) + first.at;
+  const wrappedPosition = t < first.at ? t + 1 : t;
+  const localT = span > 0 ? (wrappedPosition - last.at) / span : 0;
+  return interpolateColor(last.color, first.color, localT, { space });
+}
+
+/**
+ * Assign independently phase-shifted colors to stable feature addresses.
+ * For a triangle, pass vertex:0/1/2; each tip travels through the palette at
+ * a one-third cycle offset. A line bundle can use strand or segment addresses.
+ */
+export function deriveFeatureColors(stops, featureIds, {
+  phase = 0,
+  cycles = 1,
+  spread = 1,
+  direction = 'forward',
+  space = 'oklch'
+} = {}) {
+  if (!Array.isArray(featureIds) || featureIds.length < 1) {
+    throw new TypeError('featureIds must be a non-empty array');
+  }
+  if (new Set(featureIds).size !== featureIds.length
+    || featureIds.some((id) => typeof id !== 'string' || id.length === 0)) {
+    throw new TypeError('featureIds must contain unique non-empty strings');
+  }
+  if (!Number.isFinite(phase) || !Number.isFinite(cycles) || cycles < 0
+    || !Number.isFinite(spread) || spread < 0 || spread > 1) {
+    throw new RangeError('phase and cycles must be finite; spread must be from zero to one');
+  }
+  if (!['forward', 'reverse'].includes(direction)) {
+    throw new TypeError('direction must be forward or reverse');
+  }
+  return featureIds.map((id, index) => {
+    const offset = featureIds.length > 1 ? (index / featureIds.length) * spread : 0;
+    const signedOffset = direction === 'reverse' ? -offset : offset;
+    return {
+      id,
+      color: sampleCyclicPalette(stops, phase * cycles + signedOffset, { space })
+    };
+  });
+}
