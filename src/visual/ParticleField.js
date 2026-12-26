@@ -33,6 +33,7 @@ export class ParticleField {
     this.count = columns * rows;
     this.seed = seed >>> 0;
     this.spacing = spacing;
+    this.jitter = jitter;
     this.damping = Math.max(0, damping);
     this.waveSpeed = Math.max(0, waveSpeed);
     this.maxDisplacement = Math.max(0.001, maxDisplacement);
@@ -130,6 +131,7 @@ export class ParticleField {
       rows: this.rows,
       seed: this.seed,
       spacing: this.spacing,
+      jitter: this.jitter,
       damping: this.damping,
       waveSpeed: this.waveSpeed,
       maxDisplacement: this.maxDisplacement,
@@ -141,8 +143,19 @@ export class ParticleField {
   static fromJSON(data) {
     if (!data || data.version !== 1) throw new TypeError('Unsupported ParticleField snapshot');
     const field = new ParticleField(data);
-    if (data.z?.length !== field.count || data.velocity?.length !== field.count) {
+    if (!Array.isArray(data.z) || !Array.isArray(data.velocity)
+      || data.z.length !== field.count || data.velocity.length !== field.count) {
       throw new RangeError('ParticleField snapshot dimensions do not match its state');
+    }
+    for (let i = 0; i < field.count; i += 1) {
+      const z = data.z[i];
+      const velocity = data.velocity[i];
+      if (!Number.isFinite(z) || Math.abs(z) > field.maxDisplacement) {
+        throw new RangeError('ParticleField snapshot contains invalid displacement values');
+      }
+      if (!Number.isFinite(velocity)) {
+        throw new RangeError('ParticleField snapshot contains invalid velocity values');
+      }
     }
     field.z.set(data.z);
     field.velocity.set(data.velocity);
