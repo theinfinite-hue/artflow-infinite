@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   parseHexColor, hexToLinearRgb, linearRgbToHex, linearRgbToOklab,
   oklabToLinearRgb, interpolateColor, interpolatePremultipliedAlpha,
-  samplePalette, deriveParticleColor
+  samplePalette, deriveParticleColor, sampleCyclicPalette, deriveFeatureColors
 } from '../src/visual/ParticleColor.js';
 
 test('parses short and long sRGB hex colors and rejects malformed colors', () => {
