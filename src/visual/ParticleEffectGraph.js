@@ -136,7 +136,8 @@ export function validateParticleEffectGraph(graph) {
 
   const ids = new Set();
   for (const node of graph.nodes) errors.push(...validateNode(node, ids));
-  for (const node of graph.nodes) {
+  const objectNodes = graph.nodes.filter((node) => node && typeof node === 'object' && !Array.isArray(node));
+  for (const node of objectNodes) {
     for (const [input, source] of Object.entries(node.inputs ?? {})) {
       if (!ids.has(source)) errors.push('node ' + node.id + ' input ' + input + ' references missing node ' + source);
     }
@@ -154,7 +155,7 @@ export function validateParticleEffectGraph(graph) {
     if (typeof output.node !== 'string' || !ids.has(output.node)) errors.push('effect output must reference an existing node');
   }
 
-  const nodesById = new Map(graph.nodes.map((node) => [node.id, node]));
+  const nodesById = new Map(objectNodes.map((node) => [node.id, node]));
   const state = new Map();
   const visit = (id) => {
     const status = state.get(id);
@@ -170,7 +171,7 @@ export function validateParticleEffectGraph(graph) {
     }
     state.set(id, 2);
   };
-  for (const node of graph.nodes) visit(node.id);
+  for (const node of objectNodes) visit(node.id);
 
   return { valid: errors.length === 0, errors };
 }
