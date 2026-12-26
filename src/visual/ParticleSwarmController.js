@@ -64,8 +64,8 @@ function validatePalette(config) {
   }
 }
 
-function validateFormation(formation) {
-  const allowed = new Set(['line', 'ring', 'sphere', 'helix', 'triangle', 'grid']);
+function validateFormation(formation, expectedCount = null) {
+  const allowed = new Set(['line', 'ring', 'sphere', 'helix', 'triangle', 'grid', 'points']);
   if (!formation || !allowed.has(formation.type)) {
     throw new TypeError('Formation must be line, ring, sphere, helix, triangle, or grid');
   }
@@ -80,6 +80,20 @@ function validateFormation(formation) {
   if (formation.radius !== undefined && formation.radius < 0) {
     throw new RangeError('Formation radius must be non-negative');
   }
+  if (formation.type === 'points') {
+    if (!Array.isArray(formation.points) || formation.points.length < 1
+      || formation.points.length > MAX_SWARM_PARTICLES) {
+      throw new RangeError('Point formation must contain 1-100000 target positions');
+    }
+    if (expectedCount !== null && formation.points.length !== expectedCount) {
+      throw new RangeError('Point formation must contain exactly ' + expectedCount + ' positions');
+    }
+    for (const point of formation.points) {
+      if (!point || ['x', 'y', 'z'].some((key) => !Number.isFinite(point[key]))) {
+        throw new TypeError('Every point formation target needs finite x, y, and z coordinates');
+      }
+    }
+  }
   const center = formation.center ?? { x: 0, y: 0, z: 0 };
   if (['x', 'y', 'z'].some((key) => !Number.isFinite(center[key] ?? 0))) {
     throw new TypeError('Formation center must have finite coordinates');
@@ -87,6 +101,11 @@ function validateFormation(formation) {
 }
 
 function formationPosition(type, index, count, options) {
+  if (type === 'points') {
+    const point = options.points[index];
+    if (!point) throw new RangeError('Point formation is missing target index ' + index);
+    return { x: point.x, y: point.y, z: point.z };
+  }
   const spacing = options.spacing ?? 0.5;
   const radius = options.radius ?? Math.max(1, count * spacing / (2 * Math.PI));
   const center = options.center ?? { x: 0, y: 0, z: 0 };
@@ -135,6 +154,15 @@ function formationPosition(type, index, count, options) {
   };
 }
 
+function cloneFormation(formation) {
+  return formation ? {
+    ...formation,
+    ...(Array.isArray(formation.points) ? {
+      points: formation.points.map((point) => ({ x: point.x, y: point.y, z: point.z }))
+    } : {})
+  } : null;
+}
+
 function normalizeMember(member, index) {
   if (!member || !member.template) throw new TypeError('Each swarm group needs a particle template');
   const result = validateParticleTemplate(member.template);
@@ -147,8 +175,8 @@ function normalizeMember(member, index) {
   }
   const sizeTier = member.sizeTier ?? 'M';
   const size = resolveParticleSize(member.template, sizeTier);
-  const formation = member.formation ?? null;
-  if (formation) validateFormation(formation);
+  const formation = cloneFormation(member.formation ?? null);
+  if (formation) validateFormation(formation, count);
   const palette = member.palette ?? null;
   if (palette) validatePalette(palette);
   return { ...member, id: groupId, count, sizeTier, size, formation, palette, template: member.template };
@@ -194,7 +222,7 @@ export class ParticleSwarmController {
     }
 
     this.seed = seed >>> 0;
-    this.formation = { ...formation };
+    this.formation = cloneFormation(formation);
     this.palette = palette;
     this.color = { mode: 'feature-cycle', speed: 0.08, featureSpread: 1, particleVariation: 0.04, ...color };
     this.breathing = { amplitude: 0, frequency: 0.5, ...breathing };
@@ -207,6 +235,7 @@ export class ParticleSwarmController {
     if (total > MAX_SWARM_PARTICLES) throw new RangeError('Swarm exceeds the 100000-particle reference budget');
 
     this.count = total;
+    validateFormation(formation, total);
     this.instances = [];
     this.indexById = new Map();
     this.groupIndexById = new Map();
@@ -242,7 +271,7 @@ export class ParticleSwarmController {
     for (let groupIndex = 0; groupIndex < this.groups.length; groupIndex += 1) {
       const group = this.groups[groupIndex];
       const layout = group.formation ?? this.formation;
-      validateFormation(layout);
+      validateFormation(layout, group.formation ? group.count : (formation.type === 'points' ? total : null));
       for (let localIndex = 0; localIndex < group.count; localIndex += 1) {
         const id = group.id + ':' + localIndex;
         if (this.indexById.has(id)) throw new TypeError('Duplicate swarm particle id: ' + id);
@@ -287,9 +316,9 @@ export class ParticleSwarmController {
   }
 
   setFormation(formation, { duration = 0, timeSeconds = 0 } = {}) {
-    validateFormation(formation);
+    validateFormation(formation, this.count);
     this._validateTransition(duration, timeSeconds);
-    this.formation = { ...formation };
+    this.formation = cloneFormation(formation);
     let cursor = 0;
     for (const group of this.groups) {
       const layout = group.formation ?? this.formation;
@@ -330,12 +359,12 @@ export class ParticleSwarmController {
   }
 
   setGroupFormation(groupId, formation, { duration = 0, timeSeconds = 0 } = {}) {
-    validateFormation(formation);
     this._validateTransition(duration, timeSeconds);
     const groupIndex = this.groups.findIndex((item) => item.id === groupId);
     if (groupIndex < 0) throw new TypeError('Unknown swarm group: ' + groupId);
     const group = this.groups[groupIndex];
-    group.formation = { ...formation };
+    validateFormation(formation, group.count);
+    group.formation = cloneFormation(formation);
     let cursor = this.groups.slice(0, groupIndex).reduce((sum, item) => sum + item.count, 0);
     for (let localIndex = 0; localIndex < group.count; localIndex += 1) {
       const p = formationPosition(formation.type, localIndex, group.count, formation);
