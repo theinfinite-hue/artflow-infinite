@@ -4,7 +4,8 @@ import {
   PARTICLE_FAMILIES, PARTICLE_RENDER_MODES, PARTICLE_CAPABILITIES,
   PARTICLE_ROLES, STANDARD_BODY_ZONES, createParticleTemplate,
   validateParticleTemplate, negotiateParticleConnection,
-  resolveParticleSize, getParticleFeatureAddresses, createLineBundle
+  resolveParticleSize, getParticleFeatureAddresses, createLineBundle,
+  getDefaultParticleBodyZones
 } from '../src/visual/ParticleSystemSpec.js';
 
 test('publishes finite foundational vocabularies without limiting template count', () => {
@@ -100,4 +101,19 @@ test('line bundles generate bounded parallel, radial, fan and woven segment buff
   }
   assert.throws(() => createLineBundle({ count: 2, segments: 0 }), /segments/);
   assert.throws(() => createLineBundle({ pattern: 'spiral' }), /pattern/);
+});
+
+
+test('triangle and line templates receive family-specific feature-addressable body zones', () => {
+  const triangle = createParticleTemplate({ family: 'triangle' });
+  const line = createParticleTemplate({ family: 'line' });
+  const triangleZoneIds = triangle.bodyZones.map((zone) => zone.id);
+  const lineZoneIds = line.bodyZones.map((zone) => zone.id);
+  assert.deepEqual(triangleZoneIds.slice(0, 3), ['tip-0', 'tip-1', 'tip-2']);
+  assert.ok(triangle.bodyZones.every((zone) => ['vertex', 'edge', 'face'].includes(zone.selector.kind)));
+  assert.ok(lineZoneIds.includes('segment-start'));
+  assert.ok(lineZoneIds.includes('segment-end'));
+  assert.ok(triangle.capabilities.includes('feature-color'));
+  assert.ok(triangle.capabilities.includes('palette-cycle'));
+  assert.equal(getDefaultParticleBodyZones('orb').length, 7);
 });
