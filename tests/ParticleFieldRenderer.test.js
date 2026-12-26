@@ -20,14 +20,21 @@ test('projects field coordinates into one reusable Three.js Points buffer', () =
 
   const buffer = renderer.positions;
   const attribute = renderer.positionAttribute;
+  const bounds = renderer.geometry.boundingSphere;
   field.disturb(0, 0, 2, 2);
   field.step(1 / 60);
   renderer.update();
 
   assert.equal(renderer.positions, buffer, 'updates must reuse the typed array');
   assert.equal(renderer.positionAttribute, attribute, 'updates must reuse the GPU attribute');
+  assert.equal(renderer.geometry.boundingSphere, bounds, 'the conservative bound must be reused');
   assert.ok(renderer.positionAttribute.version > 1);
   assert.deepEqual(Array.from(renderer.positions), expectedPositions(field));
+
+  for (let i = 0; i < field.count; i += 1) {
+    assert.ok(bounds.containsPoint(new THREE.Vector3(field.x[i], field.y[i], field.maxDisplacement)));
+    assert.ok(bounds.containsPoint(new THREE.Vector3(field.x[i], field.y[i], -field.maxDisplacement)));
+  }
   renderer.dispose();
 });
 
@@ -48,6 +55,18 @@ test('keeps opacity and point-size choices explicit and validated', () => {
   assert.equal(renderer.material.opacity, 0.6);
   assert.equal(renderer.material.depthWrite, false);
   assert.equal(renderer.material.sizeAttenuation, false);
+  renderer.dispose();
+});
+
+test('rejects non-finite or out-of-bound coordinates rather than uploading invalid geometry', () => {
+  const field = new ParticleField({ columns: 2, rows: 2 });
+  const renderer = new ParticleFieldRenderer(field, { color: 0xffffff, size: 0.03 });
+
+  field.z[0] = Number.NaN;
+  assert.throws(() => renderer.update(), /coordinates must remain finite/);
+  field.z[0] = field.maxDisplacement + 1;
+  assert.throws(() => renderer.update(), /exceed maxDisplacement/);
+  field.z[0] = 0;
   renderer.dispose();
 });
 
@@ -74,8 +93,19 @@ test('rejects malformed field-shaped objects before allocating renderer resource
   assert.throws(
     () => new ParticleFieldRenderer({ count: 2, x: new Float32Array(2), y: [], z: new Float32Array(2) }, {
       color: 0xffffff,
-      size: 0.03
+      size: 0.03,
+      maxDisplacement: 1
     }),
     /y Float32Array/
+  );
+  assert.throws(
+    () => new ParticleFieldRenderer({
+      count: 2,
+      x: new Float32Array(2),
+      y: new Float32Array(2),
+      z: new Float32Array(2),
+      maxDisplacement: Infinity
+    }, { color: 0xffffff, size: 0.03 }),
+    /finite positive maxDisplacement/
   );
 });
