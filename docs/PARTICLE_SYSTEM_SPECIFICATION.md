@@ -1,0 +1,459 @@
+# Living Particle System — Morphology, Color, Rendering, and Swarm Specification
+
+**Status:** Engineering foundation / Phase 1 specification  
+**Schema version:** 1  
+**Scope:** ArtFlow Infinite Living Core  
+**Evidence discipline:** Documented research is separated from proposed ArtFlow behavior. This specification does not claim that particles are conscious or that simulated coordination proves agency.
+
+## 1. The design decision
+
+A particle is not a single shape preset. It is a configurable visual-and-behavioral unit whose identity, body grammar, renderer, material, capabilities, and swarm relationships are independent dimensions.
+
+The architecture separates:
+
+1. **Morphology family** — the particle's body grammar.
+2. **Geometry parameters** — dimensions and shape-specific controls.
+3. **Scale profile** — size range, proportions, and level-of-detail policy.
+4. **Rendering mode** — how the body is represented.
+5. **Body zones** — addressable regions within the body.
+6. **Palette profile** — colors, gradients, semantic roles, and transition rules.
+7. **Capabilities** — operations the particle can perform.
+8. **Ports and roles** — how it can connect and what it contributes to a collective.
+9. **Dynamic state** — position, velocity, orientation, phase, budget, and current effect parameters.
+10. **Lineage and stable identity** — durable identity remains owned by the Living Core, not by a renderer or swarm role.
+
+This avoids a scaling failure: creating a new particle type every time a new visual effect is needed. One family can support thousands of parameterized templates. A particle can change roles or palette without changing its family identity.
+
+**Foundational answer:** 8 morphology families, 6 renderer modes, 7 standard body zones, 16 initial capability flags, 8 coordination roles, and 5 explicit connection contracts. These are a useful v1 vocabulary, not a claim that these are the only shapes or effects mathematically possible.
+
+## 2. Eight morphology families
+
+| Family | Base geometry grammar | Shape controls | Typical visual / collective uses |
+|---|---|---|---|
+| nucleus | compact sphere | radius, core ratio, shell count, pulse envelope | central identity, anchor, energy source, focal point |
+| orb | smooth sphere / shell | radius, shell thickness, roughness, deformation, internal layers | soft organism body, plasma, glass, fluid bead |
+| facet | polyhedron | base solid, subdivision, face scale, bevel, edge width, vertex emphasis | crystal, prismatic body, sharp highlights, structural node |
+| filament | capsule / curve / ribbon | path, tube radius, taper, curvature, twist, segment count | strand, bridge, tendril, trail, communication path |
+| membrane | plane / disc / parametric sheet | width, height, thickness, bend, folds, perforation, UV distortion | veil, wing, skin, sheet, flowing surface |
+| vortex | torus / ring | major radius, tube radius, twist, angular velocity, open arc | orbit, ring, resonator, circulating energy |
+| droplet | asymmetric volume | taper, length, bulge, orientation, surface tension profile | directional bead, fluid motion, traveling impulse |
+| glyph | vector path / contour / extruded outline | path points, stroke, fill, extrusion, corner profile, contour animation | symbolic marks, runes, language-bearing particles, collective lettering |
+
+The family is a **procedural grammar**, not a single mesh. One facet family can express a tetrahedral seed, a long crystal shard, or a many-faced prism through geometry parameters. One filament family can be a hair-thin signal path, a thick connective strand, or a flowing ribbon.
+
+Family-specific geometry implementations may expose more parameters over time. Those parameters must be versioned and validated; they must not silently change the meaning of saved templates.
+
+### 2.1 Shape is separate from rendering
+
+The same morphology may be rendered in more than one way:
+
+- A small orb may use a point sprite with a procedural soft-disc shader.
+- A hero orb may use an instanced sphere or custom mesh.
+- A filament may use a ribbon trail or tube mesh.
+- A glyph may use a billboard texture or world-space contour mesh.
+- A membrane may use a mesh or procedural surface representation.
+
+The v1 rendering vocabulary is:
+
+| Renderer mode | Appropriate use | Main trade-off |
+|---|---|---|
+| point-sprite | very high counts, tiny luminous bodies | limited true 3D silhouette |
+| billboard | camera-facing textured or procedural particles | depth and orientation constraints |
+| instanced-mesh | repeated 3D shape with per-instance transforms/attributes | geometry/material variation must be batched carefully |
+| ribbon-trail | motion paths, tendrils, flowing lines | geometry updates and segment budgets |
+| volume-splat | soft density, fog, plasma-like fields | fill-rate, overdraw, and blending cost |
+| implicit-surface | connected masses, metaball-like unions, smooth envelopes | substantially more computation; use selectively |
+
+The vocabulary is present in the specification module. A renderer backend is not yet implemented for every mode. A registered mode is not proof that its renderer exists.
+
+## 3. What one particle is made of
+
+A particle template describes stable structure. A live particle instance combines that template with changing state.
+
+### 3.1 Template structure
+
+| Part | Required data | Meaning |
+|---|---|---|
+| Identity | schema version, template ID, family ID | durable reference and migration boundary |
+| Geometry | primitive grammar and family parameters | body shape and internal proportions |
+| Scale | world-unit base/min/max and XYZ aspect | size and permitted scaling envelope |
+| Renderer | render-mode ID and backend options | representation and render policy |
+| Body zones | zone ID, spatial selector, palette role, blend mode | independently addressable body sections |
+| Palette | palette profile ID and variation budget | color relationships and controlled individual differences |
+| Capabilities | feature identifiers | supported operations |
+| Roles | current or eligible swarm roles | collective responsibilities |
+| Ports | explicit connection interfaces | permitted relationships with other particles |
+
+The v1 template validator is strict about registered families, render modes, capabilities, roles, ports, geometry-family pairing, scale bounds, and unique zone IDs. It permits up to 16 body zones in one template; seven are supplied as the standard starting layout. It does not enumerate every geometry parameter for every future family yet.
+
+### 3.2 Live particle state
+
+A live instance needs at least:
+
+- stable particle ID and template ID;
+- position and velocity;
+- orientation and angular velocity;
+- current scale and target scale;
+- current morphology parameters and target morphology parameters;
+- normalized animation phase(s);
+- field-response state;
+- active palette/profile ID and palette phase;
+- per-zone modulation values;
+- role and group membership;
+- active connection IDs;
+- energy/performance budget;
+- visibility/LOD state.
+
+Keep immutable template data separate from high-frequency simulation state. Use typed arrays or packed instance attributes for hot fields. Do not allocate a new object per particle per frame.
+
+### 3.3 Size and scale policy
+
+There is no single correct physical size for every particle. The renderer should work in ArtFlow world units and derive screen-space detail from projected size.
+
+Recommended authoring convention:
+
+- base is the normal authored radius/size for a template;
+- min and max bound allowed morphing or animation;
+- aspect [x,y,z] controls relative proportions;
+- non-uniform scaling is permitted only when the family and material support it;
+- LOD is selected from projected pixel size, not family name alone;
+- tiny particles can collapse to point sprites; important or nearby particles can promote to more detailed geometry.
+
+The current default base 0.12, min 0.025, max 0.8 are **starter world-unit values**, not a universal physical standard. Tune them against the Living Core camera, existing organism scale, and target-device measurements.
+
+## 4. Seven standard body-color regions
+
+A particle should not have just one color property. It should have semantic zones whose spatial selectors are interpreted by the family geometry.
+
+| Zone | Spatial intent | Palette role | Common effects |
+|---|---|---|---|
+| core | center / nucleus | core | bright center, inner pulse, identity color |
+| inner | inner body | inner | internal gradient, depth, energy flow |
+| body | primary body surface | base | main family color, color morph |
+| facet | selected faces / surface sectors | accent | prismatic changes, directional highlights |
+| rim | boundary / silhouette | edge | contour light, edge pulse, separation |
+| aura | outside-body halo | emissive | bloom source, soft energy envelope |
+| trail | time/history region | trail | motion streak, echo, fade |
+
+These are semantic slots, not seven fixed rings. Each family maps them differently:
+
+- Sphere-like bodies use radial or shell-distance masks.
+- Filaments use axial and cross-section masks.
+- Membranes use UV, edge-distance, and fold masks.
+- Vortices use radial and angular masks.
+- Facets use face/material indices and edge-distance masks.
+- Glyphs use stroke distance, fill, and contour position.
+- Droplets use axial distance and local surface curvature.
+
+A selector should return a normalized weight from 0 to 1. The renderer combines zone weights in a deterministic order. Overlapping masks are allowed and expected; priority and blend semantics must be explicit rather than accidental.
+
+A template may add custom semantic zones up to the validation limit. A facet may add vertex, while a filament may add leading-edge and core-strand.
+
+## 5. Palette coordination and color transitions
+
+### 5.1 A palette is a coordinated system, not a bag of hex values
+
+A palette profile contains semantic roles and optional per-zone gradients:
+
+- core
+- inner
+- base
+- accent
+- edge
+- emissive
+- trail
+
+Each role may contain multiple stops with normalized positions. A body-zone binding selects the role. A particle can vary its stop position or phase without abandoning the palette's overall harmony.
+
+A swarm palette should support:
+- a shared family-wide palette;
+- per-family accent shifts;
+- stable per-particle variation derived from a seed and stable ID;
+- synchronized color waves or phase offsets;
+- role-specific color emphasis (for example, anchors use a quieter body and a clearer edge);
+- local overrides with a bounded variation budget;
+- smooth transition between palette profiles.
+
+Never randomize every body region independently on every frame. That produces flicker and destroys visual coherence. Generate variation deterministically from (swarmSeed, particleId, templateId, zoneId) and animate from stable starting parameters.
+
+### 5.2 Interpolation policy
+
+| Need | Interpolation / compositing space |
+|---|---|
+| smooth perceptual palette transition | Oklab or Oklch |
+| preserve a vivid hue path | Oklch, with controlled hue direction |
+| add emitted light / energy | linear-light RGB |
+| fade translucent layered colors | premultiplied alpha |
+| output to display | convert to the renderer's output color space |
+
+Oklab separates perceived lightness and opponent color axes; Oklch expresses the same space as lightness, chroma, and hue. Oklch is useful for hue-led gradients. Linear-light RGB is appropriate for summing light intensity. The W3C CSS Color specification documents that the color space, hue path, and premultiplied-alpha rules change the result of interpolation. These distinctions are foundational, not stylistic preferences.
+
+Premultiplied alpha is important for soft halos, glows, and fades. Interpolating transparent RGB values without premultiplication can allow invisible colors to contaminate partially transparent pixels and create dark or colored fringes.
+
+The initial utility in src/visual/ParticleColor.js provides:
+- sRGB hex parsing and linear-light conversion;
+- Oklab conversion;
+- Oklch, Oklab, and linear-light interpolation;
+- premultiplied-alpha interpolation;
+- ordered palette-stop sampling;
+- zone-based palette sampling with controlled phase variation.
+
+It does **not** yet implement full gamut mapping. Oklch colors outside the sRGB display gamut are currently clipped at the conversion boundary. A later renderer should prefer chroma reduction or a wider-gamut output path where available, with visual tests across target screens.
+
+### 5.3 How many color combinations exist?
+
+With seven independent body zones and 24-bit sRGB per zone, the simple discrete upper bound is:
+
+\[
+(2^{24})^7 = 2^{168} \approx 3.74 \times 10^{50}
+\]
+
+That is already an impractical number of palettes to store or enumerate. Gradients, alpha, emission, animation phase, blend mode, masks, and per-particle variation make the design space much larger and include continuous values.
+
+ArtFlow must **generate combinations from constraints and seeds**, not build a catalogue of every combination. The template stores the rules; the renderer computes the color for the zone and frame being displayed.
+
+This count is a theoretical combination count, not a count of colors that are perceptually distinct, displayable, accessible, or visually harmonious.
+
+### 5.4 Color quality and accessibility
+
+- Do not rely on color alone to communicate particle role or state; also use geometry, motion, pattern, or spatial arrangement.
+- Evaluate adjacent body-zone boundaries against the actual rendered background and device.
+- For UI-like graphical boundaries, WCAG non-text contrast guidance is a useful baseline; it is not a universal artistic rule for every luminous effect.
+- Keep a high-contrast/low-motion alternative for critical signals.
+- Apply gamut and luminance limits before emission/bloom; unconstrained additive light can wash out all zone distinctions.
+
+The system should support both aesthetic profiles and legibility profiles. A vivid artistic profile may intentionally use subtle boundaries; a state-communication profile must preserve distinguishability.
+
+## 6. Individual capabilities
+
+Capabilities are composable features, not particle families. The initial v1 registry includes:
+
+| Capability | Function |
+|---|---|
+| translate | move through the world or local coordinate frame |
+| rotate | orient the body or its subregions |
+| scale | change body dimensions within declared bounds |
+| morph | change family-supported geometry parameters |
+| color | change palette, zone color, or gradient position |
+| alpha | fade or modulate opacity |
+| emission | control light-emitting material intensity |
+| pulse | drive periodic or event-triggered modulation |
+| trail | emit or render a temporal path |
+| field-sense | read local force, wave, audio, or environmental fields |
+| signal | send or receive typed coordination events |
+| connect | form an explicit typed relationship with another particle |
+| phase-sync | synchronize one or more oscillatory properties |
+| split | create child particles under a bounded rule |
+| merge | combine compatible particles or representations |
+| negative-space | contribute to a hole, gap, boundary, or exclusion region |
+
+A capability flag is a declared contract. It does not prove that every behavior or GPU implementation already exists. The template registry includes these IDs so future implementations can be capability-gated rather than inferred from a family name.
+
+### 6.1 Effect composition
+
+ArtFlow should express visual effects as a graph of small operations rather than a separate particle type for every effect:
+
+**input/field → behavior → transform/morph → body-zone material → blend/composite → optional post-process**
+
+Examples:
+- breathing orb = scale envelope + core/rim pulse + soft emission;
+- crystal shimmer = facet orientation + face-index color mask + controlled specular/emission;
+- living filament = curve deformation + taper + axial gradient + ribbon trail;
+- vortex = orbital flow + angular phase + torus geometry + hue rotation;
+- plasma cloud = point/volume representation + field coupling + density + emission;
+- organism silhouette = boundary particles + implicit/volume representation + negative-space constraints.
+
+Bloom, blur, chromatic aberration, distortion, and tone mapping are renderer/post-process operations. They should not be redundantly simulated inside every particle. Per-particle attributes feed shared render passes.
+
+## 7. Swarm architecture: homogeneous and heterogeneous
+
+A swarm may contain:
+- many particles from one family;
+- multiple templates from one family;
+- multiple morphology families;
+- particles with different palettes and capabilities;
+- short-lived or dynamically assigned roles.
+
+**Family identity does not decide whether two particles can cooperate. Connection compatibility does.**
+
+### 7.1 Connection ports and five initial contracts
+
+Each particle declares ports. A connection is created only when both endpoints expose compatible ports.
+
+| Contract | Port pairs | Purpose |
+|---|---|---|
+| structural | bond↔bond, bond↔anchor, bond↔surface, filament↔anchor/surface | attachment, framework, mesh and strand construction |
+| signal | signal↔signal, signal↔receiver | direct calls, state notifications, coordination |
+| flow | flow↔flow, flow↔filament | aligned transport, wave and directional motion |
+| field | field↔field, field↔surface | shared field sensing or boundary coupling |
+| light | emitter↔receiver, emitter↔surface | routed illumination or energy-like visual influence |
+
+The connection rules are explicit in src/visual/ParticleSystemSpec.js. Same-family and cross-family cases both use the same compatibility rules. A nearby particle does not automatically become connected.
+
+An explicit contract allows a nucleus to anchor a filament, a facet to receive a filament, a glyph to receive a signal, and a membrane to respond to a field. The body family remains unchanged while the relationship is established.
+
+### 7.2 Eight roles (not eight new particle species)
+
+| Role | Contribution |
+|---|---|
+| member | ordinary participant |
+| anchor | stable spatial or topological reference |
+| scout | explores a region or samples a field |
+| relay | passes signals or phase information |
+| conductor | influences group phase, palette, or formation target |
+| emitter | sends a field, signal, or visual influence |
+| receiver | accepts and interprets a compatible influence |
+| boundary | defines a surface, envelope, gap, or exclusion region |
+
+Roles may be reassigned. Avoid a single irreplaceable leader as the only way a swarm can function. A conductor can be elected temporarily, shared across several particles, or absent; local rules should preserve a useful fallback.
+
+### 7.3 Coordination mechanisms
+
+Use more than one mechanism; they solve different problems:
+
+1. **Local direct interaction:** neighbors exchange typed messages over explicit signal connections.
+2. **Local steering:** separation, alignment, and cohesion produce coordinated movement.
+3. **Shared-field interaction (stigmergy):** particles leave a decaying field/trace that nearby particles sense later.
+4. **Phase coordination:** oscillators synchronize pulse, rotation, emission, or color transitions.
+5. **Topology and formation:** explicit links define strands, rings, surfaces, glyph contours, and group boundaries.
+6. **Distributed role/task assignment:** local need, capacity, and availability change roles without depending on one permanent controller.
+
+Reynolds' 1987 boids model shows how separation, alignment, and cohesion based on local perception can create coordinated aggregate movement. Swarm-robotics literature distinguishes direct interaction, direct communication, and indirect environment-mediated coordination (stigmergy). These are computational patterns to adapt, not claims that particles reproduce biological cognition.
+
+### 7.4 Collective effects enabled by this model
+
+| Collective outcome | Required combination |
+|---|---|
+| living lattice / scaffold | anchor + structural bonds + facet/orb members |
+| woven tendrils | filaments + structural ports + flow alignment |
+| synchronized wave | field/flow links + phase sync + pulse capability |
+| call-and-response | signal ports + emitter/receiver roles + typed events |
+| rotating halo / vortex | vortex family + phase coordination + orbiting members |
+| coherent multi-color swarm | shared palette profile + stable ID variation + palette phase |
+| hollow organism / negative space | boundary roles + negative-space capability + mask/field representation |
+| symbolic glyph assembly | glyph members + anchors + filaments + topology target |
+| coordinated transition | distributed event + transition curve + phase/role policy |
+| split-and-reform behavior | bounded split/merge policy + stable lineage + topology validation |
+
+The swarm can form a temporary structure or coordinated effect while preserving the identity and individual attributes of its members.
+
+## 8. Initial executable coordination model
+
+src/visual/ParticleSwarm.js implements a deterministic CPU reference coordinator:
+
+- uniform spatial hashing with neighboring-cell lookup instead of comparing every particle against every other particle;
+- compatible-port filtering across families;
+- deterministic candidate sorting and nearest-link selection;
+- configurable maximum graph degree;
+- undirected neighbor graph output;
+- weighted separation, alignment, and cohesion steering vectors;
+- validation of IDs, positions, velocities, radius, and neighbor limits.
+
+The initial implementation is a reference model, not a production GPU swarm runtime. Its graph and steering results can be tested independently of rendering.
+
+Not implemented in this phase:
+- signal queue, acknowledgements, or multi-hop relay;
+- stigmergic field deposition and decay;
+- distributed role election/task allocation;
+- phase-consensus algorithms;
+- dynamic topology repair after split/merge;
+- GPU compute backend;
+- family-specific mesh generators and the full shader material stack.
+
+These items are explicit follow-on work, not implied by a registered capability or port.
+
+## 9. Rendering and performance strategy
+
+Keep one renderer-independent simulation and select a rendering backend based on device support and workload.
+
+Recommended progression:
+
+1. **CPU reference + current WebGL renderer:** deterministic baseline and broad compatibility.
+2. **WebGL instancing and shader attributes:** batch repeated geometry and per-particle material data.
+3. **GPU simulation prototype:** move hot particle state to GPU buffers only after the CPU reference is correct and benchmarked.
+4. **Optional WebGPU path:** use compute/storage buffers for larger workloads when supported, while preserving the tested fallback.
+
+Three.js InstancedMesh is designed to draw many objects sharing geometry/material with fewer draw calls. Three.js WebGPURenderer can fall back to a WebGL 2 backend, but the official guide documents migration differences for custom shader materials and post-processing, and describes the renderer as experimental. Do not make the current ArtFlow runtime dependent on WebGPU or port existing shaders without parity tests.
+
+Performance must be measured by workload and hardware. Record particle count, renderer, DPR, viewport, frame-time distribution, memory, thermal state, battery conditions, and interaction. Displayed FPS alone is not a power or thermal measurement.
+
+### 9.1 Rendering budget policy
+
+Avoid hard-coding a universal maximum particle count. Use a quality budget that reacts to:
+- measured frame time;
+- device memory and GPU capability signals where available;
+- projected size and screen coverage;
+- material complexity and transparent overdraw;
+- active simulation cost;
+- battery saver / reduced-motion policy;
+- thermal slowdown where the platform exposes it.
+
+Drop visual detail before dropping semantic behavior: lower LOD, reduce trail samples, simplify material, or reduce secondary particles while retaining the organism's main topology and identity.
+
+## 10. Research grounding and evidence classification
+
+| Evidence | Classification | What it supports | What it does not prove |
+|---|---|---|---|
+| Reynolds (1987), Flocks, Herds, and Schools | Documented primary research | Local separation/alignment/cohesion as a distributed steering model | Biological equivalence or an optimal ArtFlow parameter set |
+| W3C CSS Color Module 4 | Normative technical specification | Color-space-dependent interpolation, hue handling, premultiplied alpha, linear-light vs perceptual interpolation | That one palette is aesthetically best |
+| Ottosson, Oklab derivation | Published technical derivation | Oklab/Oklch as useful perceptual coordinates for color manipulation | Perfect uniformity or in-gamut output for every color |
+| Three.js InstancedMesh documentation | Official API documentation | Shared-geometry instancing to reduce draw calls | Performance on a particular Android device |
+| Three.js WebGPURenderer manual | Official project documentation | WebGPU path, WebGL2 fallback, and current migration caveats | Universal WebGPU availability or guaranteed speedup |
+| Salman et al. (2024), stigmergy-based swarm behaviours | Peer-reviewed open-access research | Indirect coordination through environment traces can support spatial organization, memory, and communication | A direct drop-in algorithm for visual particles |
+| WCAG WAI guidance on use of color and non-text contrast | Accessibility guidance | Color should not be the sole state cue; adjacent meaningful graphical regions need adequate distinguishability | A mandatory palette for purely decorative art |
+
+### Primary references
+
+1. Reynolds, C. W. (1987). [Flocks, Herds, and Schools: A Distributed Behavioral Model](https://red3d.com/cwr/papers/1987/boids.html).
+2. W3C. [CSS Color Module Level 4 — Color Interpolation](https://www.w3.org/TR/css-color-4/#interpolating-colors).
+3. Björn Ottosson. [A perceptual color space for image processing (Oklab)](https://bottosson.github.io/posts/oklab/).
+4. Three.js. [InstancedMesh API](https://threejs.org/docs/pages/InstancedMesh.html).
+5. Three.js. [WebGPURenderer manual](https://threejs.org/manual/pages/webgpurenderer).
+6. Salman, M., Garzón Ramos, D., and Birattari, M. (2024). [Automatic design of stigmergy-based behaviours for robot swarms](https://www.nature.com/articles/s44172-024-00175-7).
+7. W3C WAI. [Understanding Use of Color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color) and [Technique G209: contrast at adjacent color boundaries](https://www.w3.org/WAI/WCAG21/Techniques/general/G209).
+
+## 11. Validation and acceptance gates
+
+### Unit and contract checks
+- all eight family IDs and six render modes are stable;
+- unknown family, render mode, capability, role, and port values are rejected;
+- geometry primitive agrees with family;
+- scale ranges are finite, positive, and ordered;
+- zone IDs are unique and selectors valid;
+- palette interpolation is deterministic and finite;
+- alpha interpolation handles fully transparent endpoints;
+- same-family and cross-family links require compatible declared ports;
+- graph degree is bounded;
+- input ordering does not change deterministic graph output;
+- invalid positions and duplicate IDs are rejected.
+
+### Visual checks
+- inspect every family with one-color, two-zone, and multi-zone palettes;
+- inspect both low-emission and high-emission states;
+- test Oklch hue paths and linear-light emission separately;
+- inspect transparent edges against dark, bright, and textured backgrounds;
+- test palette variation across a swarm for coherence and uniqueness;
+- verify shape and motion still communicate role when colors are removed or remapped.
+
+### Device checks
+- run repeated Android workload comparisons at controlled DPR and particle counts;
+- measure frame-time distribution, not just a single FPS reading;
+- inspect heat, battery behavior, memory, and recovery after background/resume;
+- compare point-sprite, instanced, and higher-cost representations;
+- verify reduced-motion and low-power settings.
+
+### Done means
+
+A specification, a passing Node test, a successful production build, a visual browser inspection, and a physical-device benchmark are different evidence states. Report each separately. Do not enable live production particle integration until renderer parity, transform ownership, save/restore behavior, and target-device budgets have been measured.
+
+## 12. Current branch implementation status
+
+Implemented in this phase:
+- src/visual/ParticleSystemSpec.js — eight families, six render modes, standard zones, capability/role/port vocabularies, template creation/validation, and explicit connection negotiation.
+- src/visual/ParticleColor.js — sRGB/linear conversion, Oklab/Oklch interpolation, premultiplied alpha, palette sampling, and zone lookup.
+- src/visual/ParticleSwarm.js — deterministic spatial-hash neighbor graph and local steering reference.
+- tests/ParticleSystemSpec.test.js, tests/ParticleColor.test.js, and tests/ParticleSwarm.test.js — focused contract and behavior tests.
+
+Existing ParticleField simulation and ParticleFieldRenderer projection remain separate. The swarm coordinator is not yet wired to the production LivingForm or production render loop. It does not own organism identity, persistence, private language, or parent transforms.
+
+**Decision:** keep the eight morphology families as the v1 foundational grammar; grow the system through templates, zone masks, capabilities, effect graphs, and connection contracts rather than multiplying base families for every new effect.
