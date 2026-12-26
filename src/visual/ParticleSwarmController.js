@@ -197,7 +197,10 @@ export class ParticleSwarmController {
     this.breathPhaseOffsets = new Float32Array(total);
     this.featureCache = new Map();
     this.particlePalettes = new Map();
+    this.particleColorModes = new Map();
     this.groupColorModes = new Map();
+    this.particleSizeOverrides = new Map();
+    this.particlePositionOverrides = new Map();
     this.transition = null;
     this.signals = [];
     this.signalSequence = 0;
@@ -269,6 +272,7 @@ export class ParticleSwarmController {
         cursor += 1;
       }
     }
+    this._applyParticlePositionOverrides();
     this._beginTransition(duration, timeSeconds);
     return this.update(timeSeconds);
   }
@@ -308,8 +312,17 @@ export class ParticleSwarmController {
       this.targetPositions[offset + 2] = p.z;
       cursor += 1;
     }
+    this._applyParticlePositionOverrides();
     this._beginTransition(duration, timeSeconds);
     return this.update(timeSeconds);
+  }
+
+  _applyParticlePositionOverrides() {
+    for (const [particleId, position] of this.particlePositionOverrides) {
+      const index = this.indexById.get(particleId);
+      if (index === undefined) continue;
+      this.targetPositions.set([position.x, position.y, position.z], index * 3);
+    }
   }
 
   setParticlePosition(particleId, position, { duration = 0, timeSeconds = 0 } = {}) {
@@ -320,6 +333,7 @@ export class ParticleSwarmController {
       throw new TypeError('Particle position requires finite x, y, and z');
     }
     const offset = index * 3;
+    this.particlePositionOverrides.set(particleId, { x: position.x, y: position.y, z: position.z });
     this.targetPositions.set([position.x, position.y, position.z], offset);
     this._beginTransition(duration, timeSeconds);
     return this.update(timeSeconds);
@@ -331,10 +345,43 @@ export class ParticleSwarmController {
     const instance = this.instances[index];
     const size = resolveParticleSize(instance.template, tier);
     instance.sizeTier = tier;
-    const offset = index * 3;
-    this.baseScales.set(size.xyz, offset);
+    this.particleSizeOverrides.set(particleId, { tier, size });
+    this.baseScales.set(size.xyz, index * 3);
     this.update(this.lastTimeSeconds ?? 0);
     return size;
+  }
+
+  setParticleScale(particleId, uniform) {
+    const index = this.indexById.get(particleId);
+    if (index === undefined) throw new TypeError('Unknown particle id: ' + particleId);
+    const instance = this.instances[index];
+    const limits = instance.template.scale;
+    if (!Number.isFinite(uniform) || uniform < limits.min || uniform > limits.max) {
+      throw new RangeError('Particle scale must be within its template min/max range');
+    }
+    const size = {
+      tier: 'custom', multiplier: uniform / limits.base, uniform,
+      xyz: limits.aspect.map((axis) => uniform * axis)
+    };
+    instance.sizeTier = 'custom';
+    this.particleSizeOverrides.set(particleId, { tier: 'custom', size });
+    this.baseScales.set(size.xyz, index * 3);
+    this.update(this.lastTimeSeconds ?? 0);
+    return size;
+  }
+
+  clearParticleSizeOverride(particleId) {
+    const index = this.indexById.get(particleId);
+    if (index === undefined) throw new TypeError('Unknown particle id: ' + particleId);
+    const changed = this.particleSizeOverrides.delete(particleId);
+    if (changed) {
+      const instance = this.instances[index];
+      const group = this.groups[instance.groupIndex];
+      instance.sizeTier = group.sizeTier;
+      this.baseScales.set(group.size.xyz, index * 3);
+      this.update(this.lastTimeSeconds ?? 0);
+    }
+    return changed;
   }
 
   setGroupSizeTier(groupId, tier) {
@@ -345,7 +392,29 @@ export class ParticleSwarmController {
     group.sizeTier = tier;
     for (const instance of this.instances) {
       if (instance.groupIndex !== groupIndex) continue;
+      if (this.particleSizeOverrides.has(instance.id)) continue;
       instance.sizeTier = tier;
+      this.baseScales.set(group.size.xyz, instance.index * 3);
+    }
+    this.update(this.lastTimeSeconds ?? 0);
+  }
+
+  setGroupScale(groupId, uniform) {
+    const groupIndex = this.groups.findIndex((item) => item.id === groupId);
+    if (groupIndex < 0) throw new TypeError('Unknown swarm group: ' + groupId);
+    const group = this.groups[groupIndex];
+    const limits = group.template.scale;
+    if (!Number.isFinite(uniform) || uniform < limits.min || uniform > limits.max) {
+      throw new RangeError('Group scale must be within its template min/max range');
+    }
+    group.sizeTier = 'custom';
+    group.size = {
+      tier: 'custom', multiplier: uniform / limits.base, uniform,
+      xyz: limits.aspect.map((axis) => uniform * axis)
+    };
+    for (const instance of this.instances) {
+      if (instance.groupIndex !== groupIndex || this.particleSizeOverrides.has(instance.id)) continue;
+      instance.sizeTier = 'custom';
       this.baseScales.set(group.size.xyz, instance.index * 3);
     }
     this.update(this.lastTimeSeconds ?? 0);
@@ -366,6 +435,19 @@ export class ParticleSwarmController {
   clearParticlePalette(particleId) {
     if (!this.indexById.has(particleId)) throw new TypeError('Unknown particle id: ' + particleId);
     return this.particlePalettes.delete(particleId);
+  }
+
+  setParticleColorMode(particleId, mode) {
+    if (!this.indexById.has(particleId)) throw new TypeError('Unknown particle id: ' + particleId);
+    if (!['shared', 'individual', 'feature-cycle', 'spatial-wave'].includes(mode)) {
+      throw new TypeError('Unsupported particle color mode');
+    }
+    this.particleColorModes.set(particleId, mode);
+  }
+
+  clearParticleColorMode(particleId) {
+    if (!this.indexById.has(particleId)) throw new TypeError('Unknown particle id: ' + particleId);
+    return this.particleColorModes.delete(particleId);
   }
 
   setGroupPalette(groupId, palette) {
@@ -462,7 +544,8 @@ export class ParticleSwarmController {
     const paletteConfig = this.particlePalettes.get(particleId)
       ?? group.palette ?? this.palette;
     const stops = paletteConfig.stops ?? paletteConfig;
-    const colorMode = this.groupColorModes.get(group.id) ?? this.color.mode;
+    const colorMode = this.particleColorModes.get(particleId)
+      ?? this.groupColorModes.get(group.id) ?? this.color.mode;
     const speed = this.color.speed;
     let phase = timeSeconds * speed;
     if (colorMode === 'individual' || colorMode === 'feature-cycle') {
@@ -634,6 +717,8 @@ export class ParticleSwarmController {
       id: instance.id,
       groupId: instance.groupId,
       family: instance.family,
+      templateId: instance.template.id,
+      roles: [...instance.roles],
       sizeTier: instance.sizeTier,
       position: {
         x: this.positions[offset],
