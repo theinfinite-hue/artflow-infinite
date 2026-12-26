@@ -1,6 +1,7 @@
 export const LIVING_FIELD_SCHEMA = 'artflow-organism-field-v1';
 export const LIVING_FIELD_STORAGE_KEY = 'artflow-living-field';
 export const MAX_SAVED_FORMS = 500;
+export const LIVING_FORM_TYPES = Object.freeze(['metatron', 'flower', 'icosahedron', 'torus', 'merkabah', 'hypercube', 'sphere', 'box', 'octahedron', 'particles']);
 
 export function encodeLivingField(forms, savedAt = new Date().toISOString()) {
   if (!Array.isArray(forms)) throw new TypeError('Living forms must be an array');
@@ -24,7 +25,7 @@ export function decodeLivingField(raw) {
   for (const record of data.forms.slice(0, MAX_SAVED_FORMS)) {
     if (!record || typeof record.id !== 'string' || !record.id ||
         record.id.length > 128 || typeof record.type !== 'string' ||
-        !record.type || record.type.length > 64) {
+        !record.type || record.type.length > 64 || !LIVING_FORM_TYPES.includes(record.type)) {
       skipped++;
       continue;
     }
@@ -49,6 +50,10 @@ export function decodeLivingField(raw) {
         : [],
       baseScale: Math.max(0.1, Math.min(4, finite(record.baseScale, 1))),
       autonomy: Math.max(0, Math.min(1, finite(record.autonomy, 0.35))),
+      color1: typeof record.color1 === 'string' && /^#[0-9a-fA-F]{6}$/.test(record.color1)
+        ? record.color1 : '#37e5ef',
+      color2: typeof record.color2 === 'string' && /^#[0-9a-fA-F]{6}$/.test(record.color2)
+        ? record.color2 : '#f04a9a',
       position
     });
   }
