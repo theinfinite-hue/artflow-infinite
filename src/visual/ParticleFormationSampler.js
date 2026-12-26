@@ -172,7 +172,9 @@ export function sampleCurvePoints(curve, count, {
   const output = new Float32Array(count * 3);
   for (let i = 0; i < count; i += 1) {
     const t = count === 1 ? 0 : closed ? i / count : i / (count - 1);
-    const wrapped = ((t + offset) % 1 + 1) % 1;
+    const wrapped = closed
+      ? ((t + offset) % 1 + 1) % 1
+      : Math.max(0, Math.min(1, t + offset));
     const point = curve.getPointAt(wrapped);
     if (!point || ![point.x, point.y, point.z].every(Number.isFinite)) {
       throw new RangeError('Curve returned an invalid point');
