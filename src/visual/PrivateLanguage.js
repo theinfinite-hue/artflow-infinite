@@ -9,6 +9,8 @@
  * - Aesthetic coherence with luminous geometry
  */
 
+import { applyLivingSignal } from './LivingExpression.js';
+
 const SIGNAL_LIBRARY = {
   // Kinetic
   scalePulse:        { modality: ['visual'],     family: 'kinetic',  urgency: 0.4, desc: 'quickly grows and shrinks like a heartbeat' },
@@ -134,40 +136,35 @@ export class PrivateLanguage {
     if (!form?.mesh) return;
     const mesh = form.mesh;
     const s = Math.max(0.15, Math.min(1, intensity));
-    const baseScale = form.baseScale || 1;
-
     const applyColor = (fn) => {
       mesh.traverse(o => {
         if (o.material?.color) fn(o.material);
       });
     };
 
-    switch (signalName) {
-      case 'scalePulse':
-        mesh.scale.setScalar(baseScale * (1 + 0.4 * s));
-        setTimeout(() => mesh.scale.setScalar(baseScale), 380);
-        break;
-      case 'scaleHold':
-        form.baseScale = baseScale * (1 + 0.22 * (s > 0.5 ? 1 : -0.7));
-        break;
-      case 'spinBurst':
-        form._spinBoost = (form._spinBoost || 0) + 3.2 * s;
-        setTimeout(() => { form._spinBoost = Math.max(0, (form._spinBoost || 0) - 3.2 * s); }, 1100);
-        break;
-      case 'tremor':
-        form._tremor = s;
-        setTimeout(() => { form._tremor = 0; }, 900);
-        break;
-      case 'drift': {
-        const seed = (form.id.charCodeAt(5) || 3) * 0.9;
-        mesh.position.x += Math.cos(seed) * 0.18 * s;
-        mesh.position.y += Math.sin(seed) * 0.18 * s;
-        break;
+    if (applyLivingSignal(form, signalName, intensity)) {
+      // Preserve the material and haptic portions of compound signals.
+      if (signalName === 'moodWarm') {
+        applyColor(m => {
+          const hsl = {}; m.color.getHSL(hsl);
+          m.color.setHSL(0.06, Math.min(1, hsl.s + 0.15), hsl.l);
+        });
+      } else if (signalName === 'moodCool') {
+        applyColor(m => {
+          const hsl = {}; m.color.getHSL(hsl);
+          m.color.setHSL(0.55, hsl.s, hsl.l);
+        });
+      } else if (signalName === 'gentleDriftGlow') {
+        mesh.traverse(o => {
+          if (o.material) o.material.opacity = Math.min(1, (o.material.opacity ?? 0.7) + 0.2 * s);
+        });
+      } else if (signalName === 'heartbeat') {
+        this.haptic([40, 60, 40]);
       }
-      case 'orbit':
-        form._orbitT = 0;
-        form._orbitAmp = 0.12 * s;
-        break;
+      return;
+    }
+
+    switch (signalName) {
       case 'hueShift':
         applyColor(m => {
           const hsl = {}; m.color.getHSL(hsl);
@@ -233,15 +230,6 @@ export class PrivateLanguage {
       case 'urgentBuzz':
         this.haptic([80, 40, 80, 40, 120]);
         break;
-      case 'heartbeat':
-        mesh.scale.setScalar(baseScale * (1 + 0.28 * s));
-        setTimeout(() => mesh.scale.setScalar(baseScale), 280);
-        setTimeout(() => {
-          mesh.scale.setScalar(baseScale * (1 + 0.18 * s));
-          setTimeout(() => mesh.scale.setScalar(baseScale), 220);
-        }, 320);
-        this.haptic([40, 60, 40]);
-        break;
       case 'alertFlash':
         mesh.traverse(o => {
           if (o.material) {
@@ -252,24 +240,6 @@ export class PrivateLanguage {
           }
         });
         this.haptic([90, 50, 90, 50, 140]);
-        break;
-      case 'gentleDriftGlow':
-        mesh.position.x += 0.08 * s;
-        mesh.traverse(o => { if (o.material) o.material.opacity = Math.min(1, (o.material.opacity ?? 0.7) + 0.2 * s); });
-        break;
-      case 'moodWarm':
-        applyColor(m => {
-          const hsl = {}; m.color.getHSL(hsl);
-          m.color.setHSL(0.06, Math.min(1, hsl.s + 0.15), hsl.l);
-        });
-        mesh.scale.setScalar(baseScale * (1 + 0.08 * s));
-        break;
-      case 'moodCool':
-        applyColor(m => {
-          const hsl = {}; m.color.getHSL(hsl);
-          m.color.setHSL(0.55, hsl.s, hsl.l);
-        });
-        mesh.scale.setScalar(baseScale * (1 - 0.06 * s));
         break;
       default:
         break;
