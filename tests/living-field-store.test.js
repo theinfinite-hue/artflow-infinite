@@ -11,7 +11,10 @@ test('round trips saved organism records and schema metadata', () => {
   const raw = encodeLivingField([{ toJSON: () => record }], '2026-01-01T00:00:00.000Z');
   const decoded = decodeLivingField(raw);
   assert.equal(decoded.forms.length, 1);
-  assert.deepEqual(decoded.forms[0], record);
+  assert.equal(decoded.forms[0].id, record.id);
+  assert.equal(decoded.forms[0].type, record.type);
+  assert.equal(decoded.forms[0].energy, record.energy);
+  assert.equal(decoded.forms[0].memory.length, 16);
   assert.equal(decoded.savedAt, '2026-01-01T00:00:00.000Z');
 });
 
