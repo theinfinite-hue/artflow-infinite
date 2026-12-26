@@ -122,6 +122,10 @@ const SELECTOR_KINDS = new Set(['radial', 'axial', 'angular', 'surface', 'tempor
 
 export function getDefaultParticleBodyZones(family) {
   if (!getParticleFamilyDescriptor(family)) throw new TypeError('Unknown particle family');
+  if (!Number.isInteger(facetDetail) || facetDetail < 0 || facetDetail > 2) {
+    throw new RangeError('facetDetail must be an integer from 0 to 2');
+  }
+
   if (family === 'triangle') {
     return [
       { id: 'tip-0', selector: { kind: 'vertex', index: 0 }, paletteRole: 'tip-0', blend: 'normal' },
@@ -367,8 +371,7 @@ export function getParticleFeatureAddresses(family, {
     ['segmentCount', segmentCount, 4096],
     ['latitudeSegments', latitudeSegments, 256],
     ['longitudeSegments', longitudeSegments, 512],
-    ['radialSegments', radialSegments, 256],
-    ['facetDetail', facetDetail, 2]
+    ['radialSegments', radialSegments, 256]
   ]) {
     if (!Number.isInteger(value) || value < 1 || value > max) {
       throw new RangeError(name + ' must be an integer from 1 to ' + max);
