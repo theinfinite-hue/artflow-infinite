@@ -24,16 +24,18 @@ The architecture separates:
 
 This avoids a scaling failure: creating a new particle type every time a new visual effect is needed. One family can support thousands of parameterized templates. A particle can change roles or palette without changing its family identity.
 
-**Foundational answer:** 8 morphology families, 6 renderer modes, 7 standard body zones, 16 initial capability flags, 8 coordination roles, and 5 explicit connection contracts. These are a useful v1 vocabulary, not a claim that these are the only shapes or effects mathematically possible.
+**Foundational answer:** 10 morphology families, 6 renderer modes, 7 standard body zones, 20 initial capability flags, 8 coordination roles, and 5 explicit connection contracts. These are a useful v1 vocabulary, not a claim that these are the only shapes or effects mathematically possible.
 
-## 2. Eight morphology families
+## 2. Ten morphology families
 
 | Family | Base geometry grammar | Shape controls | Typical visual / collective uses |
 |---|---|---|---|
 | nucleus | compact sphere | radius, core ratio, shell count, pulse envelope | central identity, anchor, energy source, focal point |
+| triangle | three-vertex planar polygon | per-tip position, edge length, corner radius, face fill, extrusion, orientation | independently colored corners, geometric markers, crystal-like planar nodes |
 | orb | smooth sphere / shell | radius, shell thickness, roughness, deformation, internal layers | soft organism body, plasma, glass, fluid bead |
 | facet | polyhedron | base solid, subdivision, face scale, bevel, edge width, vertex emphasis | crystal, prismatic body, sharp highlights, structural node |
-| filament | capsule / curve / ribbon | path, tube radius, taper, curvature, twist, segment count | strand, bridge, tendril, trail, communication path |
+| filament | curved capsule / spline / ribbon | path, tube radius, taper, curvature, twist, segment count | strand, bridge, tendril, trail, communication path |
+| line | straight line segment / segment bundle | endpoint positions, thickness, segment count, strand count, spacing, layout pattern | parallel bundles, radial rays, fans, woven grids, lattice and signal paths |
 | membrane | plane / disc / parametric sheet | width, height, thickness, bend, folds, perforation, UV distortion | veil, wing, skin, sheet, flowing surface |
 | vortex | torus / ring | major radius, tube radius, twist, angular velocity, open arc | orbit, ring, resonator, circulating energy |
 | droplet | asymmetric volume | taper, length, bulge, orientation, surface tension profile | directional bead, fluid motion, traveling impulse |
@@ -43,7 +45,17 @@ The family is a **procedural grammar**, not a single mesh. One facet family can 
 
 Family-specific geometry implementations may expose more parameters over time. Those parameters must be versioned and validated; they must not silently change the meaning of saved templates.
 
-### 2.1 Shape is separate from rendering
+### 2.1 Explicit feature addressing for triangle, sphere, and line bodies
+
+A triangular particle has three stable vertex addresses (`vertex:0`, `vertex:1`, `vertex:2`), three edge addresses, and a face address. Its default template assigns a separate semantic palette role to each tip and each edge. The three tips can therefore hold three different colors at once, cycle through a palette with phase offsets, pulse independently, or synchronize as one coordinated sequence. The face remains separately addressable so a face gradient can move beneath the corner colors.
+
+A spherical particle (`orb`, and sphere-derived `nucleus`/`droplet`) can be addressed by whole surface, volume, north/south pole, latitude bands, and longitude bands. A renderer can map these addresses into a UV or spherical coordinate field; it should use normalized local coordinates rather than relying on accidental mesh vertex indices. That permits a color to travel around the equator, from pole to pole, across a shell, or through a volumetric density field.
+
+A line particle has per-strand and per-segment addresses, including each segment's start and end. The `createLineBundle()` reference generator produces local-space segment buffers for parallel, radial, fan, and woven arrangements. A line bundle is a composite body made from many repeated line units, not a new unrelated morphology family. Each strand can share a body palette or receive a stable strand-specific color phase.
+
+Feature colors are data channels. A triangle tip can have its own gradient, hue cycle, emission, alpha, and pulse envelope; a sphere can use several overlapping spatial masks; a line can use axial gradients or per-segment colors. These are combined through the body's region selectors and shader/vertex attributes, not by creating a new particle family for every effect.
+
+### 2.2 Shape is separate from rendering
 
 The same morphology may be rendered in more than one way:
 
@@ -135,13 +147,13 @@ A particle should not have just one color property. It should have semantic zone
 | aura | outside-body halo | emissive | bloom source, soft energy envelope |
 | trail | time/history region | trail | motion streak, echo, fade |
 
-These are semantic slots, not seven fixed rings. Each family maps them differently:
+These are semantic slots, not seven fixed rings. Triangle templates specialize the default regions into three tip zones, three edge zones, and a face. Line and filament templates specialize them into segment start/body/end and strand/trail zones. Each family maps selectors differently:
 
-- Sphere-like bodies use radial or shell-distance masks.
-- Filaments use axial and cross-section masks.
+- Sphere-like bodies use radial or shell-distance masks, with latitude/longitude or spherical coordinate fields for spatial gradients.
+- Lines and filaments use per-segment start/end IDs, strand IDs, axial position, and cross-section masks.
 - Membranes use UV, edge-distance, and fold masks.
 - Vortices use radial and angular masks.
-- Facets use face/material indices and edge-distance masks.
+- Triangles use explicit vertex IDs, edge IDs, and face IDs; general facets use face/material indices and edge-distance masks.
 - Glyphs use stroke distance, fill, and contour position.
 - Droplets use axial distance and local surface curvature.
 
@@ -196,7 +208,9 @@ The initial utility in src/visual/ParticleColor.js provides:
 - Oklch, Oklab, and linear-light interpolation;
 - premultiplied-alpha interpolation;
 - ordered palette-stop sampling;
-- zone-based palette sampling with controlled phase variation.
+- zone-based palette sampling with controlled phase variation;
+- closed cyclic palettes;
+- independently phase-shifted colors for stable feature IDs, including three triangle tips or each line strand/segment.
 
 It does **not** yet implement full gamut mapping. Oklch colors outside the sRGB display gamut are currently clipped at the conversion boundary. A later renderer should prefer chroma reduction or a wider-gamut output path where available, with visual tests across target screens.
 
@@ -407,15 +421,22 @@ Drop visual detail before dropping semantic behavior: lower LOD, reduce trail sa
 1. Reynolds, C. W. (1987). [Flocks, Herds, and Schools: A Distributed Behavioral Model](https://red3d.com/cwr/papers/1987/boids.html).
 2. W3C. [CSS Color Module Level 4 — Color Interpolation](https://www.w3.org/TR/css-color-4/#interpolating-colors).
 3. Björn Ottosson. [A perceptual color space for image processing (Oklab)](https://bottosson.github.io/posts/oklab/).
-4. Three.js. [InstancedMesh API](https://threejs.org/docs/pages/InstancedMesh.html).
-5. Three.js. [WebGPURenderer manual](https://threejs.org/manual/pages/webgpurenderer).
-6. Salman, M., Garzón Ramos, D., and Birattari, M. (2024). [Automatic design of stigmergy-based behaviours for robot swarms](https://www.nature.com/articles/s44172-024-00175-7).
-7. W3C WAI. [Understanding Use of Color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color) and [Technique G209: contrast at adjacent color boundaries](https://www.w3.org/WAI/WCAG21/Techniques/general/G209).
+4. Three.js. [BufferGeometry API](https://threejs.org/docs/pages/BufferGeometry.html) and [BufferAttribute API](https://threejs.org/docs/pages/BufferAttribute.html) for vertex positions, colors, UVs, indices, and custom per-vertex attributes.
+5. Three.js. [LineSegments API](https://threejs.org/docs/pages/LineSegments.html) for independent start/end line pairs, and [Material.vertexColors](https://threejs.org/docs/pages/Material.html) for vertex color rendering.
+6. Three.js. [InstancedMesh API](https://threejs.org/docs/pages/InstancedMesh.html) for repeated geometry with instance transforms and colors.
+7. Three.js. [WebGPURenderer manual](https://threejs.org/manual/pages/webgpurenderer).
+8. Salman, M., Garzón Ramos, D., and Birattari, M. (2024). [Automatic design of stigmergy-based behaviours for robot swarms](https://www.nature.com/articles/s44172-024-00175-7).
+9. W3C WAI. [Understanding Use of Color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color) and [Technique G209: contrast at adjacent color boundaries](https://www.w3.org/WAI/WCAG21/Techniques/general/G209).
 
 ## 11. Validation and acceptance gates
 
 ### Unit and contract checks
-- all eight family IDs and six render modes are stable;
+- all ten family IDs and six render modes are stable;
+- triangle tips, edges, and face receive independent feature colors;
+- sphere spatial addresses and line segment/strand addresses remain stable;
+- S/M/L size tiers are ordered, bounded, and deterministic;
+- cyclic feature-color sequencing is deterministic across animation phases;
+- line bundles remain within geometry and segment budgets;
 - unknown family, render mode, capability, role, and port values are rejected;
 - geometry primitive agrees with family;
 - scale ranges are finite, positive, and ordered;
