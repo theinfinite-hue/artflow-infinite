@@ -1504,10 +1504,36 @@ document.addEventListener('DOMContentLoaded', () => {
       sec.className = 'panel-section compact';
       sec.innerHTML = `
         <button id="btn-cultivate" class="ghost full" title="Let the forms evolve autonomously">CULTIVATE</button>
+        <button id="btn-particle-swarm" class="ghost full" title="Show or hide the ten-family living particle swarm">LIVING SWARM</button>
         <button id="btn-export-organism" class="ghost full" title="Export selected living form">EXPORT .ORGANISM</button>
       `;
       toolbox.appendChild(sec);
       document.getElementById('btn-cultivate').onclick = toggleCultivate;
+      document.getElementById('btn-particle-swarm').onclick = () => {
+        if (!visual || !window.__artflow) return;
+        const button = document.getElementById('btn-particle-swarm');
+        if (visual.particleSwarmRenderer) {
+          visual.detachParticleSwarm();
+          button.textContent = 'LIVING SWARM';
+          button.classList.remove('primary');
+        } else {
+          const controller = window.__artflow.createParticleSwarm({
+            formation: { type: 'ring', radius: 2.15, spacing: 0.42 },
+            color: { mode: 'spatial-wave', speed: 0.08 },
+            breathing: { amplitude: 0.08, frequency: 0.42 },
+            connection: { enabled: true, neighborRadius: 1.4, maxNeighbors: 6 }
+          });
+          visual.attachParticleSwarm(controller, {
+            maxParticles: 32,
+            maxVertexCount: 50000,
+            colorRefreshHz: 5
+          });
+          button.textContent = '● SWARM ACTIVE';
+          button.classList.add('primary');
+        }
+        uiSound.whoosh();
+        haptic(18);
+      };
       document.getElementById('btn-export-organism').onclick = () => {
         if (state.selectedId && living.forms.length) {
           // export the most recently interacted or first
