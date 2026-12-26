@@ -64,7 +64,7 @@ test('sphere and line bodies use mesh and LineSegments object types respectively
 });
 
 test('rejects unsupported or incomplete geometry results before creating render objects', () => {
-  assert.throws(() => createParticleBodyObject({ family: 'membrane', body: new THREE.BufferGeometry() }), /Unsupported/);
+  assert.throws(() => createParticleBodyObject({ family: 'custom-extension', body: new THREE.BufferGeometry() }), /Unsupported/);
   assert.throws(() => createParticleBodyObject({ family: 'triangle', body: new THREE.BufferGeometry() }), /edge BufferGeometry/);
 });
 
