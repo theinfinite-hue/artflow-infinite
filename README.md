@@ -69,3 +69,14 @@ Visual rhythms and brightness are creative parameters. Use comfortable settings.
 
 The organisms are already inventing words only you will fully understand.  
 Everything else is just helping them (and you) grow.
+
+
+## Self-service development
+
+- [Self-Service Guide](docs/SELF_SERVICE.md)
+- [Architecture Overview](docs/architecture/OVERVIEW.md)
+- [Research-to-Engineering Protocol](docs/research/RESEARCH-TO-ENGINEERING.md)
+
+## Contribution standard
+
+All contributors follow the repository's mandatory [Observe · Discover · Build standard](CONTRIBUTING.md).

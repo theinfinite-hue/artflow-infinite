@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { AudioEngine } from "./audio/AudioEngine.js";
+import { decodeLivingField, encodeLivingField, LIVING_FIELD_SCHEMA, LIVING_FIELD_STORAGE_KEY } from "./visual/LivingFieldStore.js";
 
 // ─────────────────────────────────────────────────────────────
 // Utilities
@@ -1297,9 +1298,18 @@ async function runIntro() {
     // init visual after layout
     setTimeout(() => {
       visual = new VisualEngine($('visual-stage'));
-      // seed a couple of starter forms
-      visual.addShape('metatron');
-      visual.addShape('flower');
+      // Attach the living-state adapter before creating starter forms so the
+      // initial organisms follow the same persistence path as later additions.
+      attachLivingSystem(visual);
+      // Restore before seeding: creating defaults first would overwrite the
+      // user's saved field before it could be read.
+      const restored = window.__restoreLivingField?.();
+      if (!restored || restored.restored === 0) {
+        visual.addShape('metatron');
+        visual.addShape('flower');
+      } else {
+        console.log('[Living] Restored saved organisms:', restored);
+      }
       visual.select(null);
       $('rack').classList.add('open');
     }, 100);
@@ -1329,7 +1339,8 @@ const living = {
 
 // Monkey-patch / extend the existing visual engine after it is created
 function attachLivingSystem(visualEngine) {
-  if (!visualEngine) return;
+  if (!visualEngine || visualEngine.__livingAttached) return;
+  visualEngine.__livingAttached = true;
 
   // When a shape is added through the normal palette, wrap it as LivingForm
   const originalAddShape = visualEngine.addShape?.bind(visualEngine);
@@ -1346,9 +1357,29 @@ function attachLivingSystem(visualEngine) {
         lf.baseScale = entry.baseScale || entry.mesh.scale.x;
         living.forms.push(lf);
         entry.livingId = lf.id;
+        saveLivingField();
         console.log('[Living] New organism born:', lf.id, type);
       }
       return entry;
+    };
+  }
+
+  // Keep the canonical organism list in sync with scene deletion. This also
+  // covers CLEAR ALL because the engine implements it through deleteSelected().
+  const originalDeleteSelected = visualEngine.deleteSelected?.bind(visualEngine);
+  if (originalDeleteSelected) {
+    visualEngine.deleteSelected = function() {
+      const selectedShapeId = state.selectedId;
+      const entry = visualEngine.shapes?.find(shape => shape.id === selectedShapeId);
+      const livingId = entry?.livingId;
+      originalDeleteSelected();
+      if (livingId && !visualEngine.shapes.some(shape => shape.id === selectedShapeId)) {
+        const index = living.forms.findIndex(form => form.id === livingId);
+        if (index >= 0) {
+          living.forms.splice(index, 1);
+          saveLivingField();
+        }
+      }
     };
   }
 
@@ -1362,6 +1393,63 @@ function attachLivingSystem(visualEngine) {
       living.forms.forEach(f => f.tick(0.016, bands, state.pulse));
       originalAnimate();
     };
+  }
+
+  // Restore only validated records through the original mesh factory. The
+  // visual engine remains the owner of rendering; LivingForm owns saved state.
+  window.__restoreLivingField = function() {
+    try {
+      const raw = localStorage.getItem(LIVING_FIELD_STORAGE_KEY);
+      if (!raw) return { restored: 0, skipped: 0 };
+      const data = decodeLivingField(raw);
+      let restored = 0;
+      let skipped = data.skipped;
+      for (const record of data.forms) {
+        if (!record || typeof record.id !== 'string' || !record.id ||
+            typeof record.type !== 'string' || !record.type ||
+            living.forms.some(form => form.id === record.id)) {
+          skipped++;
+          continue;
+        }
+        const entry = originalAddShape(record.type);
+        if (!entry || !entry.mesh) {
+          skipped++;
+          continue;
+        }
+        const form = LivingForm.fromJSON(record, () => entry.mesh);
+        living.forms.push(form);
+        entry.livingId = form.id;
+        restored++;
+      }
+      return { restored, skipped };
+    } catch (error) {
+      console.warn('[Living] Could not restore saved field:', error);
+      return { restored: 0, skipped: 0, error: String(error.message || error) };
+    }
+  };
+
+  // Save when the browser backgrounds or unloads the scene. Mobile browsers
+  // may skip beforeunload, so pagehide and visibilitychange are both covered.
+  if (!window.__livingLifecycleBound) {
+    window.__livingLifecycleBound = true;
+    const persist = () => {
+      if (living.forms.length) saveLivingField();
+    };
+    window.addEventListener('pagehide', persist);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') persist();
+    });
+  }
+
+  // Keep a bounded recovery point even when Cultivate mode is off. The living
+  // simulation updates state continuously; lifecycle events alone are not
+  // sufficient if the browser process is terminated unexpectedly.
+  if (!window.__livingAutosaveInterval) {
+    window.__livingAutosaveInterval = setInterval(() => {
+      if (document.visibilityState !== 'hidden' && living.forms.length) {
+        saveLivingField();
+      }
+    }, 30000);
   }
 
   // Expose for UI
@@ -1395,24 +1483,89 @@ function toggleCultivate() {
 }
 
 function saveLivingField() {
-  const data = {
-    schema: 'artflow-organism-field-v1',
-    savedAt: new Date().toISOString(),
-    forms: living.forms.map(f => f.toJSON())
-  };
-  localStorage.setItem('artflow-living-field', JSON.stringify(data));
+  try {
+    const raw = encodeLivingField(living.forms);
+    localStorage.setItem(LIVING_FIELD_STORAGE_KEY, raw);
+    return { saved: true, count: living.forms.length };
+  } catch (error) {
+    console.warn('[Living] Field save failed:', error);
+    return { saved: false, count: living.forms.length, error: String(error.message || error) };
+  }
+}
+
+function selectedLivingForm() {
+  const entry = visual?.shapes?.find(shape => shape.id === state.selectedId);
+  return entry?.livingId
+    ? living.forms.find(form => form.id === entry.livingId) || null
+    : null;
 }
 
 function exportOrganism(id) {
   const form = living.forms.find(f => f.id === id);
   if (!form) return;
-  const blob = new Blob([JSON.stringify(form.toJSON(), null, 2)], { type: 'application/json' });
+  const backup = {
+    schema: LIVING_FIELD_SCHEMA,
+    savedAt: new Date().toISOString(),
+    forms: [form.toJSON()]
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
   const u = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = u;
   a.download = `organism-${form.type}-${form.id.slice(-6)}.organism.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(u), 15000);
+}
+
+function importOrganismFile(file) {
+  if (!file || !visual) return;
+  if (file.size > 64 * 1024) {
+    window.alert('Organism backup files must be 64 KiB or smaller.');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || ''));
+      const wrapped = parsed?.schema
+        ? parsed
+        : { schema: LIVING_FIELD_SCHEMA, forms: [parsed] };
+      const decoded = decodeLivingField(JSON.stringify(wrapped));
+      if (decoded.skipped !== 0 || decoded.forms.length !== 1) {
+        throw new Error('Choose one valid organism backup file.');
+      }
+      const record = decoded.forms[0];
+      if (living.forms.some(form => form.id === record.id)) {
+        throw new Error('That organism is already in this field.');
+      }
+      const entry = visual.addShape(record.type);
+      if (!entry?.mesh) throw new Error('This organism shape is not supported.');
+      const generatedIndex = living.forms.findIndex(form => form.id === entry.livingId);
+      if (generatedIndex >= 0) living.forms.splice(generatedIndex, 1);
+      const restored = LivingForm.fromJSON(record, () => entry.mesh);
+      living.forms.push(restored);
+      entry.livingId = restored.id;
+      entry.mesh.scale.setScalar(restored.baseScale);
+      let materialIndex = 0;
+      entry.mesh.traverse(object => {
+        if (!object.material) return;
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        materials.forEach(material => {
+          if (material?.color) {
+            material.color.set(materialIndex++ % 2 === 0 ? restored.color1 : restored.color2);
+          }
+        });
+      });
+      visual.select(entry.id);
+      saveLivingField();
+      uiSound?.click?.();
+    } catch (error) {
+      console.warn('[Living] Organism import rejected:', error);
+      window.alert(error.message || 'Could not import this organism.');
+    }
+  };
+  reader.onerror = () => window.alert('Could not read that organism backup file.');
+  reader.readAsText(file);
 }
 
 // After the intro creates the visual engine, attach the living system
@@ -1430,14 +1583,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => {
           if (typeof visual !== 'undefined' && visual) {
             attachLivingSystem(visual);
-            // Restore any previously cultivated field
-            try {
-              const raw = localStorage.getItem('artflow-living-field');
-              if (raw) {
-                const data = JSON.parse(raw);
-                console.log('[Living] Restored field with', data.forms?.length || 0, 'organisms');
-              }
-            } catch (_) {}
+            // The field was restored before starter forms were seeded.
           }
         }, 400);
       };
@@ -1450,17 +1596,27 @@ document.addEventListener('DOMContentLoaded', () => {
       sec.className = 'panel-section compact';
       sec.innerHTML = `
         <button id="btn-cultivate" class="ghost full" title="Let the forms evolve autonomously">CULTIVATE</button>
-        <button id="btn-export-organism" class="ghost full" title="Export selected living form">EXPORT .ORGANISM</button>
+        <button id="btn-export-organism" class="ghost full" title="Export the selected living form">EXPORT SELECTED</button>
+        <button id="btn-import-organism" class="ghost full" title="Import an organism backup file">IMPORT .ORGANISM</button>
+        <input id="organism-file-input" type="file" accept=".json,.organism.json,application/json" hidden />
       `;
       toolbox.appendChild(sec);
       document.getElementById('btn-cultivate').onclick = toggleCultivate;
       document.getElementById('btn-export-organism').onclick = () => {
-        if (state.selectedId && living.forms.length) {
-          // export the most recently interacted or first
-          const f = living.forms[living.forms.length - 1];
-          exportOrganism(f.id);
-          uiSound?.click?.();
+        const form = selectedLivingForm();
+        if (!form) {
+          window.alert('Select a living organism first.');
+          return;
         }
+        exportOrganism(form.id);
+        uiSound?.click?.();
+      };
+      const organismInput = document.getElementById('organism-file-input');
+      document.getElementById('btn-import-organism').onclick = () => organismInput.click();
+      organismInput.onchange = () => {
+        const file = organismInput.files?.[0];
+        if (file) importOrganismFile(file);
+        organismInput.value = '';
       };
     }
   }, 600);
