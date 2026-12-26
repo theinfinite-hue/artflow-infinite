@@ -122,11 +122,6 @@ const SELECTOR_KINDS = new Set(['radial', 'axial', 'angular', 'surface', 'tempor
 
 export function getDefaultParticleBodyZones(family) {
   if (!getParticleFamilyDescriptor(family)) throw new TypeError('Unknown particle family');
-  if ((family === 'line' || family === 'filament')
-    && bundleCount * (1 + 2 * segmentCount) > 4096) {
-    throw new RangeError('Line feature address count exceeds the 4096-feature budget');
-  }
-
   if (family === 'triangle') {
     return [
       { id: 'tip-0', selector: { kind: 'vertex', index: 0 }, paletteRole: 'tip-0', blend: 'normal' },
@@ -361,6 +356,10 @@ export function getParticleFeatureAddresses(family, {
       throw new TypeError('Custom feature addresses must be 1-256 unique safe identifiers');
     }
     return [...addresses];
+  }
+  if ((family === 'line' || family === 'filament')
+    && bundleCount * (1 + 2 * segmentCount) > 4096) {
+    throw new RangeError('Line feature address count exceeds the 4096-feature budget');
   }
   for (const [name, value, max] of [
     ['bundleCount', bundleCount, 4096],
