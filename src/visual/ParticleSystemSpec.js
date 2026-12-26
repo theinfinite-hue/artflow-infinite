@@ -100,7 +100,7 @@ export function createParticleTemplate({
   palette = { profile: 'swarm-default', variation: 0.08 }
 } = {}) {
   const morphology = PARTICLE_FAMILIES[family];
-  if (!morphology) throw new TypeError(\`Unknown particle family: \${family}\`);
+  if (!morphology) throw new TypeError(`Unknown particle family: ${family}`);
 
   const template = {
     schemaVersion: 1,
@@ -124,7 +124,7 @@ export function createParticleTemplate({
   };
 
   const result = validateParticleTemplate(template);
-  if (!result.valid) throw new TypeError(\`Invalid particle template: \${result.errors.join('; ')}\`);
+  if (!result.valid) throw new TypeError(`Invalid particle template: ${result.errors.join('; ')}`);
   return template;
 }
 
@@ -146,7 +146,7 @@ export function validateParticleTemplate(template) {
   if (!template.scale || template.scale.unit !== 'world') errors.push('scale.unit must be world');
   const scale = template.scale ?? {};
   for (const key of ['base', 'min', 'max']) {
-    if (!Number.isFinite(scale[key]) || scale[key] <= 0) errors.push(\`scale.\${key} must be finite and positive\`);
+    if (!Number.isFinite(scale[key]) || scale[key] <= 0) errors.push(`scale.${key} must be finite and positive`);
   }
   if (Number.isFinite(scale.min) && Number.isFinite(scale.base) && scale.min > scale.base) {
     errors.push('scale.min must not exceed scale.base');
@@ -172,21 +172,21 @@ export function validateParticleTemplate(template) {
         errors.push('every body zone needs a safe id');
         continue;
       }
-      if (zoneIds.has(zone.id)) errors.push(\`body zone id is duplicated: \${zone.id}\`);
+      if (zoneIds.has(zone.id)) errors.push(`body zone id is duplicated: ${zone.id}`);
       zoneIds.add(zone.id);
       if (!zone.selector || !SELECTOR_KINDS.has(zone.selector.kind)) {
-        errors.push(\`body zone \${zone.id} has an unsupported selector\`);
+        errors.push(`body zone ${zone.id} has an unsupported selector`);
       }
       if (zone.selector?.range !== undefined
         && (!Array.isArray(zone.selector.range) || zone.selector.range.length !== 2
           || zone.selector.range.some((v) => !Number.isFinite(v))
           || zone.selector.range[0] > zone.selector.range[1])) {
-        errors.push(\`body zone \${zone.id} has an invalid selector range\`);
+        errors.push(`body zone ${zone.id} has an invalid selector range`);
       }
       if (typeof zone.paletteRole !== 'string' || !zone.paletteRole.trim()) {
-        errors.push(\`body zone \${zone.id} needs a paletteRole\`);
+        errors.push(`body zone ${zone.id} needs a paletteRole`);
       }
-      if (!BLEND_MODES.has(zone.blend)) errors.push(\`body zone \${zone.id} has an unsupported blend mode\`);
+      if (!BLEND_MODES.has(zone.blend)) errors.push(`body zone ${zone.id} has an unsupported blend mode`);
     }
   }
 
@@ -195,11 +195,11 @@ export function validateParticleTemplate(template) {
   ]) {
     const values = template[field];
     if (!Array.isArray(values) || values.length === 0) {
-      errors.push(\`\${field} must be a non-empty array\`);
+      errors.push(`${field} must be a non-empty array`);
       continue;
     }
-    if (new Set(values).size !== values.length) errors.push(\`\${field} must not contain duplicates\`);
-    for (const value of values) if (!allowed.has(value)) errors.push(\`\${field} contains unsupported value: \${value}\`);
+    if (new Set(values).size !== values.length) errors.push(`${field} must not contain duplicates`);
+    for (const value of values) if (!allowed.has(value)) errors.push(`${field} contains unsupported value: ${value}`);
   }
 
   if (!template.palette || typeof template.palette.profile !== 'string') {
