@@ -9,8 +9,10 @@ import {
 import {
   buildTriangleParticleGeometry,
   buildSphereParticleGeometry,
-  buildLineParticleGeometry
+  buildLineParticleGeometry,
+  buildParticleFamilyGeometry
 } from '../src/visual/ParticleBodyGeometry.js';
+import { createDefaultParticleTemplateSet } from '../src/visual/ParticleTemplateCatalog.js';
 
 test('shader material consumes feature color, alpha, and emission channels', () => {
   const material = createParticleShaderMaterial({ emissionGain: 2 });
@@ -87,4 +89,17 @@ test('rejects geometry without complete finite GPU feature attributes', () => {
   }), /non-finite value/);
   incomplete.dispose();
   invalid.dispose();
+});
+
+
+test('Three.js object adapter accepts all ten built-in morphology bodies', () => {
+  for (const template of createDefaultParticleTemplateSet()) {
+    const geometry = buildParticleFamilyGeometry({ template });
+    const rendered = createParticleBodyObject(geometry);
+    assert.equal(rendered.object.isGroup, true);
+    assert.equal(rendered.body.isMesh || rendered.body.isLineSegments, true, template.family);
+    assert.equal(rendered.body.geometry, geometry.body);
+    assert.equal(rendered.dispose(), true);
+    assert.equal(rendered.dispose(), false);
+  }
 });
