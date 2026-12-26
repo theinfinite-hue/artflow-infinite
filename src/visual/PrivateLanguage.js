@@ -136,16 +136,33 @@ export class PrivateLanguage {
     if (!form?.mesh) return;
     const mesh = form.mesh;
     const s = Math.max(0.15, Math.min(1, intensity));
-    if (applyLivingSignal(form, signalName, intensity)) {
-      if (signalName === 'heartbeat') this.haptic([40, 60, 40]);
-      return;
-    }
-
     const applyColor = (fn) => {
       mesh.traverse(o => {
         if (o.material?.color) fn(o.material);
       });
     };
+
+    if (applyLivingSignal(form, signalName, intensity)) {
+      // Preserve the material and haptic portions of compound signals.
+      if (signalName === 'moodWarm') {
+        applyColor(m => {
+          const hsl = {}; m.color.getHSL(hsl);
+          m.color.setHSL(0.06, Math.min(1, hsl.s + 0.15), hsl.l);
+        });
+      } else if (signalName === 'moodCool') {
+        applyColor(m => {
+          const hsl = {}; m.color.getHSL(hsl);
+          m.color.setHSL(0.55, hsl.s, hsl.l);
+        });
+      } else if (signalName === 'gentleDriftGlow') {
+        mesh.traverse(o => {
+          if (o.material) o.material.opacity = Math.min(1, (o.material.opacity ?? 0.7) + 0.2 * s);
+        });
+      } else if (signalName === 'heartbeat') {
+        this.haptic([40, 60, 40]);
+      }
+      return;
+    }
 
     switch (signalName) {
       case 'hueShift':
