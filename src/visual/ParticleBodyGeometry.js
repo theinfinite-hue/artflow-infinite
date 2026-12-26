@@ -140,8 +140,8 @@ export function buildTriangleParticleGeometry({
 export function buildSphereParticleGeometry({
   featureColors = [],
   radius = 0.5,
-  widthSegments = 32,
-  heightSegments = 16,
+  widthSegments = 24,
+  heightSegments = 12,
   radialSegments = 4
 } = {}) {
   if (!Number.isFinite(radius) || radius <= 0) throw new RangeError('radius must be finite and positive');
@@ -164,7 +164,7 @@ export function buildSphereParticleGeometry({
   for (let i = 0; i < count; i += 1) {
     const u = uv.getX(i);
     const v = uv.getY(i);
-    const longitude = Math.min(widthSegments - 1, Math.floor(u * widthSegments));
+    const longitude = Math.floor(u * widthSegments) % widthSegments;
     const latitude = Math.min(heightSegments - 1, Math.floor((1 - v) * heightSegments));
     const longColor = feature(map, 'longitude:' + longitude, surface);
     const latColor = feature(map, 'latitude:' + latitude, surface);
