@@ -1386,6 +1386,38 @@ function attachLivingSystem(visualEngine) {
     };
   }
 
+  // Explicit opt-in bridge for the production Three.js scene.
+  const createParticleSwarm = (options = {}) => {
+    const {
+      countPerFamily = 1,
+      members = null,
+      ...controllerOptions
+    } = options;
+    const templates = createDefaultParticleTemplateSet();
+    const swarmMembers = members ?? templates.map((template) => ({
+      id: template.family,
+      template,
+      count: countPerFamily
+    }));
+    return new ParticleSwarmController({
+      ...controllerOptions,
+      members: swarmMembers
+    });
+  };
+  window.__artflow = {
+    visual: visualEngine,
+    createParticleSwarm,
+    attachParticleSwarm: (controller, options = {}) => (
+      visualEngine.attachParticleSwarm(controller, options)
+    ),
+    createAndAttachParticleSwarm: (options = {}) => {
+      const controller = createParticleSwarm(options);
+      const renderer = visualEngine.attachParticleSwarm(controller, options.renderer ?? {});
+      return { controller, renderer };
+    },
+    detachParticleSwarm: () => visualEngine.detachParticleSwarm()
+  };
+
   // Expose for UI
   window.__living = living;
 }
