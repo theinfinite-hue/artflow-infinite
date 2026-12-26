@@ -2,6 +2,9 @@ name: Build and Upload Artifact
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ['package.json', 'package-lock.json', 'vite.config.js', 'src/**', 'android/**', 'capacitor.config.json', '.github/workflows/build-artifact.yml']
   push:
     branches:
       - main
