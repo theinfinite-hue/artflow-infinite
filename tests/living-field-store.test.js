@@ -25,6 +25,18 @@ test('rejects unknown schema and malformed records', () => {
   assert.equal(decoded.skipped, 2);
 });
 
+test('normalizes incomplete and non-finite organism state', () => {
+  const decoded = decodeLivingField(JSON.stringify({
+    schema: LIVING_FIELD_SCHEMA,
+    forms: [{ id: 'safe', type: 'orb', energy: 99, mood: NaN, memory: [], position: { x: 1, y: 2 } }]
+  }));
+  const form = decoded.forms[0];
+  assert.equal(form.energy, 1.2);
+  assert.equal(form.mood, 0);
+  assert.equal(form.memory.length, 16);
+  assert.deepEqual(form.position, null);
+});
+
 test('caps stored organism count to a bounded value', () => {
   const records = Array.from({ length: 505 }, (_, i) => ({ id: String(i), type: 'orb' }));
   const decoded = decodeLivingField(JSON.stringify({ schema: LIVING_FIELD_SCHEMA, forms: records }));
