@@ -25,6 +25,40 @@ export const PARTICLE_FAMILIES = freezeDeep({
   glyph: { primitive: 'shape', description: 'Symbolic contour, outline, rune, or procedural emblem.' }
 });
 
+const CUSTOM_PARTICLE_FAMILIES = new Map();
+const FAMILY_ID_PATTERN = /^[a-z][a-z0-9._-]{0,63}$/i;
+const PRIMITIVE_PATTERN = /^[a-z][a-z0-9._-]{0,31}$/i;
+
+/**
+ * Register a renderer/plugin-owned morphology family without modifying the
+ * built-in registry. The descriptor is data-only; geometry execution belongs
+ * to a separately validated renderer adapter.
+ */
+export function registerParticleFamily(id, {
+  primitive = 'custom',
+  description = 'Custom procedural or authored particle body'
+} = {}) {
+  if (typeof id !== 'string' || !FAMILY_ID_PATTERN.test(id)) {
+    throw new TypeError('Custom family id must be a safe identifier');
+  }
+  if (Object.hasOwn(PARTICLE_FAMILIES, id) || CUSTOM_PARTICLE_FAMILIES.has(id)) {
+    throw new TypeError('Particle family is already registered: ' + id);
+  }
+  if (typeof primitive !== 'string' || !PRIMITIVE_PATTERN.test(primitive)) {
+    throw new TypeError('Custom family primitive must be a safe identifier');
+  }
+  if (typeof description !== 'string' || description.length > 256) {
+    throw new TypeError('Custom family description must be a string of at most 256 characters');
+  }
+  const descriptor = Object.freeze({ primitive, description });
+  CUSTOM_PARTICLE_FAMILIES.set(id, descriptor);
+  return descriptor;
+}
+
+export function getParticleFamilyDescriptor(id) {
+  return PARTICLE_FAMILIES[id] ?? CUSTOM_PARTICLE_FAMILIES.get(id) ?? null;
+}
+
 export const PARTICLE_SIZE_TIERS = freezeDeep({
   S: { multiplier: 0.65, label: 'Small' },
   M: { multiplier: 1, label: 'Medium' },
@@ -86,7 +120,7 @@ export const STANDARD_BODY_ZONES = freezeDeep([
 const SELECTOR_KINDS = new Set(['radial', 'axial', 'angular', 'surface', 'temporal', 'field', 'vertex', 'edge', 'face', 'segment', 'uv', 'spherical', 'volume']);
 
 export function getDefaultParticleBodyZones(family) {
-  if (!PARTICLE_FAMILIES[family]) throw new TypeError('Unknown particle family');
+  if (!getParticleFamilyDescriptor(family)) throw new TypeError('Unknown particle family');
   if (family === 'triangle') {
     return [
       { id: 'tip-0', selector: { kind: 'vertex', index: 0 }, paletteRole: 'tip-0', blend: 'normal' },
@@ -111,7 +145,6 @@ export function getDefaultParticleBodyZones(family) {
 }
 const BLEND_MODES = new Set(['normal', 'add', 'screen', 'multiply']);
 const RENDER_MODES = new Set(PARTICLE_RENDER_MODES);
-const FAMILIES = new Set(Object.keys(PARTICLE_FAMILIES));
 const CAPABILITIES = new Set(PARTICLE_CAPABILITIES);
 const ROLES = new Set(PARTICLE_ROLES);
 const PORTS = new Set(PARTICLE_PORTS);
@@ -133,7 +166,7 @@ export function createParticleTemplate({
   palette = { profile: 'swarm-default', variation: 0.08 },
   sizeTiers = PARTICLE_SIZE_TIERS
 } = {}) {
-  const morphology = PARTICLE_FAMILIES[family];
+  const morphology = getParticleFamilyDescriptor(family);
   if (!morphology) throw new TypeError(`Unknown particle family: ${family}`);
 
   const template = {
@@ -179,11 +212,18 @@ export function validateParticleTemplate(template) {
   if (typeof template.id !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(template.id)) {
     errors.push('id must be 1-64 safe identifier characters');
   }
-  if (!FAMILIES.has(template.family)) errors.push('family is not a registered morphology family');
-
-  const morphology = PARTICLE_FAMILIES[template.family];
+  const morphology = getParticleFamilyDescriptor(template.family);
+  if (!morphology) errors.push('family is not a registered morphology family');
   if (!template.geometry || template.geometry.primitive !== morphology?.primitive) {
     errors.push('geometry primitive must match the selected family');
+  }
+  if (template.geometry?.featureAddresses !== undefined) {
+    const featureAddresses = template.geometry.featureAddresses;
+    if (!Array.isArray(featureAddresses) || featureAddresses.length < 1 || featureAddresses.length > 256
+      || featureAddresses.some((id) => typeof id !== 'string' || !/^[a-z0-9][a-z0-9:._-]{0,63}$/i.test(id))
+      || new Set(featureAddresses).size !== featureAddresses.length) {
+      errors.push('geometry.featureAddresses must contain 1-256 unique safe feature ids');
+    }
   }
   if (!template.scale || template.scale.unit !== 'world') errors.push('scale.unit must be world');
   const scale = template.scale ?? {};
@@ -302,9 +342,20 @@ export function getParticleFeatureAddresses(family, {
   segmentCount = 1,
   latitudeSegments = 6,
   longitudeSegments = 12,
-  radialSegments = 4
+  radialSegments = 4,
+  customFeatureAddresses = null
 } = {}) {
-  if (!PARTICLE_FAMILIES[family]) throw new TypeError('Unknown particle family');
+  const familyDescriptor = getParticleFamilyDescriptor(family);
+  if (!familyDescriptor) throw new TypeError('Unknown particle family');
+  const addresses = customFeatureAddresses ?? familyDescriptor.featureAddresses;
+  if (addresses !== undefined && addresses !== null) {
+    if (!Array.isArray(addresses) || addresses.length < 1 || addresses.length > 256
+      || addresses.some((id) => typeof id !== 'string' || !/^[a-z0-9][a-z0-9:._-]{0,63}$/i.test(id))
+      || new Set(addresses).size !== addresses.length) {
+      throw new TypeError('Custom feature addresses must be 1-256 unique safe identifiers');
+    }
+    return [...addresses];
+  }
   for (const [name, value, max] of [
     ['bundleCount', bundleCount, 4096],
     ['segmentCount', segmentCount, 4096],
