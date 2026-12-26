@@ -43,7 +43,7 @@ Each source below supports a technique or design space. It does not prove that A
 |---|---|---|---|---|
 | R-001 | Coelho & Zigelbaum, *Shape-Changing Interfaces* (2010/2011) | Transformable interfaces need a vocabulary of shape, topology, texture, and permeability changes—not arbitrary morphs. | Define a small, learnable morphology vocabulary for browser, dialer, launcher, and companion expressions. | Research-backed |
 | R-002 | Piao et al., *Lightweight particle-based real-time fluid simulation for mobile environment* (2017) | Particle fluid methods can be adapted for mobile; neighbor grouping and simplified SPH reduce computation. | Use bounded neighbor sets, simplified local interactions, and quality tiers; benchmark on actual target phones. | Research-backed; device validation required |
-| R-003 | Mikeš, *Real-time Water Simulation with Wave Particles on the GPU* (2015) | Wave-particle methods model propagation and interaction with boundaries and objects. | Build traveling ripples, reflections, interference, and touch-driven disturbances in the organism mesh. | Research-backed |
+| R-003 | Mikeš, *Water Simulation using Wave Particles* (2015) | Wave-particle methods model propagation and interaction with boundaries and objects. | Build traveling ripples, reflections, interference, and touch-driven disturbances in the organism mesh. | Research-backed |
 | R-004 | Liu, Kayar & Perlin, *A GPU-based hydrodynamic simulator with boid interactions* (2024) | Particle-fluid environments can be coupled with agent/boid navigation and GPU computation. | Explore hybrid fluid + swarm choreography for coordinated tendrils and expressive particle groups. | Research-backed; adapt selectively |
 | R-005 | Morphino (Qamar et al., 2020) | Nature-inspired morphing mechanisms can be used as a design vocabulary for shape-changing interfaces. | Create a morphology library with recognizable transformations and interaction affordances. | Research-backed |
 | R-006 | Gray–Scott reaction-diffusion / Three.js example | Local reaction-diffusion rules can generate organic pattern formation; GPU implementations can run interactively. | Use as an optional surface-pattern and membrane-texture system, not as a substitute for particle motion. | Technique candidate; prototype required |
@@ -56,7 +56,7 @@ Each source below supports a technique or design space. It does not prove that A
 
 - R-001: https://www.media.mit.edu/publications/shape-changing-interfaces/
 - R-002: https://www.sciencedirect.com/science/article/pii/S1569190X17300850
-- R-003: https://old.cescg.org/CESCG-2015/papers/Mikes-Real-time_Water_Simulation_with_Wave_Particles_on_the_GPU.pdf
+- R-003: https://dcgi.fel.cvut.cz/en/theses/2015/mikesda1/
 - R-004: https://www.sciencedirect.com/science/article/pii/S0167819123000686
 - R-005: https://orca.cardiff.ac.uk/id/eprint/132124/
 - R-006: https://github.com/colejd/Reaction-Diffusion-ThreeJS
