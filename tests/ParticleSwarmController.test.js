@@ -266,3 +266,25 @@ test('individual overrides take precedence over group defaults and can be cleare
   swarm.clearParticleColorMode('orbs:0');
   assert.deepEqual(swarm.getFeatureColors('orbs:0', 0).map((item) => item.color), shared);
 });
+
+
+test('validates nested feature palettes before storing them', () => {
+  const orb = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'orbs', template: orb, count: 1 }],
+    palette
+  });
+  assert.throws(() => swarm.setGroupPalette('orbs', {
+    stops: palette,
+    features: {
+      'vertex:0': [
+        { at: 0.8, color: '#ffffff' },
+        { at: 0.2, color: '#000000' }
+      ]
+    }
+  }), /unique, ascending/);
+  assert.throws(() => swarm.setParticlePalette('orbs:0', {
+    stops: palette,
+    features: ['not-a-feature-map']
+  }), /feature-id to color-stop map/);
+});
