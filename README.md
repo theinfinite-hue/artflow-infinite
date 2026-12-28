@@ -69,3 +69,7 @@ Visual rhythms and brightness are creative parameters. Use comfortable settings.
 
 The organisms are already inventing words only you will fully understand.  
 Everything else is just helping them (and you) grow.
+
+## Technology selection
+
+Project utilities, libraries, services, APIs, and infrastructure must follow the [Technology Selection Standard](docs/TECHNOLOGY_SELECTION_STANDARD.md). Prefer open-source, community-benefiting, local-first and interoperable tools; paid or proprietary dependencies require a documented capability gap, cost and lock-in assessment, and exit path.
