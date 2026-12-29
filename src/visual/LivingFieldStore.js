@@ -13,10 +13,11 @@ function validateRecord(r,i){
  if(r.mood!==undefined&&(!finite(r.mood)||r.mood< -1||r.mood>1))fail('invalid mood');
  if(r.baseScale!==undefined&&(!finite(r.baseScale)||r.baseScale<=0||r.baseScale>100))fail('invalid base scale');
  if(r.autonomy!==undefined&&(!finite(r.autonomy)||r.autonomy<0||r.autonomy>1))fail('invalid autonomy');
- if(r.memory!==undefined&&(!Array.isArray(r.memory)||r.memory.length>256||!r.memory.every(finite)))fail('invalid memory');
+ if(r.memory!==undefined&&(!Array.isArray(r.memory)||r.memory.length<1||r.memory.length>256||!r.memory.every(finite)))fail('invalid memory');
  if(r.lineage!==undefined&&(!Array.isArray(r.lineage)||r.lineage.length>1000))fail('invalid lineage');
  for(const k of ['color1','color2'])if(r[k]!==undefined&&(typeof r[k]!=='string'||r[k].length>64))fail('invalid '+k);
  if(r.position!==undefined&&r.position!==null){const p=r.position;if(!p||!finite(p.x)||!finite(p.y)||!finite(p.z))fail('invalid position');}
+ if(r.rotation!==undefined&&r.rotation!==null){const v=r.rotation;if(!v||!finite(v.x)||!finite(v.y)||!finite(v.z))fail('invalid rotation');}
  if(r.drawingPoints!==undefined&&r.drawingPoints!==null){
   if(r.type!=='drawing'||!Array.isArray(r.drawingPoints)||r.drawingPoints.length<3||r.drawingPoints.length>4096)fail('invalid drawing geometry');
   if(!r.drawingPoints.every(p=>p&&finite(p.x)&&finite(p.y)&&finite(p.z)))fail('invalid drawing point');

@@ -124,6 +124,7 @@ export class LivingForm {
       baseScale: this.baseScale,
       autonomy: this.autonomy,
       position: this.mesh ? { x: this.mesh.position.x, y: this.mesh.position.y, z: this.mesh.position.z } : null,
+      rotation: this.mesh ? { x: this.mesh.rotation.x, y: this.mesh.rotation.y, z: this.mesh.rotation.z } : null,
       drawingPoints: Array.isArray(this.drawingPoints)
         ? this.drawingPoints.map((point) => ({ x: point.x, y: point.y, z: point.z }))
         : null
@@ -148,6 +149,9 @@ export class LivingForm {
       form.mesh = meshFactory(form.type, form.color1, form.color2);
       if (data.position && form.mesh) {
         form.mesh.position.set(data.position.x, data.position.y, data.position.z);
+      }
+      if (data.rotation && form.mesh) {
+        form.mesh.rotation.set(data.rotation.x, data.rotation.y, data.rotation.z);
       }
     }
     form.initLanguage();
