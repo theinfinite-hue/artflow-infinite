@@ -1,7 +1,7 @@
 # Particle-Native Interface — Architecture and Development Record
 
 **Priority:** Highest active ArtFlow Infinite development priority  
-**Status:** First interactive vertical slice implemented; CI validation pending.
+**Status:** Application-shell text and control-boundary conversion implemented; GitHub CI passed; device profiling remains pending.
 
 ## Governing premise
 
@@ -11,22 +11,22 @@ The interface migration is incremental. Existing DOM controls remain the semanti
 
 ## Current architecture
 
-- \`ParticleInterface\` stores stable control IDs, accessible labels, roles, enabled state, DOM bounds, and activation callbacks.
-- \`ParticleInterfaceRenderer\` samples registered control glyphs and maps them to a bounded swarm of glyph-family particles.
-- The glyph swarm uses the existing \`ParticleSwarmController\` and \`ParticleSwarmRenderer\`; it does not create a second particle engine.
-- \`VisualEngine\` owns the only Three.js renderer and animation loop. The 3D organism scene is rendered into the stage viewport; the semantic particle interface is rendered as a transparent orthographic overlay in the same WebGL context.
-- The overlay canvas uses \`pointer-events: none\`. Real DOM controls remain clickable, keyboard accessible, and screen-reader discoverable. Their click handlers are routed through the stable semantic control identity.
-- The first registered surface includes primary transport/panel actions, shape palette, tools, sequencer actions, selection deletion, and live stage status labels.
+- `ParticleInterface` stores stable control IDs, accessible labels, roles, enabled state, DOM bounds, and activation callbacks.
+- `ParticleInterfaceRenderer` samples registered control glyphs and maps them to a bounded swarm of glyph-family particles.
+- The glyph swarm uses the existing `ParticleSwarmController` and a specialized batched `THREE.Points` projection; it does not create a second particle engine or hundreds of individual mesh draw calls.
+- `VisualEngine` owns the only Three.js renderer and animation loop. The 3D organism scene is rendered into the stage viewport; the semantic particle interface is rendered as a transparent orthographic overlay in the same WebGL context.
+- The overlay canvas uses `pointer-events: none`. Real DOM controls remain clickable, keyboard accessible, and screen-reader discoverable. Their click handlers are routed through the stable semantic control identity.
+- The registered surface includes visible text leaves, buttons, links, tools, shape palette, track/sample actions, sequencer controls and cell markers, selection actions, and live status labels.
 
 ## Touch and transition invariant
 
-The swarm controller keeps canonical positions and target positions separate from transient \`touchOffsets\` and \`touchVelocities\`.
+The swarm controller keeps canonical positions and target positions separate from transient `touchOffsets` and `touchVelocities`.
 
     renderedPosition = canonicalPosition + touchOffset
 
 A touch impulse affects only nearby particles. The damped spring returns the transient offset toward zero while canonical positions continue their existing transition toward the destination formation. A new target may be assigned during touch recovery without replacing the transient interaction state.
 
-The same controller-level touch mechanism is available to every swarm rendered by \`ParticleSwarmRenderer\`. The production integration now feeds screen-space contact into the interface swarm and world-space contact into the active 3D swarm.
+The same controller-level touch mechanism is available to every swarm rendered by `ParticleSwarmRenderer`. The production integration now feeds screen-space contact into the interface swarm and world-space contact into the active 3D swarm.
 
 ## Accessibility and graceful fallback
 
@@ -36,20 +36,20 @@ The same controller-level touch mechanism is available to every swarm rendered b
 - The underlying native control remains the action target; the particle overlay does not intercept pointer events.
 - Region-based DOM bounds remain larger and more reliable than individual particle hit points.
 - Status text remains in the accessibility tree.
-- \`prefers-reduced-motion\` retains conventional visible text and removes the glyph source-hiding behavior; interface transitions become immediate.
+- `prefers-reduced-motion` retains conventional visible text and removes the glyph source-hiding behavior; interface transitions become immediate.
 - If particle rendering cannot initialize, native controls and their labels remain usable.
 
 ## Budgets and ownership
 
-- The initial interface glyph swarm is bounded to 768 particles and rendered in one point-sprite draw call.
+- The initial interface glyph swarm is bounded to 1,536 particles and rendered in one point-sprite draw call.
 - The renderer is transparent and shares the existing WebGL context.
-- Simulation and renderer updates occur inside \`VisualEngine.animate()\`.
-- No second \`requestAnimationFrame\`, worker, WebGL context, or independent transform owner is introduced.
+- Simulation and renderer updates occur inside `VisualEngine.animate()`.
+- No second `requestAnimationFrame`, worker, WebGL context, or independent transform owner is introduced.
 - Particle text is sampled from the DOM at layout/text changes, not re-rasterized as a separate per-frame animation.
 
 ## Research provenance and transfer limits
 
-The implementation uses the project's existing composable morphology, renderer, and swarm contracts in \`docs/PARTICLE_SYSTEM_SPECIFICATION.md\`.
+The implementation uses the project's existing composable morphology, renderer, and swarm contracts in `docs/PARTICLE_SYSTEM_SPECIFICATION.md`.
 
 Research informs future experiments at distinct levels:
 - UAV formation-planning literature motivates assignment and trajectory-crossing metrics during formation changes: Huang et al. (2021), *On Unmanned Aerial Vehicles Light Show Systems*, DOI [10.3390/app11167687](https://doi.org/10.3390/app11167687).
@@ -71,7 +71,23 @@ These sources do not establish that a particular layout or coordination algorith
 
 ## Current limitations
 
-- The current slice particle-renders registered control glyphs; it does not yet replace button surfaces, panel geometry, the sequencer grid, or all application text.
+- The current slice particle-renders visible text, control glyphs, and control boundaries; panel geometry, full sequencer-cell behavior, editable form text, and media-content typography remain on the roadmap.
 - Canvas font rasterization varies across browsers and operating systems.
 - The 768-particle glyph budget is an initial engineering bound, not a measured optimum.
 - Android thermal, battery, and sustained frame-time performance remain unverified.
+
+
+## Community co-development contract
+
+The interface can be advanced through independent, reviewable contributions without creating competing engines.
+
+| Workstream | Contribution boundary | Required evidence |
+|---|---|---|
+| Semantic coverage | Register one additional UI region with stable IDs and accessible names | Keyboard and screen-reader behavior; no duplicate IDs |
+| Glyph shaping | Improve text sampling, wrapping, or symbol layouts | Cross-browser fixtures; readable mobile screenshots |
+| Touch mechanics | Improve local displacement and recovery in the shared controller | Deterministic tests; target convergence under repeated touch |
+| Formation research | Test graph waves, assignment, density fields, or prime-derived layouts | Primary source/DOI, null hypothesis, grid and Poisson-disk baselines |
+| Performance | Reduce CPU/GPU cost without adding a second render owner | Device/browser, particle count, frame-time median/p95, memory |
+| Accessibility | Improve focus boundaries, keyboard routing, and reduced-motion fallback | Keyboard-only and screen-reader test record |
+
+Every research contribution must distinguish published evidence, engineering inference, hypothesis, and measured project result. Include negative results. Do not claim a source paper proves an ArtFlow implementation. Preserve the single VisualEngine frame owner, semantic action identity, and DOM accessibility fallback.

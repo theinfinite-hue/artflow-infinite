@@ -1577,6 +1577,8 @@ function attachLivingSystem(visualEngine) {
         || element.closest('button,a,[role="button"],.track-name,.sample-item')
         || (element.children.length > 0 && tag !== 'label' && !blockText)
         || (tag !== 'label' && element.closest('label'))
+        || (tag !== 'label' && element.closest('p,h1,h2,h3,h4,h5,h6,li,dt,dd,summary,legend,output') !== element
+          && element.closest('p,h1,h2,h3,h4,h5,h6,li,dt,dd,summary,legend,output'))
         || (tag === 'label' && element.querySelector('input,textarea,select'))
         || (blockText && element.querySelector('button,a,input,select,textarea,[role="button"]'))) return;
       const label = element.textContent?.trim();
