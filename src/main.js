@@ -4,6 +4,7 @@ import { AudioEngine } from "./audio/AudioEngine.js";
 import { decodeLivingField, encodeLivingField, LIVING_FIELD_SCHEMA, LIVING_FIELD_STORAGE_KEY } from "./visual/LivingFieldStore.js";
 import { ParticleFieldRuntime } from "./visual/ParticleFieldRuntime.js";
 import { ParticleInterface } from "./visual/ParticleInterface.js";
+import { createTextTargets } from "./visual/ParticleTextComposer.js";
 
 // ─────────────────────────────────────────────────────────────
 // Utilities
@@ -438,13 +439,19 @@ class VisualEngine {
     this.drawingPoints = [];
     this.drawLine = null;
     // One renderer-owned population receives all particle motion and touch.
-    this.particleField = new ParticleFieldRuntime({ count: 600, seed: 0xA47F10 });
+    this.particleField = new ParticleFieldRuntime({ count: 1200, seed: 0xA47F10 });
     this.particleInterface = new ParticleInterface({ field: this.particleField });
+    this.particleBackgroundCount = 480;
+    this.particleTextCount = this.particleField.count - this.particleBackgroundCount;
+    this.particleLabelCanvas = document.createElement('canvas');
+    this.particleLabelContext = this.particleLabelCanvas.getContext('2d', { willReadFrequently: true });
+    this.particleLabelObserver = null;
     this.bgParticles = null;
     this.buildBackgroundParticles();
     this.resize();
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(host);
+    this.observeParticleLabels();
     this.animate = this.animate.bind(this);
     requestAnimationFrame(this.animate);
 
@@ -453,6 +460,12 @@ class VisualEngine {
     this.renderer.domElement.addEventListener('pointermove', (e) => this.onPointerMove(e));
     this.renderer.domElement.addEventListener('pointerup', (e) => this.onPointerUp(e));
     this.renderer.domElement.addEventListener('pointercancel', (e) => this.onPointerUp(e));
+    this.renderer.domElement.addEventListener('webglcontextlost', () => {
+      this.host.classList.remove('particle-labels-active');
+    });
+    this.renderer.domElement.addEventListener('webglcontextrestored', () => {
+      this.updateParticleLabels();
+    });
   }
 
   buildBackgroundParticles() {
@@ -470,6 +483,77 @@ class VisualEngine {
       new THREE.PointsMaterial({ color: 0x37e5ef, size: 0.035, transparent: true, opacity: 0.35 })
     );
     this.scene.add(this.bgParticles);
+    this.updateParticleLabels();
+  }
+
+  observeParticleLabels() {
+    const overlay = this.host.querySelector('.stage-overlay');
+    if (!overlay || typeof MutationObserver === 'undefined') return;
+    this.particleLabelObserver = new MutationObserver(() => this.updateParticleLabels());
+    this.particleLabelObserver.observe(overlay, {
+      subtree: true, childList: true, characterData: true
+    });
+  }
+
+  updateParticleLabels() {
+    const context = this.particleLabelContext;
+    if (!context || !this.particleLabelCanvas) return;
+    const width = Math.max(1, this.host.clientWidth);
+    const height = Math.max(1, this.host.clientHeight);
+    this.particleLabelCanvas.width = width;
+    this.particleLabelCanvas.height = height;
+    context.clearRect(0, 0, width, height);
+
+    const labels = this.host.querySelectorAll('.stage-overlay span');
+    for (const label of labels) {
+      const text = label.textContent?.trim();
+      if (!text) continue;
+      const rect = label.getBoundingClientRect();
+      const hostRect = this.host.getBoundingClientRect();
+      const style = getComputedStyle(label);
+      context.font = style.font || '9px monospace';
+      context.textBaseline = 'top';
+      context.textAlign = 'left';
+      context.fillStyle = style.color === 'rgba(0, 0, 0, 0)' ? '#37e5ef' : style.color;
+      context.fillText(text, rect.left - hostRect.left, rect.top - hostRect.top);
+    }
+
+    let samples = [];
+    try {
+      const pixels = context.getImageData(0, 0, width, height).data;
+      const stride = Math.max(1, Math.floor(Math.min(width, height) / 260));
+      for (let y = 0; y < height; y += stride) {
+        for (let x = 0; x < width; x += stride) {
+          if (pixels[(y * width + x) * 4 + 3] > 80) samples.push({ x, y });
+        }
+      }
+    } catch (_) {
+      return;
+    }
+    if (!samples.length) return;
+
+    const cameraDistance = Math.abs(this.camera.position.z);
+    const worldHeight = 2 * cameraDistance * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    const worldWidth = worldHeight * this.camera.aspect;
+    const targets = this.particleField.targetPositions.slice();
+    const textTargets = createTextTargets({
+      samples,
+      count: this.particleTextCount,
+      viewportWidth: width,
+      viewportHeight: height,
+      worldWidth,
+      worldHeight
+    });
+    targets.set(textTargets, this.particleBackgroundCount * 3);
+    this.particleField.setFormation(targets);
+
+    // Keep the real text in the accessibility tree; only its visual ink moves
+    // to the shared particle field. Reduced-motion users retain conventional text.
+    if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      this.host.classList.add('particle-labels-active');
+    } else {
+      this.host.classList.remove('particle-labels-active');
+    }
   }
 
   addShape(type) {
@@ -759,6 +843,7 @@ class VisualEngine {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
+    this.updateParticleLabels();
   }
 
   screenshot() {

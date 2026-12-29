@@ -181,6 +181,13 @@ button.tool.active { background: #10303a; border-color: var(--accent); color: va
   z-index: 5;
 }
 .stage-overlay span + span { margin-left: auto; }
+
+/* The source labels remain in the accessibility tree while their visible
+   glyphs are rendered by the shared particle population. */
+.visual-stage.particle-labels-active .stage-overlay span {
+  color: transparent !important;
+  text-shadow: none !important;
+}
 #shape-count { opacity: 0.8; }
 
 .selection-hud {
