@@ -163,3 +163,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Makes particles the visible interface material while preserving the organism's canonical state, action meaning, and accessible interaction paths. The renderer remains a projection; it does not become a second source of identity or a second animation owner.
 - **Files touched**: src/visual/ParticleInterface.js, src/visual/ParticleSwarmController.js, src/visual/ParticleSwarmRenderer.js, src/main.js, src/style.css, tests/ParticleInterface.test.js, tests/ParticleSwarmController.test.js, tests/ParticleSwarmRenderer.test.js, docs/PARTICLE_NATIVE_INTERFACE.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-29 — Particle-native keyboard focus feedback
+- **What changed**: Added semantic focus state to the particle interface model and rendered the focused control's full hit boundary as particles. Focus and blur remain native DOM events; the particle layer visualizes the focus region without requiring focus on individual particles.
+- **Why it fits the premise**: Extends particle-native interaction to keyboard navigation while preserving familiar focus behavior and accessible control semantics.
+- **Files touched**: src/visual/ParticleInterface.js, tests/ParticleInterface.test.js, docs/PARTICLE_NATIVE_INTERFACE.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GPT-6 (OpenAI)

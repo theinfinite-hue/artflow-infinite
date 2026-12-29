@@ -16,6 +16,7 @@ export class ParticleInterface {
   constructor() {
     this.controls = new Map();
     this.listeners = new Set();
+    this.focusedId = null;
   }
 
   subscribe(listener) {
@@ -70,6 +71,18 @@ export class ParticleInterface {
         control.wrappedOnClick = (event) => { this.activate(id, event); };
         element.onclick = control.wrappedOnClick;
       }
+      control.onFocus = () => {
+        this.focusedId = id;
+        this.notify();
+      };
+      control.onBlur = () => {
+        if (this.focusedId === id) {
+          this.focusedId = null;
+          this.notify();
+        }
+      };
+      element.addEventListener?.('focus', control.onFocus);
+      element.addEventListener?.('blur', control.onBlur);
     }
 
     this.notify();
@@ -79,10 +92,13 @@ export class ParticleInterface {
   unregisterControl(id) {
     const control = this.controls.get(id);
     if (!control) return false;
+    if (this.focusedId === id) this.focusedId = null;
     if (control.element) {
       if (control.element.onclick === control.wrappedOnClick) {
         control.element.onclick = control.originalOnClick;
       }
+      control.element.removeEventListener?.('focus', control.onFocus);
+      control.element.removeEventListener?.('blur', control.onBlur);
       control.element.classList?.remove('particle-interface-source');
       if (control.element.dataset?.particleInterfaceId === id) {
         delete control.element.dataset.particleInterfaceId;
@@ -97,6 +113,7 @@ export class ParticleInterface {
     const control = this.controls.get(id);
     if (!control) return false;
     control.disabled = Boolean(disabled);
+    if (control.disabled && this.focusedId === id) this.focusedId = null;
     if (control.element && 'disabled' in control.element) {
       control.element.disabled = control.disabled;
     }
@@ -144,6 +161,7 @@ export class ParticleInterface {
       id: control.id,
       label: control.label,
       role: control.role,
+      focused: this.focusedId === control.id,
       disabled: control.disabled,
       tabIndex: control.disabled ? -1 : (control.element?.tabIndex ?? 0),
       bounds: rect ? {
@@ -304,6 +322,22 @@ export class ParticleInterfaceRenderer {
         rect.left + rect.width / 2,
         rect.top + rect.height / 2,
         Math.max(2, rect.width - 6)
+      );
+    }
+
+    // Keyboard focus becomes a particle boundary around the whole hit region,
+    // not a requirement to focus or select any individual moving particle.
+    const focused = this.model.focusedId
+      ? this.model.controls.get(this.model.focusedId) : null;
+    const focusedRect = focused?.element?.getBoundingClientRect?.();
+    if (focusedRect && !focused.disabled) {
+      context.lineWidth = 1.6;
+      context.strokeStyle = context.fillStyle;
+      context.strokeRect(
+        focusedRect.left - 4,
+        focusedRect.top - 4,
+        focusedRect.width + 8,
+        focusedRect.height + 8
       );
     }
 

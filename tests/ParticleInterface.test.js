@@ -5,6 +5,7 @@ import { ParticleInterface } from '../src/visual/ParticleInterface.js';
 function fakeElement({ left = 10, top = 20, width = 100, height = 40, text = 'Open' } = {}) {
   const attributes = new Map();
   const classes = new Set();
+  const listeners = new Map();
   return {
     textContent: text,
     onclick: null,
@@ -18,6 +19,15 @@ function fakeElement({ left = 10, top = 20, width = 100, height = 40, text = 'Op
     hasAttribute: (name) => attributes.has(name),
     setAttribute: (name, value) => attributes.set(name, value),
     getAttribute: (name) => attributes.get(name),
+    addEventListener: (type, handler) => {
+      const handlers = listeners.get(type) ?? [];
+      handlers.push(handler);
+      listeners.set(type, handlers);
+    },
+    removeEventListener: (type, handler) => {
+      listeners.set(type, (listeners.get(type) ?? []).filter((item) => item !== handler));
+    },
+    dispatch: (type) => (listeners.get(type) ?? []).forEach((handler) => handler()),
     getClientRects: () => [1],
     getBoundingClientRect: () => ({
       x: left, y: top, left, top, width, height,
@@ -88,4 +98,17 @@ test('unregister restores the original click handler and removes particle identi
   assert.equal(element.onclick, original);
   assert.equal(element.dataset.particleInterfaceId, undefined);
   assert.equal(ui.unregisterControl('action.remove'), false);
+});
+
+
+test('keyboard focus is exposed as semantic state for particle-boundary rendering', () => {
+  const ui = new ParticleInterface();
+  const element = fakeElement();
+  ui.registerControl({ id: 'navigation.home', label: 'Home', element });
+  element.dispatch('focus');
+  assert.equal(ui.focusedId, 'navigation.home');
+  assert.equal(ui.accessibleSnapshot()[0].focused, true);
+  element.dispatch('blur');
+  assert.equal(ui.focusedId, null);
+  assert.equal(ui.accessibleSnapshot()[0].focused, false);
 });

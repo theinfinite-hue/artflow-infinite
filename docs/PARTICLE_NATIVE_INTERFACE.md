@@ -31,6 +31,7 @@ The same controller-level touch mechanism is available to every swarm rendered b
 ## Accessibility and graceful fallback
 
 - Every registered interactive control has a stable semantic ID and accessible name.
+- Keyboard focus is reflected as a particle boundary around the control's full semantic hit region.
 - The underlying native control remains the action target; the particle overlay does not intercept pointer events.
 - Region-based DOM bounds remain larger and more reliable than individual particle hit points.
 - Status text remains in the accessibility tree.
