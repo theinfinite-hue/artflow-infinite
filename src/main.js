@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { AudioEngine } from "./audio/AudioEngine.js";
 import { decodeLivingField, encodeLivingField, LIVING_FIELD_SCHEMA, LIVING_FIELD_STORAGE_KEY } from "./visual/LivingFieldStore.js";
+import { ParticleFieldRuntime } from "./visual/ParticleFieldRuntime.js";
+import { ParticleInterface } from "./visual/ParticleInterface.js";
 
 // ─────────────────────────────────────────────────────────────
 // Utilities
@@ -435,6 +437,9 @@ class VisualEngine {
     this.shapes = []; // { id, mesh, baseScale, ... }
     this.drawingPoints = [];
     this.drawLine = null;
+    // One renderer-owned population receives all particle motion and touch.
+    this.particleField = new ParticleFieldRuntime({ count: 600, seed: 0xA47F10 });
+    this.particleInterface = new ParticleInterface({ field: this.particleField });
     this.bgParticles = null;
     this.buildBackgroundParticles();
     this.resize();
@@ -447,6 +452,7 @@ class VisualEngine {
     this.renderer.domElement.addEventListener('pointerdown', (e) => this.onPointerDown(e));
     this.renderer.domElement.addEventListener('pointermove', (e) => this.onPointerMove(e));
     this.renderer.domElement.addEventListener('pointerup', (e) => this.onPointerUp(e));
+    this.renderer.domElement.addEventListener('pointercancel', (e) => this.onPointerUp(e));
   }
 
   buildBackgroundParticles() {
@@ -456,12 +462,12 @@ class VisualEngine {
       this.bgParticles.material.dispose();
     }
     const g = new THREE.BufferGeometry();
-    const p = new Float32Array(600 * 3);
-    for (let i = 0; i < p.length; i++) p[i] = (Math.random() - 0.5) * 28;
-    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    const attribute = new THREE.BufferAttribute(this.particleField.positions, 3);
+    attribute.setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('position', attribute);
     this.bgParticles = new THREE.Points(
       g,
-      new THREE.PointsMaterial({ color: 0x37e5ef, size: 0.02, transparent: true, opacity: 0.35 })
+      new THREE.PointsMaterial({ color: 0x37e5ef, size: 0.035, transparent: true, opacity: 0.35 })
     );
     this.scene.add(this.bgParticles);
   }
@@ -567,9 +573,12 @@ class VisualEngine {
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    this.applyParticleTouch(e, 1.15, 0.9);
+    this._particlePointerId = e.pointerId;
+    try { this.renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {}
 
     if (state.tool === 'select' || state.tool === 'brush') {
-      this.raycaster.setFromCamera(this.pointer, this.camera);
       const hits = this.raycaster.intersectObjects(this.root.children, true);
       if (hits.length) {
         let obj = hits[0].object;
@@ -596,15 +605,36 @@ class VisualEngine {
   }
 
   onPointerMove(e) {
-    if (state.tool === 'draw' && this._drawing) {
-      this.addDrawPoint(e);
+    if (this._particlePointerId === e.pointerId) {
+      const rect = this.renderer.domElement.getBoundingClientRect();
+      this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      this.raycaster.setFromCamera(this.pointer, this.camera);
+      this.applyParticleTouch(e, 0.9, 0.34);
     }
+    if (state.tool === 'draw' && this._drawing) this.addDrawPoint(e);
   }
 
-  onPointerUp() {
+  onPointerUp(e) {
+    if (this._particlePointerId === e?.pointerId) {
+      this._particlePointerId = null;
+      try {
+        if (this.renderer.domElement.hasPointerCapture(e.pointerId)) {
+          this.renderer.domElement.releasePointerCapture(e.pointerId);
+        }
+      } catch (_) {}
+    }
     if (state.tool === 'draw' && this._drawing) {
       this._drawing = false;
       this.finalizeDrawing();
+    }
+  }
+
+  applyParticleTouch(event, radius = 1, strength = 0.8) {
+    const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+    const point = new THREE.Vector3();
+    if (this.raycaster.ray.intersectPlane(plane, point)) {
+      this.particleField.applyTouch(point.x, point.y, point.z, radius, strength);
     }
   }
 
@@ -706,12 +736,13 @@ class VisualEngine {
       mesh.rotation.z = Math.sin(t * 0.11 + i) * 0.1 * state.depth;
     });
 
+    // Advance the shared particle population in the authoritative frame.
+    this.particleField.step(dt, t);
     if (this.bgParticles) {
-      this.bgParticles.rotation.y -= dt * 0.02;
-      this.bgParticles.rotation.x += dt * 0.008;
+      this.bgParticles.geometry.attributes.position.needsUpdate = true;
       this.bgParticles.material.opacity = 0.25 + bands.high * 0.35;
     }
-
+    this.beforeRender?.(dt, bands, t);
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
 
@@ -1383,17 +1414,10 @@ function attachLivingSystem(visualEngine) {
     };
   }
 
-  // Hook into the animation loop by wrapping animate if possible
-  const originalAnimate = visualEngine.animate?.bind(visualEngine);
-  if (originalAnimate) {
-    visualEngine.animate = function() {
-      // Call original first so rendering still happens
-      // (we inject living tick just before render by also running here)
-      const bands = visualEngine.bands?.(state.audio?.fft()) || { bass: 0, mid: 0, high: 0 };
-      living.forms.forEach(f => f.tick(0.016, bands, state.pulse));
-      originalAnimate();
-    };
-  }
+  // Living state advances inside the renderer's one authoritative frame.
+  visualEngine.beforeRender = (dt, bands) => {
+    living.forms.forEach(form => form.tick(dt, bands, state.pulse));
+  };
 
   // Restore only validated records through the original mesh factory. The
   // visual engine remains the owner of rendering; LivingForm owns saved state.
@@ -1470,8 +1494,12 @@ function toggleCultivate() {
     if (!window.__cultivateInterval) {
       window.__cultivateInterval = setInterval(() => {
         if (!living.cultivate) return;
-        const bands = { bass: 0.1 + Math.random() * 0.15, mid: 0.1 + Math.random() * 0.1, high: Math.random() * 0.08 };
-        living.forms.forEach(f => f.tick(0.25, bands, state.pulse));
+        // Visible sessions advance in the renderer's authoritative frame.
+        // Cultivate supplies low-power evolution only while the page is hidden.
+        if (document.visibilityState === 'hidden') {
+          const bands = { bass: 0.1, mid: 0.08, high: 0.04 };
+          living.forms.forEach(form => form.tick(0.25, bands, state.pulse));
+        }
         // Periodic autosave of the field
         if (Date.now() - living.lastCultivateSave > 30000) {
           saveLivingField();

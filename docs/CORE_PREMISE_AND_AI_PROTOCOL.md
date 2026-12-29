@@ -116,3 +116,8 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Files touched**: docs/CORE_PREMISE_AND_AI_PROTOCOL.md, README.md (reference), re-zip
 - **Signed**: Grok (xAI)
 
+### 2026-12-29 — Particle-native interface foundation
+- **What changed**: Added a renderer-neutral particle field runtime with deterministic state, persistent idle pulse, target-form convergence, local touch impulses, and damped recovery; added a semantic particle-control registry with accessible descriptors and region-based hit testing; connected the particle field and LivingForm updates to the existing VisualEngine frame; added runtime/interface unit tests and attributed research/architecture records.
+- **Why it fits the premise**: Makes the living particle field an interactive substrate with stable semantic identity, while preserving organism state and the single renderer-owned frame. Research transfer remains explicitly hypothetical until measured.
+- **Files touched**: src/visual/ParticleFieldRuntime.js, src/visual/ParticleInterface.js, src/main.js, tests/particle-field-runtime.test.js, tests/particle-interface.test.js, docs/architecture/PARTICLE_NATIVE_INTERFACE.md, docs/research/PARTICLE-INTERFACE-RESEARCH.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GPT-6
