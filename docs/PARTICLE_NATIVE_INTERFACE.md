@@ -1,7 +1,7 @@
 # Particle-Native Interface — Architecture and Development Record
 
 **Priority:** Highest active ArtFlow Infinite development priority  
-**Status:** Application-shell text and control-boundary conversion implemented; GitHub CI passed; device profiling remains pending.
+**Status:** Application-shell text, control, and region-boundary conversion implemented; latest GitHub CI validation pending; device profiling remains pending.
 
 ## Governing premise
 
@@ -16,7 +16,7 @@ The interface migration is incremental. Existing DOM controls remain the semanti
 - The glyph swarm uses the existing `ParticleSwarmController` and a specialized batched `THREE.Points` projection; it does not create a second particle engine or hundreds of individual mesh draw calls.
 - `VisualEngine` owns the only Three.js renderer and animation loop. The 3D organism scene is rendered into the stage viewport; the semantic particle interface is rendered as a transparent orthographic overlay in the same WebGL context.
 - The overlay canvas uses `pointer-events: none`. Real DOM controls remain clickable, keyboard accessible, and screen-reader discoverable. Their click handlers are routed through the stable semantic control identity.
-- The registered surface includes visible text leaves, buttons, links, tools, shape palette, track/sample actions, sequencer controls and cell markers, selection actions, and live status labels.
+- The registered surface includes visible text leaves, buttons, links, tools, shape palette, track/sample actions, sequencer controls and cell markers, selection actions, live status labels, and particle outlines for the stage, toolbox, control rack, sequencer, header, and footer. Existing banner, contentinfo, and complementary landmarks are preserved.
 
 ## Touch and transition invariant
 
@@ -34,7 +34,7 @@ The same controller-level touch mechanism is available to every swarm rendered b
 - Keyboard focus is reflected as a particle boundary around the control's full semantic hit region.
 - Legacy clickable regions receive button/link semantics, tab order, and Enter/Space activation where appropriate.
 - The underlying native control remains the action target; the particle overlay does not intercept pointer events.
-- Region-based DOM bounds remain larger and more reliable than individual particle hit points.
+- Region-based DOM bounds remain larger and more reliable than individual particle hit points. Non-interactive text and panel regions are excluded from action hit-testing.
 - Status text remains in the accessibility tree.
 - `prefers-reduced-motion` retains conventional visible text and removes the glyph source-hiding behavior; interface transitions become immediate.
 - If particle rendering cannot initialize, native controls and their labels remain usable.

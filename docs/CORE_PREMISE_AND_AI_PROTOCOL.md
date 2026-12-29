@@ -177,3 +177,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Moves particle rendering from a handful of primary labels toward the full application shell while preserving action routing, reliable regions, and accessible native fallbacks.
 - **Files touched**: src/visual/ParticleInterface.js, src/main.js, tests/ParticleInterface.test.js, docs/PARTICLE_NATIVE_INTERFACE.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-29 — Particle-native application-region boundaries
+- **What changed**: Added particle outlines for the stage, toolbox, control rack, sequencer, header, and footer while preserving their existing native landmark semantics. Restricted spatial action hit-testing to interactive controls so text and panel regions cannot intercept actions.
+- **Why it fits the premise**: Extends particle construction from glyphs and button boundaries to the major spatial regions of the application without changing their semantic ownership.
+- **Files touched**: src/visual/ParticleInterface.js, src/main.js, tests/ParticleInterface.test.js, docs/PARTICLE_NATIVE_INTERFACE.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GPT-6 (OpenAI)

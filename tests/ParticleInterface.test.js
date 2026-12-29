@@ -141,3 +141,34 @@ test('semantic registration can batch updates without notifying render subscribe
   ui.notify();
   assert.equal(notifications, 1);
 });
+
+
+test('spatial hit testing ignores text and non-interactive region surfaces', () => {
+  const ui = new ParticleInterface();
+  const textElement = fakeElement();
+  const regionElement = fakeElement();
+  const buttonElement = fakeElement();
+  ui.registerControl({ id: 'text.title', label: 'Title', role: 'text', element: textElement });
+  ui.registerControl({ id: 'region.panel', label: 'Panel', role: 'region', element: regionElement });
+  ui.registerControl({
+    id: 'action.play', label: 'Play', element: buttonElement,
+    onActivate: () => {}
+  });
+  assert.equal(regionElement.getAttribute('role'), 'region');
+  assert.equal(regionElement.getAttribute('aria-label'), 'Panel');
+  assert.equal(ui.hitTest(20, 30).id, 'action.play');
+});
+
+
+test('surface regions preserve native landmarks and are excluded from action hit testing', () => {
+  const ui = new ParticleInterface();
+  const regionElement = fakeElement();
+  const actionElement = fakeElement();
+  ui.registerControl({ id: 'surface.toolbox', label: 'Toolbox', role: 'surface', element: regionElement });
+  ui.registerControl({
+    id: 'action.select', label: 'Select', element: actionElement,
+    onActivate: () => {}
+  });
+  assert.equal(regionElement.getAttribute('role'), undefined);
+  assert.equal(ui.hitTest(20, 30).id, 'action.select');
+});

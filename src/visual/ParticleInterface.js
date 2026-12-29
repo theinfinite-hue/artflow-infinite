@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { ParticleSwarmController } from './ParticleSwarmController.js';
 import { createDefaultParticleTemplate } from './ParticleTemplateCatalog.js';
 
-const CONTROL_ROLES = new Set(['button', 'link', 'switch', 'menuitem', 'tab', 'status', 'text', 'heading']);
+const CONTROL_ROLES = new Set(['button', 'link', 'switch', 'menuitem', 'tab', 'status', 'text', 'heading', 'region', 'surface']);
 const ACTION_ROLES = new Set(['button', 'link', 'switch', 'menuitem', 'tab']);
 
 export class ParticleInterface {
@@ -58,12 +58,12 @@ export class ParticleInterface {
     this.controls.set(id, control);
 
     if (element) {
-      if (ACTION_ROLES.has(role) && !element.hasAttribute?.('aria-label')
+      if ((ACTION_ROLES.has(role) || role === 'region') && !element.hasAttribute?.('aria-label')
         && !element.hasAttribute?.('aria-labelledby')) {
         element.setAttribute?.('aria-label', control.label);
       }
-      if (role === 'status' && !element.hasAttribute?.('role')) {
-        element.setAttribute?.('role', 'status');
+      if ((role === 'status' || role === 'region') && !element.hasAttribute?.('role')) {
+        element.setAttribute?.('role', role);
       }
       const nativeInteractive = ['BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA']
         .includes(String(element.tagName || '').toUpperCase());
@@ -79,7 +79,7 @@ export class ParticleInterface {
         element.addEventListener?.('keydown', control.onKeyDown);
       }
       if (element.dataset) element.dataset.particleInterfaceId = id;
-      element.classList?.add('particle-interface-source');
+      if (role !== 'region' && role !== 'surface') element.classList?.add('particle-interface-source');
       if (ACTION_ROLES.has(role)) {
         control.wrappedOnClick = (event) => { this.activate(id, event); };
         element.onclick = control.wrappedOnClick;
@@ -142,7 +142,8 @@ export class ParticleInterface {
     let nearest = null;
     let nearestDistance = Infinity;
     for (const control of this.controls.values()) {
-      if (control.disabled || !control.element?.getBoundingClientRect) continue;
+      if (control.disabled || !ACTION_ROLES.has(control.role)
+        || !control.element?.getBoundingClientRect) continue;
       const rect = control.element.getBoundingClientRect();
       if (clientX < rect.left || clientX > rect.right
         || clientY < rect.top || clientY > rect.bottom) continue;
@@ -356,14 +357,14 @@ export class ParticleInterfaceRenderer {
         context.strokeText(text, textX, textY, maxWidth);
         context.fillText(text, textX, textY, maxWidth);
       }
-      if (ACTION_ROLES.has(control.role)) {
+      if (ACTION_ROLES.has(control.role) || control.role === 'region' || control.role === 'surface') {
         context.globalAlpha = 0.42;
         context.strokeStyle = context.fillStyle;
         context.lineWidth = Math.max(1.2, sampleStep * 0.6);
         context.strokeRect(rect.left + 1, rect.top + 1,
           Math.max(1, rect.width - 2), Math.max(1, rect.height - 2));
         context.globalAlpha = 1;
-        if (!text) {
+        if (!text && ACTION_ROLES.has(control.role)) {
           context.beginPath();
           context.arc(rect.left + rect.width / 2, rect.top + rect.height / 2,
             Math.max(1.5, Math.min(3.2, rect.height * 0.14)), 0, Math.PI * 2);
@@ -416,7 +417,9 @@ export class ParticleInterfaceRenderer {
 
     document.documentElement.classList.toggle('particle-interface-active', !this.reducedMotion);
     for (const control of this.model.controls.values()) {
-      control.element?.classList?.toggle('particle-interface-source', !this.reducedMotion);
+      if (control.role !== 'region' && control.role !== 'surface') {
+        control.element?.classList?.toggle('particle-interface-source', !this.reducedMotion);
+      }
     }
     this.points.visible = !this.reducedMotion;
     return true;

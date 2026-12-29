@@ -1521,8 +1521,8 @@ function attachLivingSystem(visualEngine) {
     const label = labelOverride || element.getAttribute('aria-label')
       || element.getAttribute('title') || element.textContent?.trim();
     if (!label) return false;
-    const displayText = element.textContent?.trim()
-      || (element.classList?.contains('step') ? '' : label);
+    const displayText = role === 'region' || role === 'surface' ? '' : (element.textContent?.trim()
+      || (element.classList?.contains('step') ? '' : label));
     particleInterface.registerControl({ id, label, displayText, role, element, silent: true });
     return true;
   };
@@ -1557,6 +1557,14 @@ function attachLivingSystem(visualEngine) {
       ['status.mode', '#mode-label'], ['status.live', '#fps-label'],
       ['status.shape-count', '#shape-count']
     ]) add(id, appRoot.querySelector(selector), 'status');
+    for (const [id, selector, label] of [
+      ['region.stage', '#stage-wrap', '3D stage'],
+      ['surface.toolbox', '#toolbox', 'Toolbox panel'],
+      ['surface.rack', '#rack', 'Control rack'],
+      ['region.sequencer', '#sequencer-bar', 'Sequencer panel'],
+      ['surface.header', 'header.chrome', 'Application header'],
+      ['surface.footer', 'footer.chrome', 'Application footer']
+    ]) add(id, appRoot.querySelector(selector), id.startsWith('surface.') ? 'surface' : 'region', label);
 
     // Extend the same model to all visible action surfaces and text leaves.
     appRoot.querySelectorAll('button,a,[role="button"],.track-name,.sample-item').forEach((element, index) => {
