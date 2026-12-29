@@ -198,3 +198,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Allows independent contributors to extend particle mechanics and interface coverage while preserving source attribution, falsifiable hypotheses, controlled baselines, accessibility checks, and a shared renderer/controller architecture.
 - **Files touched**: docs/PARTICLE_INTERFACE_EXPERIMENT_PROTOCOL.md, docs/PARTICLE_NATIVE_INTERFACE.md, .github/ISSUE_TEMPLATE/particle-research-proposal.yml, .github/ISSUE_TEMPLATE/particle-native-implementation.yml, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-29 — Front-page priority alignment
+- **What changed**: Reworked the README opening to put the particle-native interface first, linked the architecture and experiment protocol, surfaced community issue forms, and updated the project map.
+- **Why it fits the premise**: Makes the organism-as-interface direction the first instruction for new contributors and future development sessions.
+- **Files touched**: README.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GPT-6 (OpenAI)
