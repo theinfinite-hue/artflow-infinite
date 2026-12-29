@@ -1,7 +1,7 @@
 # Particle-Native Interface — Architecture and Development Record
 
 **Priority:** Highest active ArtFlow Infinite development priority  
-**Status:** Particle-native shell, region, and live-state boundaries implemented; GitHub CI passed on the current feature branch; device profiling remains pending.
+**Status:** Particle-native shell, region, and live-state boundaries implemented; transition-refresh hook added; latest CI validation pending; device profiling remains pending.
 
 ## Governing premise
 
@@ -16,6 +16,7 @@ The interface migration is incremental. Existing DOM controls remain the semanti
 - The glyph swarm uses the existing `ParticleSwarmController` and a specialized batched `THREE.Points` projection; it does not create a second particle engine or hundreds of individual mesh draw calls.
 - `VisualEngine` owns the only Three.js renderer and animation loop. The 3D organism scene is rendered into the stage viewport; the semantic particle interface is rendered as a transparent orthographic overlay in the same WebGL context.
 - The overlay canvas uses `pointer-events: none`. Real DOM controls remain clickable, keyboard accessible, and screen-reader discoverable. Their click handlers are routed through the stable semantic control identity.
+- Class, style, visibility, ARIA, and completed CSS transitions refresh the same particle projection; active, selected, pressed, and checked states alter particle-boundary intensity and markers.
 - The registered surface includes visible text leaves, buttons, links, tools, shape palette, track/sample actions, sequencer controls and cell markers, selection actions, live status labels, and particle outlines for the stage, toolbox, control rack, sequencer, header, and footer. Existing banner, contentinfo, and complementary landmarks are preserved.
 
 ## Touch and transition invariant

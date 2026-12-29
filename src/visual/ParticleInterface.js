@@ -284,11 +284,13 @@ export class ParticleInterfaceRenderer {
     parent.add(this.points);
 
     this.onResize = () => this.refresh(this.lastTimeSeconds);
+    this.onTransitionEnd = () => this.refresh(this.lastTimeSeconds);
     this.resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(this.onResize);
     this.mutationObserver = typeof MutationObserver === 'undefined' ? null : new MutationObserver(this.onResize);
     this.unsubscribe = model.subscribe(() => this.syncObservers());
     this.syncObservers();
     window.addEventListener('resize', this.onResize, { passive: true });
+    document.addEventListener('transitionend', this.onTransitionEnd, true);
     this.refresh(0);
   }
 
@@ -464,6 +466,7 @@ export class ParticleInterfaceRenderer {
     this.mutationObserver?.disconnect();
     this.motionQuery?.removeEventListener?.('change', this.onMotionChange);
     window.removeEventListener('resize', this.onResize);
+    document.removeEventListener('transitionend', this.onTransitionEnd, true);
     this.points.removeFromParent();
     this.geometry.dispose();
     this.material.dispose();
