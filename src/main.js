@@ -1432,7 +1432,7 @@ function attachLivingSystem(visualEngine) {
   const originalAddShape = visualEngine.addShape?.bind(visualEngine);
   if (originalAddShape) {
     visualEngine.addShape = function(type, savedRecord = null) {
-      const entry = originalAddShape(type);
+      const entry = originalAddShape(type, savedRecord);
       if (entry?.mesh) {
         const form = visualEngine.registerLivingShape(entry, savedRecord);
         if (form && !savedRecord) { console.log('[Living] New organism born:', form.id, type); saveLivingField(); }
