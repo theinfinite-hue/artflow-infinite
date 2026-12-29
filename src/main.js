@@ -1338,7 +1338,7 @@ async function runIntro() {
       attachLivingSystem(visual);
       // Restore before seeding. A valid empty field is intentional and stays empty.
       const restoreStatus = restoreLivingField(visual);
-      if (restoreStatus === 'missing') {
+      if (restoreStatus === 'missing' || restoreStatus === 'unavailable') {
         visual.addShape('metatron');
         visual.addShape('flower');
       } else if (restoreStatus === 'corrupt') {
@@ -1389,6 +1389,7 @@ function attachLivingSystem(visualEngine) {
     });
     if (living.forms.some((existing) => existing.id === form.id)) throw new Error('Duplicate LivingForm identity: ' + form.id);
     form.mesh = entry.mesh;
+    entry.mesh.scale.setScalar(form.baseScale);
     entry.color1 = form.color1; entry.color2 = form.color2; entry.baseScale = form.baseScale;
     let materialIndex = 0;
     entry.mesh.traverse((object) => {
@@ -1497,7 +1498,9 @@ function toggleCultivate() {
 }
 
 function restoreLivingField(visualEngine) {
-  const stored = readLivingField(localStorage);
+  let stored;
+  try { stored = readLivingField(localStorage); }
+  catch (error) { console.warn('[Living] Storage unavailable during restore.', error); return 'unavailable'; }
   if (stored.status === 'missing' || stored.status === 'corrupt' || stored.status === 'unavailable') return stored.status;
   const created = [];
   try {
