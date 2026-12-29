@@ -32,17 +32,32 @@ export function encodeLivingField(forms,savedAt=new Date().toISOString()){
  const ids=new Set(),validated=forms.map((r,i)=>{validateRecord(r,i);if(ids.has(r.id))throw new TypeError('Duplicate LivingForm identity: '+r.id);ids.add(r.id);return r;});
  return JSON.stringify({schema:SCHEMA,savedAt,forms:validated});
 }
-function readKey(storage,key){try{const raw=storage.getItem(key);if(raw===null)return{status:'missing'};return{status:'ok',data:decodeLivingField(raw),raw};}catch(error){return{status:'corrupt',error};}}
+function readKey(storage,key){
+ let raw;
+ try { raw=storage.getItem(key); }
+ catch(error) { return {status:'unavailable',error}; }
+ if(raw===null) return {status:'missing'};
+ try { return {status:'ok',data:decodeLivingField(raw),raw}; }
+ catch(error) { return {status:'corrupt',error}; }
+}
 export function readLivingField(storage){
  if(!storage||typeof storage.getItem!=='function')return{status:'unavailable'};
- try{const primary=readKey(storage,PRIMARY_KEY);if(primary.status==='ok')return{status:'ok',data:primary.data};
- const backup=readKey(storage,BACKUP_KEY);if(backup.status==='ok')return{status:'recovered',data:backup.data,error:primary.error};
+ const primary=readKey(storage,PRIMARY_KEY);
+ if(primary.status==='ok')return{status:'ok',data:primary.data};
+ const backup=readKey(storage,BACKUP_KEY);
+ if(backup.status==='ok')return{status:'recovered',data:backup.data,error:primary.error};
  if(primary.status==='missing'&&backup.status==='missing')return{status:'missing'};
- return{status:'corrupt',error:primary.error||backup.error};}catch(error){return{status:'unavailable',error};}
+ if(primary.status==='unavailable'||backup.status==='unavailable')return{status:'unavailable',error:primary.error||backup.error};
+ return{status:'corrupt',error:primary.error||backup.error};
 }
 export function writeLivingField(forms,storage){
  if(!storage||typeof storage.getItem!=='function'||typeof storage.setItem!=='function')return{ok:false,error:new Error('Local storage is unavailable')};
- try{const next=encodeLivingField(forms);const current=readKey(storage,PRIMARY_KEY);if(current.status==='ok')storage.setItem(BACKUP_KEY,current.raw);storage.setItem(PRIMARY_KEY,next);return{ok:true,bytes:next.length};}
- catch(error){return{ok:false,error};}
+ try{
+  const next=encodeLivingField(forms),current=readKey(storage,PRIMARY_KEY);
+  if(current.status==='unavailable')return{ok:false,error:current.error};
+  if(current.status==='ok')storage.setItem(BACKUP_KEY,current.raw);
+  storage.setItem(PRIMARY_KEY,next);
+  return{ok:true,bytes:next.length};
+ }catch(error){return{ok:false,error};}
 }
 export const LIVING_FIELD_KEYS=Object.freeze({primary:PRIMARY_KEY,backup:BACKUP_KEY});
