@@ -209,6 +209,8 @@ export class ParticleSwarmController {
     color = { mode: 'feature-cycle', speed: 0.08, featureSpread: 1, particleVariation: 0.04 },
     connection = { enabled: true, neighborRadius: 1.25, maxNeighbors: 12 },
     breathing = { amplitude: 0, frequency: 0.5 },
+    touchStiffness = 46,
+    touchDamping = 12,
     maxSignalQueue = 4096,
     effectGraph = null
   } = {}) {
@@ -238,8 +240,15 @@ export class ParticleSwarmController {
     if (!Number.isInteger(maxSignalQueue) || maxSignalQueue < 1 || maxSignalQueue > 65536) {
       throw new RangeError('maxSignalQueue must be from 1 to 65536');
     }
+    if (!Number.isFinite(touchStiffness) || touchStiffness < 0 || touchStiffness > 1000
+      || !Number.isFinite(touchDamping) || touchDamping < 0 || touchDamping > 1000) {
+      throw new RangeError('Touch stiffness and damping must be finite values from 0 to 1000');
+    }
 
     this.seed = seed >>> 0;
+    this.touchStiffness = touchStiffness;
+    this.touchDamping = touchDamping;
+    this.lastTouchTimeSeconds = 0;
     this.formation = cloneFormation(formation);
     this.palette = palette;
     this.color = { mode: 'feature-cycle', speed: 0.08, featureSpread: 1, particleVariation: 0.04, ...color };
@@ -259,6 +268,10 @@ export class ParticleSwarmController {
     this.groupIndexById = new Map();
     this.targetPositions = new Float32Array(total * 3);
     this.positions = new Float32Array(total * 3);
+    // Transient touch offsets are separate from canonical positions/targets.
+    this.touchOffsets = new Float32Array(total * 3);
+    this.touchVelocities = new Float32Array(total * 3);
+    this.renderPositions = new Float32Array(total * 3);
     this.scales = new Float32Array(total * 3);
     this.baseScales = new Float32Array(total * 3);
     this.palettePhaseOffsets = new Float32Array(total);
@@ -659,8 +672,38 @@ export class ParticleSwarmController {
     this.featureCache.clear();
   }
 
+  applyTouchImpulseAt(position, radius = 1, strength = 1) {
+    if (!position || ![position.x, position.y, position.z ?? 0, radius, strength].every(Number.isFinite)
+      || radius <= 0 || strength < 0) return 0;
+    const radiusSq = radius * radius;
+    let affected = 0;
+    for (const instance of this.instances) {
+      const i = instance.index;
+      const offset = i * 3;
+      const dx = this.renderPositions[offset] - position.x;
+      const dy = this.renderPositions[offset + 1] - position.y;
+      const dz = this.renderPositions[offset + 2] - (position.z ?? 0);
+      const distanceSq = dx * dx + dy * dy + dz * dz;
+      if (distanceSq > radiusSq) continue;
+      const distance = Math.sqrt(distanceSq);
+      const inverse = distance > 1e-6 ? 1 / distance : 0;
+      const phase = this.breathPhaseOffsets[i];
+      const nx = distance > 1e-6 ? dx * inverse : Math.cos(phase);
+      const ny = distance > 1e-6 ? dy * inverse : Math.sin(phase);
+      const nz = distance > 1e-6 ? dz * inverse : 0.18;
+      const impulse = strength * Math.exp(-4 * distanceSq / radiusSq);
+      this.touchVelocities[offset] += nx * impulse;
+      this.touchVelocities[offset + 1] += ny * impulse;
+      this.touchVelocities[offset + 2] += nz * impulse;
+      affected += 1;
+    }
+    return affected;
+  }
+
   update(timeSeconds = 0) {
     if (!Number.isFinite(timeSeconds)) throw new TypeError('timeSeconds must be finite');
+    const touchDelta = Math.max(0, Math.min(0.05, timeSeconds - this.lastTouchTimeSeconds));
+    this.lastTouchTimeSeconds = Math.max(this.lastTouchTimeSeconds, timeSeconds);
     this.lastTimeSeconds = timeSeconds;
     if (this.transition) {
       const progress = Math.max(0, Math.min(1, (timeSeconds - this.transition.start) / this.transition.duration));
@@ -672,6 +715,21 @@ export class ParticleSwarmController {
       if (progress >= 1) this.transition = null;
     } else {
       this.positions.set(this.targetPositions);
+    }
+    // Transient touch displacement decays independently; canonical formation
+    // positions continue converging toward their targets throughout contact.
+    for (const instance of this.instances) {
+      const offset = instance.index * 3;
+      for (let axis = 0; axis < 3; axis += 1) {
+        const index = offset + axis;
+        const velocity = this.touchVelocities[index] +
+          (-this.touchOffsets[index] * this.touchStiffness
+            - this.touchVelocities[index] * this.touchDamping) * touchDelta;
+        const displacement = this.touchOffsets[index] + velocity * touchDelta;
+        this.touchVelocities[index] = velocity;
+        this.touchOffsets[index] = displacement;
+        this.renderPositions[index] = this.positions[index] + displacement;
+      }
     }
     const { amplitude, frequency } = this.breathing;
     for (const instance of this.instances) {

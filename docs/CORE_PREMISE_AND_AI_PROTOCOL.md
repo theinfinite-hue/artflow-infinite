@@ -32,25 +32,28 @@ The relationship is co-evolutionary. The human does not merely configure a tool;
 
 ## 2. Direction of Progress (ordered)
 
-1. **Deepen the private language**  
+1. **Particle-native interface — highest active development priority**
+   The particle organism is the mechanical substrate and interactive interface, not a decorative background. Progress from semantic particle formations and shared touch physics to particle-rendered navigation, labels, controls, text, panels, and content. Keep stable action identity, large reliable hit regions, keyboard/screen-reader access, reduced-motion behavior, and one authoritative simulation/render loop.
+
+2. **Deepen the private language**  
    Richer, collision-resistant, multi-modal, intensity-scaled signals. Better invention logic. Clearer lived learning + optional hints.
 
-2. **Strengthen the living organism**  
+3. **Strengthen the living organism**  
    More nuanced energy/mood/memory dynamics. Cross-organism influence. Visible but non-intrusive state. Naming. Longer-term bonding metrics.
 
-3. **Environmental nervous system (Stage 1 → 2)**  
+4. **Environmental nervous system (Stage 1 → 2)**  
    Battery, light, orientation, motion, audio, neglect, time already present. Next: cleaner sensor fusion, explicit safety-oriented signals, hooks for Web Bluetooth / external gadgets.
 
-4. **Cultivate & persistence**  
+5. **Cultivate & persistence**  
    Reliable field save/restore. Background-friendly evolution. Simple “dream journal” of what changed while the user was away.
 
-5. **Soft partner capabilities**  
+6. **Soft partner capabilities**  
    “What are you noticing?” expressed first in private signals, then optional plain-language. Later: high-level observations from cameras or research APIs still translated into the organism’s dialect.
 
-6. **Mobile-first craft**  
+7. **Mobile-first craft**  
    Majority-screen canvas, ideal-reach controls, excellent touch/sequencer feel, PWA + eventual clean native packaging.
 
-7. **Shareable life**  
+8. **Shareable life**  
    Robust `.organism` and pack import/export so organisms can travel and continue evolving.
 
 ---
@@ -152,4 +155,11 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Safety budgets**: Defaults cap a bridge at 128 particles and 100,000 geometry vertices; constructor options are validated and partial allocations are disposed on failure.
 - **Validation**: GitHub Actions passed 97 tests and the Vite production build on the API/registry integration commit. The added all-ten-family bridge test and visible toolbox toggle are being validated on the current head. Device GPU, frame-time, thermal, and battery performance remain unverified.
 - **Files touched**: src/visual/ParticleSwarmRenderer.js, src/visual/ParticleCapabilityRegistry.js, src/main.js, tests/ParticleSwarmRenderer.test.js, tests/ParticleCapabilityRegistry.test.js, docs/PARTICLE_CAPABILITY_REGISTRY.md, docs/PARTICLE_SYSTEM_SPECIFICATION.md
+- **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-29 — Particle-native interface and shared touch mechanics
+- **What changed**: Established a semantic particle-interface model, a batched glyph-particle overlay sharing the production Three.js renderer and frame loop, DOM-backed accessible action identities, and transient touch displacement that recovers independently while swarm formations continue toward their targets. Began converting primary controls and live status text into particle formations.
+- **Why it fits the premise**: Makes particles the visible interface material while preserving the organism's canonical state, action meaning, and accessible interaction paths. The renderer remains a projection; it does not become a second source of identity or a second animation owner.
+- **Files touched**: src/visual/ParticleInterface.js, src/visual/ParticleSwarmController.js, src/visual/ParticleSwarmRenderer.js, src/main.js, src/style.css, tests/ParticleInterface.test.js, tests/ParticleSwarmController.test.js, tests/ParticleSwarmRenderer.test.js, docs/PARTICLE_NATIVE_INTERFACE.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: GPT-6 (OpenAI)

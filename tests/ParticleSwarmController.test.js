@@ -501,3 +501,38 @@ test('feature palette editing validates particle and concrete feature addresses'
     { at: 0.5, color: '#fff000' }, { at: 0.5, color: '#000000' }
   ]), /unique, ascending/);
 });
+
+
+test('touch impulses are local and recover while a new formation continues converging', () => {
+  const template = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'touch', template, count: 2 }],
+    formation: { type: 'points', points: new Float32Array([0, 0, 0, 3, 0, 0]) },
+    connection: { enabled: false },
+    breathing: { amplitude: 0, frequency: 0 }
+  });
+  const affected = swarm.applyTouchImpulseAt({ x: 0, y: 0, z: 0 }, 0.5, 18);
+  assert.equal(affected, 1);
+  assert.ok(Math.hypot(swarm.touchVelocities[0], swarm.touchVelocities[1], swarm.touchVelocities[2]) > 0);
+  assert.equal(Math.hypot(swarm.touchVelocities[3], swarm.touchVelocities[4], swarm.touchVelocities[5]), 0);
+
+  swarm.setGroupFormationFromPoints('touch', new Float32Array([2, 0, 0, 5, 0, 0]), {
+    duration: 0.45, timeSeconds: 0
+  });
+  for (let frame = 1; frame <= 180; frame += 1) swarm.update(frame / 60);
+  assert.ok(Math.abs(swarm.positions[0] - 2) < 1e-5);
+  assert.ok(Math.abs(swarm.renderPositions[0] - 2) < 0.03);
+  assert.ok(Math.abs(swarm.renderPositions[1]) < 0.03);
+  assert.ok(Math.abs(swarm.touchOffsets[0]) < 0.03);
+});
+
+test('touch impulse input rejects invalid geometry without mutating buffers', () => {
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'touch', template: makeTemplates().orb, count: 1 }],
+    connection: { enabled: false }
+  });
+  const before = swarm.touchVelocities.slice();
+  assert.equal(swarm.applyTouchImpulseAt({ x: NaN, y: 0, z: 0 }, 1, 1), 0);
+  assert.equal(swarm.applyTouchImpulseAt({ x: 0, y: 0, z: 0 }, 0, 1), 0);
+  assert.deepEqual(swarm.touchVelocities, before);
+});

@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ParticleInterface } from '../src/visual/ParticleInterface.js';
+
+function fakeElement({ left = 10, top = 20, width = 100, height = 40, text = 'Open' } = {}) {
+  const attributes = new Map();
+  const classes = new Set();
+  return {
+    textContent: text,
+    onclick: null,
+    disabled: false,
+    tabIndex: 0,
+    dataset: {},
+    classList: {
+      add: (name) => classes.add(name),
+      remove: (name) => classes.delete(name)
+    },
+    hasAttribute: (name) => attributes.has(name),
+    setAttribute: (name, value) => attributes.set(name, value),
+    getAttribute: (name) => attributes.get(name),
+    getClientRects: () => [1],
+    getBoundingClientRect: () => ({
+      x: left, y: top, left, top, width, height,
+      right: left + width, bottom: top + height
+    })
+  };
+}
+
+test('registers stable semantic controls and exposes accessible bounds', () => {
+  const ui = new ParticleInterface();
+  const element = fakeElement({ text: 'Open compass' });
+  const descriptor = ui.registerControl({
+    id: 'navigation.compass', label: 'Open compass', element
+  });
+  assert.equal(descriptor.role, 'button');
+  assert.equal(descriptor.label, 'Open compass');
+  assert.equal(element.getAttribute('aria-label'), 'Open compass');
+  assert.equal(element.dataset.particleInterfaceId, 'navigation.compass');
+  assert.equal(ui.hitTest(20, 30).id, 'navigation.compass');
+  assert.equal(ui.hitTest(200, 200), null);
+});
+
+test('routes DOM and spatial activation through the same semantic action', () => {
+  const ui = new ParticleInterface();
+  const element = fakeElement();
+  let activations = 0;
+  element.onclick = () => { activations += 1; };
+  ui.registerControl({ id: 'action.open', label: 'Open', element });
+  element.onclick({ type: 'click' });
+  assert.equal(activations, 1);
+  assert.equal(ui.activateAt(20, 30), 'action.open');
+  assert.equal(activations, 2);
+});
+
+test('disabled controls cannot be activated or hit-tested', () => {
+  const ui = new ParticleInterface();
+  const element = fakeElement();
+  let activations = 0;
+  ui.registerControl({
+    id: 'action.disabled', label: 'Disabled', element,
+    onActivate: () => { activations += 1; }
+  });
+  ui.setDisabled('action.disabled', true);
+  assert.equal(ui.activate('action.disabled'), false);
+  assert.equal(ui.hitTest(20, 30), null);
+  assert.equal(activations, 0);
+});
+
+test('status text is displayable but never activated as a button', () => {
+  const ui = new ParticleInterface();
+  const element = fakeElement({ text: '3 shapes' });
+  const status = ui.registerControl({
+    id: 'status.shape-count', label: '3 shapes',
+    displayText: '3 shapes', role: 'status', element
+  });
+  assert.equal(status.role, 'status');
+  assert.equal(ui.activate(status.id), false);
+  assert.equal(ui.accessibleSnapshot().length, 1);
+});
+
+test('unregister restores the original click handler and removes particle identity', () => {
+  const ui = new ParticleInterface();
+  const element = fakeElement();
+  const original = () => {};
+  element.onclick = original;
+  ui.registerControl({ id: 'action.remove', label: 'Remove', element });
+  assert.equal(ui.unregisterControl('action.remove'), true);
+  assert.equal(element.onclick, original);
+  assert.equal(element.dataset.particleInterfaceId, undefined);
+  assert.equal(ui.unregisterControl('action.remove'), false);
+});

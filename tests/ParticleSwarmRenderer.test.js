@@ -144,3 +144,20 @@ test('renderer runs local neighbor coordination at a bounded cadence', () => {
   assert.ok(bridge.lastCoordinationSeconds > firstCoordination);
   bridge.dispose();
 });
+
+
+test('renderer projects transient touch offsets without mutating canonical positions', () => {
+  const controller = makeController();
+  const parent = new THREE.Group();
+  const bridge = new ParticleSwarmRenderer({ controller, parent });
+  const { instance, handle } = bridge.handles[0];
+  const offset = instance.index * 3;
+  const canonicalX = controller.positions[offset];
+  controller.applyTouchImpulseAt({
+    x: canonicalX, y: controller.positions[offset + 1], z: controller.positions[offset + 2]
+  }, 0.5, 20);
+  bridge.update(0.016);
+  assert.equal(handle.object.position.x, controller.renderPositions[offset]);
+  assert.notEqual(handle.object.position.x, controller.positions[offset]);
+  bridge.dispose();
+});

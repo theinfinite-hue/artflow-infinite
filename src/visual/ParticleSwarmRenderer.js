@@ -150,10 +150,11 @@ export class ParticleSwarmRenderer {
       const index = instance.index;
       const offset = index * 3;
       const object = handle.object;
+      const positions = this.controller.renderPositions ?? this.controller.positions;
       object.position.set(
-        this.controller.positions[offset],
-        this.controller.positions[offset + 1],
-        this.controller.positions[offset + 2]
+        positions[offset],
+        positions[offset + 1],
+        positions[offset + 2]
       );
       object.scale.set(
         this.controller.scales[offset],

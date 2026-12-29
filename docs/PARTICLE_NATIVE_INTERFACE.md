@@ -1,0 +1,75 @@
+# Particle-Native Interface — Architecture and Development Record
+
+**Priority:** Highest active ArtFlow Infinite development priority  
+**Status:** First interactive vertical slice implemented; CI validation pending.
+
+## Governing premise
+
+The living particle organism is the interface substrate. Particle formations must carry both visible meaning and interaction identity. The goal is not a conventional interface with a particle effect behind it: navigation, labels, buttons, icons, panels, text, controls, and content should progressively become particle formations that users can touch and manipulate.
+
+The interface migration is incremental. Existing DOM controls remain the semantic and accessibility fallback until each particle formation has equivalent keyboard, screen-reader, switch-input, and touch behavior.
+
+## Current architecture
+
+- \`ParticleInterface\` stores stable control IDs, accessible labels, roles, enabled state, DOM bounds, and activation callbacks.
+- \`ParticleInterfaceRenderer\` samples registered control glyphs and maps them to a bounded swarm of glyph-family particles.
+- The glyph swarm uses the existing \`ParticleSwarmController\` and \`ParticleSwarmRenderer\`; it does not create a second particle engine.
+- \`VisualEngine\` owns the only Three.js renderer and animation loop. The 3D organism scene is rendered into the stage viewport; the semantic particle interface is rendered as a transparent orthographic overlay in the same WebGL context.
+- The overlay canvas uses \`pointer-events: none\`. Real DOM controls remain clickable, keyboard accessible, and screen-reader discoverable. Their click handlers are routed through the stable semantic control identity.
+- The first registered surface includes primary transport/panel actions, shape palette, tools, sequencer actions, selection deletion, and live stage status labels.
+
+## Touch and transition invariant
+
+The swarm controller keeps canonical positions and target positions separate from transient \`touchOffsets\` and \`touchVelocities\`.
+
+    renderedPosition = canonicalPosition + touchOffset
+
+A touch impulse affects only nearby particles. The damped spring returns the transient offset toward zero while canonical positions continue their existing transition toward the destination formation. A new target may be assigned during touch recovery without replacing the transient interaction state.
+
+The same controller-level touch mechanism is available to every swarm rendered by \`ParticleSwarmRenderer\`. The production integration now feeds screen-space contact into the interface swarm and world-space contact into the active 3D swarm.
+
+## Accessibility and graceful fallback
+
+- Every registered interactive control has a stable semantic ID and accessible name.
+- The underlying native control remains the action target; the particle overlay does not intercept pointer events.
+- Region-based DOM bounds remain larger and more reliable than individual particle hit points.
+- Status text remains in the accessibility tree.
+- \`prefers-reduced-motion\` retains conventional visible text and removes the glyph source-hiding behavior; interface transitions become immediate.
+- If particle rendering cannot initialize, native controls and their labels remain usable.
+
+## Budgets and ownership
+
+- The initial interface glyph swarm is bounded to 768 particles and rendered in one point-sprite draw call.
+- The renderer is transparent and shares the existing WebGL context.
+- Simulation and renderer updates occur inside \`VisualEngine.animate()\`.
+- No second \`requestAnimationFrame\`, worker, WebGL context, or independent transform owner is introduced.
+- Particle text is sampled from the DOM at layout/text changes, not re-rasterized as a separate per-frame animation.
+
+## Research provenance and transfer limits
+
+The implementation uses the project's existing composable morphology, renderer, and swarm contracts in \`docs/PARTICLE_SYSTEM_SPECIFICATION.md\`.
+
+Research informs future experiments at distinct levels:
+- UAV formation-planning literature motivates assignment and trajectory-crossing metrics during formation changes.
+- Graph-wave and swarm-control literature motivates local coordination experiments.
+- Mean-field swarm models motivate coarse density guidance at larger populations.
+- Wave-optical prime-number work motivates candidate spatial patterns only.
+
+These sources do not establish that a particular layout or coordination algorithm improves interface legibility, touch accuracy, or device performance. Compare against grid and Poisson-disk baselines at equal particle counts. Record legibility, hit-target accuracy, transition error, touch recovery, frame-time median/p95, memory, and device/browser details before making performance or quality claims.
+
+## Acceptance criteria for the next stages
+
+1. Replace the remaining visible text and iconography in the primary navigation and panels with particle formations while retaining accessible labels.
+2. Express control boundaries and hit regions as semantic formations, not individual-particle hit tests.
+3. Add particle-native text runs and longer-form content with deterministic glyph shaping and line wrapping.
+4. Convert sequencer cells, settings, media controls, and selection panels in bounded, reviewable slices.
+5. Add keyboard focus visualization and screen-reader announcements for particle-state changes.
+6. Add visual regression fixtures at mobile and desktop viewports.
+7. Benchmark the same interface on representative Android devices before increasing particle budgets.
+
+## Current limitations
+
+- The current slice particle-renders registered control glyphs; it does not yet replace button surfaces, panel geometry, the sequencer grid, or all application text.
+- Canvas font rasterization varies across browsers and operating systems.
+- The 768-particle glyph budget is an initial engineering bound, not a measured optimum.
+- Android thermal, battery, and sustained frame-time performance remain unverified.
