@@ -4,6 +4,16 @@
 
 A mobile-first evolution of ARTFLOW STUDIO. Full-bleed canvas, multi-shape free-form creation, layerable samples, extendable sequencer, and a new class of companion: forms that invent their own signals the first time they experience the world with you.
 
+## Primary development priority — Particle-native interface
+
+**The living particle organism is the interface substrate, not a decorative background.** Navigation, text, controls, icons, panels, and content are being progressively expressed as semantic particle formations. Those formations share one particle controller and the existing VisualEngine render loop; touch locally displaces particles while the destination formation continues converging.
+
+The current foundation includes a semantic control registry, a batched particle-glyph layer, particle boundaries for controls and major application regions, keyboard-focus feedback, reduced-motion fallback, and shared touch recovery. This is an incremental conversion: native DOM controls remain the accessible action layer while panel geometry, editable text, and media typography continue through development.
+
+- Architecture and current scope: [Particle-native interface](docs/PARTICLE_NATIVE_INTERFACE.md)
+- Attributed research and reproducible experiments: [Particle interface experiment protocol](docs/PARTICLE_INTERFACE_EXPERIMENT_PROTOCOL.md)
+- Community co-development: GitHub issue forms in `.github/ISSUE_TEMPLATE/`
+
 ## Run in 30 seconds
 
 ```bash
@@ -40,10 +50,16 @@ artflow-infinite/
 │   ├── audio/AudioEngine.js
 │   └── visual/
 │       ├── LivingForm.js
-│       └── PrivateLanguage.js
+│       ├── PrivateLanguage.js
+│       ├── ParticleInterface.js
+│       ├── ParticleSwarmController.js
+│       └── ParticleSwarmRenderer.js
 └── docs/
-    ├── DIRECTION.md      ← vision & principles
-    └── DEVELOPMENT.md    ← how to keep building without the original AI session
+    ├── CORE_PREMISE_AND_AI_PROTOCOL.md
+    ├── PARTICLE_NATIVE_INTERFACE.md
+    ├── PARTICLE_INTERFACE_EXPERIMENT_PROTOCOL.md
+    ├── DIRECTION.md
+    └── DEVELOPMENT.md
 ```
 
 ## North-star document (read this first)
