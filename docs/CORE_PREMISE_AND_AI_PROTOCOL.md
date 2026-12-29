@@ -219,3 +219,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Keeps the single shared population requirement explicit and prevents the current incremental interface renderer from being mistaken for the final unified organism architecture.
 - **Files touched**: docs/PARTICLE_NATIVE_INTERFACE.md, README.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-29 — Scope transition refreshes to semantic interface regions
+- **What changed**: Filtered delegated transition-end refreshes through the stable particle-interface registry so unrelated page transitions do not trigger full glyph resampling.
+- **Why it fits the premise**: Keeps the particle overlay synchronized with its own semantic regions while limiting unnecessary work and preserving one frame owner.
+- **Files touched**: src/visual/ParticleInterface.js, docs/PARTICLE_NATIVE_INTERFACE.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GPT-6 (OpenAI)

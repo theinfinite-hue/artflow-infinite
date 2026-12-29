@@ -284,7 +284,11 @@ export class ParticleInterfaceRenderer {
     parent.add(this.points);
 
     this.onResize = () => this.refresh(this.lastTimeSeconds);
-    this.onTransitionEnd = () => this.refresh(this.lastTimeSeconds);
+    this.onTransitionEnd = (event) => {
+      const source = event.target?.closest?.('[data-particle-interface-id]');
+      const id = source?.dataset?.particleInterfaceId;
+      if (id && this.model.controls.has(id)) this.refresh(this.lastTimeSeconds);
+    };
     this.resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(this.onResize);
     this.mutationObserver = typeof MutationObserver === 'undefined' ? null : new MutationObserver(this.onResize);
     this.unsubscribe = model.subscribe(() => this.syncObservers());

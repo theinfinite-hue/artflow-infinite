@@ -16,7 +16,7 @@ The interface migration is incremental. Existing DOM controls remain the semanti
 - The interface glyphs currently use a dedicated `ParticleSwarmController` instance and a specialized batched `THREE.Points` projection. This reuses the shared controller implementation and VisualEngine frame, but the interface group is not yet consolidated into the same typed-array population as every 3D organism swarm.
 - `VisualEngine` owns the only Three.js renderer and animation loop. The 3D organism scene is rendered into the stage viewport; the semantic particle interface is rendered as a transparent orthographic overlay in the same WebGL context.
 - The overlay canvas uses `pointer-events: none`. Real DOM controls remain clickable, keyboard accessible, and screen-reader discoverable. Their click handlers are routed through the stable semantic control identity.
-- Class, style, visibility, ARIA, and completed CSS transitions refresh the same particle projection; active, selected, pressed, and checked states alter particle-boundary intensity and markers.
+- Class, style, visibility, ARIA, and completed transitions on registered interface regions refresh the same particle projection; active, selected, pressed, and checked states alter particle-boundary intensity and markers.
 - The registered surface includes visible text leaves, buttons, links, tools, shape palette, track/sample actions, sequencer controls and cell markers, selection actions, live status labels, and particle outlines for the stage, toolbox, control rack, sequencer, header, and footer. Existing banner, contentinfo, and complementary landmarks are preserved.
 
 ## Touch and transition invariant
