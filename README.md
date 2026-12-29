@@ -6,9 +6,9 @@ A mobile-first evolution of ARTFLOW STUDIO. Full-bleed canvas, multi-shape free-
 
 ## Primary development priority — Particle-native interface
 
-**The living particle organism is the interface substrate, not a decorative background.** Navigation, text, controls, icons, panels, and content are being progressively expressed as semantic particle formations. Those formations share one particle controller and the existing VisualEngine render loop; touch locally displaces particles while the destination formation continues converging.
+**The living particle organism is the interface substrate, not a decorative background.** Navigation, text, controls, icons, panels, and content are being progressively expressed as semantic particle formations. The interface formations share one interface controller and the existing VisualEngine render loop; touch locally displaces particles while the destination formation continues converging.
 
-The current foundation includes a semantic control registry, a batched particle-glyph layer, particle boundaries for controls and major application regions, keyboard-focus feedback, reduced-motion fallback, and shared touch recovery. This is an incremental conversion: native DOM controls remain the accessible action layer while panel geometry, editable text, and media typography continue through development.
+The current foundation includes a semantic control registry, a batched particle-glyph layer, particle boundaries for controls and major application regions, keyboard-focus feedback, reduced-motion fallback, and shared touch recovery. This is an incremental conversion: native DOM controls remain the accessible action layer while panel geometry, editable text, and media typography continue through development. Unifying the interface group with all organism groups into one shared particle population is the next mechanical milestone.
 
 - Architecture and current scope: [Particle-native interface](docs/PARTICLE_NATIVE_INTERFACE.md)
 - Attributed research and reproducible experiments: [Particle interface experiment protocol](docs/PARTICLE_INTERFACE_EXPERIMENT_PROTOCOL.md)

@@ -212,3 +212,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Keeps the particle representation aligned with the visible interface without polling, adding a frame loop, or creating a second renderer.
 - **Files touched**: src/visual/ParticleInterface.js, docs/PARTICLE_NATIVE_INTERFACE.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-29 — Record the remaining shared-population integration milestone
+- **What changed**: Documented that the interface glyphs currently use a dedicated controller instance, corrected the particle budget, and made consolidation of interface and organism groups into one VisualEngine-owned population the first next-stage acceptance criterion.
+- **Why it fits the premise**: Keeps the single shared population requirement explicit and prevents the current incremental interface renderer from being mistaken for the final unified organism architecture.
+- **Files touched**: docs/PARTICLE_NATIVE_INTERFACE.md, README.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GPT-6 (OpenAI)

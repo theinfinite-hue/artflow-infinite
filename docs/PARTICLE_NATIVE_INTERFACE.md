@@ -1,7 +1,7 @@
 # Particle-Native Interface — Architecture and Development Record
 
 **Priority:** Highest active ArtFlow Infinite development priority  
-**Status:** Particle-native shell, region, and live-state boundaries implemented; transition-refresh hook added; latest CI validation pending; device profiling remains pending.
+**Status:** Particle-native shell, region, and live-state boundaries implemented; GitHub CI passed on commit `e3049b1`; device profiling remains pending.
 
 ## Governing premise
 
@@ -13,7 +13,7 @@ The interface migration is incremental. Existing DOM controls remain the semanti
 
 - `ParticleInterface` stores stable control IDs, accessible labels, roles, enabled state, DOM bounds, and activation callbacks.
 - `ParticleInterfaceRenderer` samples registered control glyphs and maps them to a bounded swarm of glyph-family particles.
-- The glyph swarm uses the existing `ParticleSwarmController` and a specialized batched `THREE.Points` projection; it does not create a second particle engine or hundreds of individual mesh draw calls.
+- The interface glyphs currently use a dedicated `ParticleSwarmController` instance and a specialized batched `THREE.Points` projection. This reuses the shared controller implementation and VisualEngine frame, but the interface group is not yet consolidated into the same typed-array population as every 3D organism swarm.
 - `VisualEngine` owns the only Three.js renderer and animation loop. The 3D organism scene is rendered into the stage viewport; the semantic particle interface is rendered as a transparent orthographic overlay in the same WebGL context.
 - The overlay canvas uses `pointer-events: none`. Real DOM controls remain clickable, keyboard accessible, and screen-reader discoverable. Their click handlers are routed through the stable semantic control identity.
 - Class, style, visibility, ARIA, and completed CSS transitions refresh the same particle projection; active, selected, pressed, and checked states alter particle-boundary intensity and markers.
@@ -63,19 +63,21 @@ These sources do not establish that a particular layout or coordination algorith
 
 ## Acceptance criteria for the next stages
 
-1. Replace the remaining visible text and iconography in the primary navigation and panels with particle formations while retaining accessible labels.
-2. Express control boundaries and hit regions as semantic formations, not individual-particle hit tests.
-3. Add particle-native text runs and longer-form content with deterministic glyph shaping and line wrapping.
-4. Convert sequencer cells, settings, media controls, and selection panels in bounded, reviewable slices.
-5. Add keyboard focus visualization and screen-reader announcements for particle-state changes.
-6. Add visual regression fixtures at mobile and desktop viewports.
-7. Benchmark the same interface on representative Android devices before increasing particle budgets.
+1. Consolidate interface and organism groups under one VisualEngine-owned particle population and group registry; renderers may project subsets but must not own independent simulation state.
+2. Replace the remaining visible text and iconography in the primary navigation and panels with particle formations while retaining accessible labels.
+3. Express control boundaries and hit regions as semantic formations, not individual-particle hit tests.
+4. Add particle-native text runs and longer-form content with deterministic glyph shaping and line wrapping.
+5. Convert sequencer cells, settings, media controls, and selection panels in bounded, reviewable slices.
+6. Add keyboard focus visualization and screen-reader announcements for particle-state changes.
+7. Add visual regression fixtures at mobile and desktop viewports.
+8. Benchmark the same interface on representative Android devices before increasing particle budgets.
 
 ## Current limitations
 
 - The current slice particle-renders visible text, control glyphs, and control boundaries; panel geometry, full sequencer-cell behavior, editable form text, and media-content typography remain on the roadmap.
 - Canvas font rasterization varies across browsers and operating systems.
-- The 768-particle glyph budget is an initial engineering bound, not a measured optimum.
+- The 1,536-particle glyph budget is an initial engineering bound, not a measured optimum.
+- The interface glyph group still has a dedicated controller instance; unifying it with every organism group into one shared population is the next mechanical foundation milestone.
 - Android thermal, battery, and sustained frame-time performance remain unverified.
 
 
