@@ -9,9 +9,20 @@ test('starter, palette, drawing, and restored shapes share one registration path
 test('mobile background transitions checkpoint the field',async()=>{const s=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(s,/document\.addEventListener\('visibilitychange',[\s\S]{0,150}document\.visibilityState === 'hidden'[\s\S]{0,80}saveLivingField\(\)/);assert.match(s,/window\.addEventListener\('pagehide', saveLivingField\)/);assert.match(s,/setInterval\(saveLivingField, 30000\)/);});
 test('drawn organism paths survive LivingForm serialization and restoration',()=>{
  const points=[{x:0,y:0,z:0},{x:1,y:2,z:0},{x:2,y:0,z:1}];
- const form=new LivingForm(); form.drawingPoints=points;
- const restored=LivingForm.fromJSON(form.toJSON(),()=>createMesh());
- assert.deepEqual(restored.drawingPoints,points);
+ const form=new LivingForm(); form.id='org_drawing_roundtrip'; form.drawingPoints=points;
+ const previousStorage=globalThis.localStorage;
+ globalThis.localStorage={
+  getItem(key){return key==='artflow-lang-org_drawing_roundtrip'?JSON.stringify({firstSpawn:{signal:'spinBurst',strength:.7,timesUsed:0,lastUsed:0,inventedAt:1700000000000}}):null;},
+  setItem(){}
+ };
+ try {
+  const restored=LivingForm.fromJSON(form.toJSON(),()=>createMesh());
+  assert.deepEqual(restored.drawingPoints,points);
+  assert.equal(restored.id,form.id);
+ } finally {
+  if(previousStorage===undefined) delete globalThis.localStorage;
+  else globalThis.localStorage=previousStorage;
+ }
 });
 test('drawing restoration rebuilds tube geometry instead of a fallback primitive',async()=>{
  const s=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
