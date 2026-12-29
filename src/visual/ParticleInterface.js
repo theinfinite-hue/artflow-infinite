@@ -31,7 +31,7 @@ export class ParticleInterface {
 
   registerControl({
     id, label, displayText = null, role = 'button', element = null,
-    disabled = false, onActivate = null
+    disabled = false, onActivate = null, silent = false
   }) {
     if (typeof id !== 'string' || !id.trim()) throw new TypeError('Control id is required');
     if (typeof label !== 'string' || !label.trim()) throw new TypeError('Accessible label is required');
@@ -65,6 +65,19 @@ export class ParticleInterface {
       if (role === 'status' && !element.hasAttribute?.('role')) {
         element.setAttribute?.('role', 'status');
       }
+      const nativeInteractive = ['BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA']
+        .includes(String(element.tagName || '').toUpperCase());
+      if (ACTION_ROLES.has(role) && !nativeInteractive) {
+        if (!element.hasAttribute?.('role')) element.setAttribute?.('role', role);
+        if (element.tabIndex < 0) element.tabIndex = 0;
+        control.onKeyDown = (event) => {
+          if (event.key === 'Enter' || (role !== 'link' && event.key === ' ')) {
+            event.preventDefault?.();
+            element.click?.();
+          }
+        };
+        element.addEventListener?.('keydown', control.onKeyDown);
+      }
       if (element.dataset) element.dataset.particleInterfaceId = id;
       element.classList?.add('particle-interface-source');
       if (ACTION_ROLES.has(role)) {
@@ -85,11 +98,11 @@ export class ParticleInterface {
       element.addEventListener?.('blur', control.onBlur);
     }
 
-    this.notify();
+    if (!silent) this.notify();
     return this.describe(control);
   }
 
-  unregisterControl(id) {
+  unregisterControl(id, { silent = false } = {}) {
     const control = this.controls.get(id);
     if (!control) return false;
     if (this.focusedId === id) this.focusedId = null;
@@ -99,13 +112,14 @@ export class ParticleInterface {
       }
       control.element.removeEventListener?.('focus', control.onFocus);
       control.element.removeEventListener?.('blur', control.onBlur);
+      control.element.removeEventListener?.('keydown', control.onKeyDown);
       control.element.classList?.remove('particle-interface-source');
       if (control.element.dataset?.particleInterfaceId === id) {
         delete control.element.dataset.particleInterfaceId;
       }
     }
     this.controls.delete(id);
-    this.notify();
+    if (!silent) this.notify();
     return true;
   }
 
@@ -116,6 +130,8 @@ export class ParticleInterface {
     if (control.disabled && this.focusedId === id) this.focusedId = null;
     if (control.element && 'disabled' in control.element) {
       control.element.disabled = control.disabled;
+    } else if (control.element && ACTION_ROLES.has(control.role)) {
+      control.element.setAttribute?.('aria-disabled', String(control.disabled));
     }
     this.notify();
     return true;
@@ -179,7 +195,7 @@ export class ParticleInterfaceRenderer {
   constructor({
     model,
     parent,
-    maxParticles = 768,
+    maxParticles = 1536,
     touchRadius = 24,
     touchStrength = 110
   } = {}) {
@@ -297,32 +313,63 @@ export class ParticleInterfaceRenderer {
     this.canvas.width = width;
     this.canvas.height = height;
     const context = this.context;
+    const sampleStep = Math.max(2, Math.ceil(Math.sqrt((width * height) / 400000)));
     context.clearRect(0, 0, width, height);
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillStyle = getComputedStyle(document.documentElement)
       .getPropertyValue('--accent').trim() || '#37e5ef';
+    context.strokeStyle = context.fillStyle;
 
     for (const control of this.model.controls.values()) {
       const element = control.element;
       const text = control.displayText;
-      if (!element || !text || element.hidden || !element.getClientRects?.().length) continue;
+      if (!element || element.hidden || !element.getClientRects?.().length) continue;
+      let ancestor = element;
+      let hiddenByAncestor = false;
+      while (ancestor && ancestor !== document.body) {
+        const ancestorStyle = getComputedStyle(ancestor);
+        if (ancestorStyle.display === 'none' || ancestorStyle.visibility === 'hidden'
+          || Number(ancestorStyle.opacity) === 0) {
+          hiddenByAncestor = true;
+          break;
+        }
+        ancestor = ancestor.parentElement;
+      }
+      if (hiddenByAncestor) continue;
       const rect = element.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0 || rect.bottom < 0
         || rect.top > height || rect.right < 0 || rect.left > width) continue;
       const style = getComputedStyle(element);
-      context.font = [
-        style.fontStyle || 'normal',
-        style.fontWeight || '600',
-        style.fontSize || '11px',
-        style.fontFamily || 'sans-serif'
-      ].join(' ');
-      context.fillText(
-        text,
-        rect.left + rect.width / 2,
-        rect.top + rect.height / 2,
-        Math.max(2, rect.width - 6)
-      );
+      if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) continue;
+      if (text) {
+        context.font = [
+          style.fontStyle || 'normal',
+          style.fontWeight || '600',
+          style.fontSize || '11px',
+          style.fontFamily || 'sans-serif'
+        ].join(' ');
+        const textX = rect.left + rect.width / 2;
+        const textY = rect.top + rect.height / 2;
+        const maxWidth = Math.max(2, rect.width - 6);
+        context.lineWidth = Math.max(1.2, sampleStep * 0.6);
+        context.strokeText(text, textX, textY, maxWidth);
+        context.fillText(text, textX, textY, maxWidth);
+      }
+      if (ACTION_ROLES.has(control.role)) {
+        context.globalAlpha = 0.42;
+        context.strokeStyle = context.fillStyle;
+        context.lineWidth = Math.max(1.2, sampleStep * 0.6);
+        context.strokeRect(rect.left + 1, rect.top + 1,
+          Math.max(1, rect.width - 2), Math.max(1, rect.height - 2));
+        context.globalAlpha = 1;
+        if (!text) {
+          context.beginPath();
+          context.arc(rect.left + rect.width / 2, rect.top + rect.height / 2,
+            Math.max(1.5, Math.min(3.2, rect.height * 0.14)), 0, Math.PI * 2);
+          context.fill();
+        }
+      }
     }
 
     // Keyboard focus becomes a particle boundary around the whole hit region,
@@ -331,7 +378,7 @@ export class ParticleInterfaceRenderer {
       ? this.model.controls.get(this.model.focusedId) : null;
     const focusedRect = focused?.element?.getBoundingClientRect?.();
     if (focusedRect && !focused.disabled) {
-      context.lineWidth = 1.6;
+      context.lineWidth = Math.max(1.6, sampleStep);
       context.strokeStyle = context.fillStyle;
       context.strokeRect(
         focusedRect.left - 4,
@@ -344,7 +391,6 @@ export class ParticleInterfaceRenderer {
     let samples = [];
     try {
       const pixels = context.getImageData(0, 0, width, height).data;
-      const sampleStep = Math.max(2, Math.ceil(Math.sqrt((width * height) / 400000)));
       for (let y = 0; y < height; y += sampleStep) {
         for (let x = 0; x < width; x += sampleStep) {
           if (pixels[(y * width + x) * 4 + 3] > 80) samples.push({ x, y });

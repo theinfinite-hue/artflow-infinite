@@ -32,6 +32,7 @@ The same controller-level touch mechanism is available to every swarm rendered b
 
 - Every registered interactive control has a stable semantic ID and accessible name.
 - Keyboard focus is reflected as a particle boundary around the control's full semantic hit region.
+- Legacy clickable regions receive button/link semantics, tab order, and Enter/Space activation where appropriate.
 - The underlying native control remains the action target; the particle overlay does not intercept pointer events.
 - Region-based DOM bounds remain larger and more reliable than individual particle hit points.
 - Status text remains in the accessibility tree.
@@ -51,10 +52,10 @@ The same controller-level touch mechanism is available to every swarm rendered b
 The implementation uses the project's existing composable morphology, renderer, and swarm contracts in \`docs/PARTICLE_SYSTEM_SPECIFICATION.md\`.
 
 Research informs future experiments at distinct levels:
-- UAV formation-planning literature motivates assignment and trajectory-crossing metrics during formation changes.
-- Graph-wave and swarm-control literature motivates local coordination experiments.
-- Mean-field swarm models motivate coarse density guidance at larger populations.
-- Wave-optical prime-number work motivates candidate spatial patterns only.
+- UAV formation-planning literature motivates assignment and trajectory-crossing metrics during formation changes: Huang et al. (2021), *On Unmanned Aerial Vehicles Light Show Systems*, DOI [10.3390/app11167687](https://doi.org/10.3390/app11167687).
+- Graph-wave and swarm-control literature motivates local coordination experiments: Origane & Kurabayashi (2022), *Wave-Type Interaction within a Robotic Swarm System*, DOI [10.3390/sym14081578](https://doi.org/10.3390/sym14081578).
+- Mean-field swarm models motivate coarse density guidance at larger populations: Elamvazhuthi & Berman (2020), *Mean-field models in swarm robotics: a survey*, DOI [10.1088/1748-3190/ab49a4](https://doi.org/10.1088/1748-3190/ab49a4).
+- Wave-optical prime-number work motivates candidate spatial patterns only: Petersen et al. (2019), *Simple Wave-Optical Superpositions as Prime Number Sieves*, DOI [10.1103/PhysRevLett.122.090201](https://doi.org/10.1103/PhysRevLett.122.090201).
 
 These sources do not establish that a particular layout or coordination algorithm improves interface legibility, touch accuracy, or device performance. Compare against grid and Poisson-disk baselines at equal particle counts. Record legibility, hit-target accuracy, transition error, touch recovery, frame-time median/p95, memory, and device/browser details before making performance or quality claims.
 

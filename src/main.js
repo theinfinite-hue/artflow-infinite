@@ -1512,20 +1512,30 @@ function attachLivingSystem(visualEngine) {
     });
   };
   const particleInterface = new ParticleInterface();
-  const registerParticleControl = (id, element, role = 'button') => {
-    if (!element || particleInterface.controls.has(id)) return;
-    const label = element.getAttribute('aria-label')
+  const registerParticleControl = (id, element, role = 'button', labelOverride = null) => {
+    if (!element) return false;
+    const existing = particleInterface.controls.get(id);
+    if (existing && (existing.element === element || existing.element?.isConnected)) return false;
+    if (existing) particleInterface.unregisterControl(id, { silent: true });
+    if (element.dataset?.particleInterfaceId) return false;
+    const label = labelOverride || element.getAttribute('aria-label')
       || element.getAttribute('title') || element.textContent?.trim();
-    if (!label) return;
-    particleInterface.registerControl({
-      id,
-      label,
-      displayText: element.textContent?.trim() || label,
-      role,
-      element
-    });
+    if (!label) return false;
+    const displayText = element.textContent?.trim()
+      || (element.classList?.contains('step') ? '' : label);
+    particleInterface.registerControl({ id, label, displayText, role, element, silent: true });
+    return true;
   };
   const registerParticleControls = () => {
+    const appRoot = document.getElementById('app') || document.body;
+    let changed = false;
+    for (const [id, control] of particleInterface.controls) {
+      if (control.element && control.element.isConnected === false) {
+        particleInterface.unregisterControl(id, { silent: true });
+        changed = true;
+      }
+    }
+    const add = (...args) => { changed = registerParticleControl(...args) || changed; };
     for (const [id, selector] of [
       ['transport.play', '#play'], ['transport.record', '#record'],
       ['panel.toggle', '#toggle-panel'], ['display.fullscreen', '#fullscreen'],
@@ -1536,19 +1546,47 @@ function attachLivingSystem(visualEngine) {
       ['sequencer.extend', '#btn-extend'], ['sequencer.clear', '#clear'],
       ['sequencer.generate', '#random'], ['sequencer.toggle', '#toggle-seq'],
       ['selection.delete', '#sel-delete']
-    ]) registerParticleControl(id, document.querySelector(selector));
-    document.querySelectorAll('.shape-grid button').forEach((element, index) => {
-      registerParticleControl('shape.' + (element.dataset.shape || index), element);
+    ]) add(id, appRoot.querySelector(selector));
+    appRoot.querySelectorAll('.shape-grid button').forEach((element, index) => {
+      add('shape.' + (element.dataset.shape || index), element);
     });
-    document.querySelectorAll('.tool-row .tool').forEach((element, index) => {
-      registerParticleControl('tool.' + (element.dataset.tool || index), element);
+    appRoot.querySelectorAll('.tool-row .tool').forEach((element, index) => {
+      add('tool.' + (element.dataset.tool || index), element);
     });
     for (const [id, selector] of [
       ['status.mode', '#mode-label'], ['status.live', '#fps-label'],
       ['status.shape-count', '#shape-count']
-    ]) registerParticleControl(id, document.querySelector(selector), 'status');
+    ]) add(id, appRoot.querySelector(selector), 'status');
+
+    // Extend the same model to all visible action surfaces and text leaves.
+    appRoot.querySelectorAll('button,a,[role="button"],.track-name,.sample-item').forEach((element, index) => {
+      const id = element.id ? 'control.' + element.id
+        : element.dataset.shape ? 'shape.' + element.dataset.shape
+        : element.dataset.tool ? 'tool.' + element.dataset.tool
+        : element.dataset.track !== undefined && element.dataset.step !== undefined
+          ? 'sequencer.step.' + element.dataset.track + '.' + element.dataset.step
+        : element.classList.contains('track-name') ? 'sequencer.track.' + index
+        : element.classList.contains('sample-item') ? 'sample.item.' + index
+        : 'control.element.' + index;
+      add(id, element, element.tagName === 'A' ? 'link' : 'button');
+    });
+    appRoot.querySelectorAll('h1,h2,h3,h4,h5,h6,p,label,small,strong,em,b,i,abbr,code,cite,span,li,dt,dd,summary,legend,output,.section-label').forEach((element, index) => {
+      const tag = element.tagName.toLowerCase();
+      const blockText = /^h[1-6]$/.test(tag) || ['p', 'li', 'dt', 'dd', 'summary', 'legend', 'output'].includes(tag);
+      if (element.dataset?.particleInterfaceId
+        || element.closest('button,a,[role="button"],.track-name,.sample-item')
+        || (element.children.length > 0 && tag !== 'label' && !blockText)
+        || (tag !== 'label' && element.closest('label'))
+        || (tag === 'label' && element.querySelector('input,textarea,select'))
+        || (blockText && element.querySelector('button,a,input,select,textarea,[role="button"]'))) return;
+      const label = element.textContent?.trim();
+      if (!label) return;
+      const role = /^h[1-6]$/.test(tag) ? 'heading'
+        : (element.classList.contains('status') || element.hasAttribute('aria-live') ? 'status' : 'text');
+      add('text.' + (element.id || tag + '.' + index), element, role, label);
+    });
+    if (changed) particleInterface.notify();
   };
-  registerParticleControls();
 
   // Late-created actions join the same semantic registry.
   visualEngine.particleInterfaceObserver = new MutationObserver(registerParticleControls);

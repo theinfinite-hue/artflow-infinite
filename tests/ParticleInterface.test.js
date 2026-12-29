@@ -8,10 +8,12 @@ function fakeElement({ left = 10, top = 20, width = 100, height = 40, text = 'Op
   const listeners = new Map();
   return {
     textContent: text,
+    tagName: 'DIV',
     onclick: null,
     disabled: false,
-    tabIndex: 0,
+    tabIndex: -1,
     dataset: {},
+    click() { this.onclick?.({ type: 'click' }); },
     classList: {
       add: (name) => classes.add(name),
       remove: (name) => classes.delete(name)
@@ -27,7 +29,7 @@ function fakeElement({ left = 10, top = 20, width = 100, height = 40, text = 'Op
     removeEventListener: (type, handler) => {
       listeners.set(type, (listeners.get(type) ?? []).filter((item) => item !== handler));
     },
-    dispatch: (type) => (listeners.get(type) ?? []).forEach((handler) => handler()),
+    dispatch: (type, event = {}) => (listeners.get(type) ?? []).forEach((handler) => handler(event)),
     getClientRects: () => [1],
     getBoundingClientRect: () => ({
       x: left, y: top, left, top, width, height,
@@ -111,4 +113,31 @@ test('keyboard focus is exposed as semantic state for particle-boundary renderin
   element.dispatch('blur');
   assert.equal(ui.focusedId, null);
   assert.equal(ui.accessibleSnapshot()[0].focused, false);
+});
+
+
+test('non-native clickable controls receive keyboard activation semantics', () => {
+  const ui = new ParticleInterface();
+  const element = fakeElement();
+  let activations = 0;
+  ui.registerControl({
+    id: 'sequencer.track.kick', label: 'Kick track', element,
+    onActivate: () => { activations += 1; }
+  });
+  assert.equal(element.getAttribute('role'), 'button');
+  assert.equal(element.tabIndex, 0);
+  element.dispatch('keydown', { key: 'Enter', preventDefault() {} });
+  element.dispatch('keydown', { key: ' ', preventDefault() {} });
+  assert.equal(activations, 2);
+});
+
+test('semantic registration can batch updates without notifying render subscribers per node', () => {
+  const ui = new ParticleInterface();
+  let notifications = 0;
+  ui.subscribe(() => { notifications += 1; });
+  ui.registerControl({ id: 'text.one', label: 'One', role: 'text', silent: true });
+  ui.registerControl({ id: 'text.two', label: 'Two', role: 'text', silent: true });
+  assert.equal(notifications, 0);
+  ui.notify();
+  assert.equal(notifications, 1);
 });

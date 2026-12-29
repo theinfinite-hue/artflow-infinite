@@ -170,3 +170,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Extends particle-native interaction to keyboard navigation while preserving familiar focus behavior and accessible control semantics.
 - **Files touched**: src/visual/ParticleInterface.js, tests/ParticleInterface.test.js, docs/PARTICLE_NATIVE_INTERFACE.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-29 — Expand particle-native coverage across the application shell
+- **What changed**: Extended semantic registration to visible text leaves, buttons, links, tools, track/sample actions, and sequencer cells; added particle outlines/markers for control regions; added keyboard activation semantics for non-native clickable controls; batched model updates and stale-node cleanup to keep dynamic UI registration bounded.
+- **Why it fits the premise**: Moves particle rendering from a handful of primary labels toward the full application shell while preserving action routing, reliable regions, and accessible native fallbacks.
+- **Files touched**: src/visual/ParticleInterface.js, src/main.js, tests/ParticleInterface.test.js, docs/PARTICLE_NATIVE_INTERFACE.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GPT-6 (OpenAI)
