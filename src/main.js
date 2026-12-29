@@ -1356,11 +1356,8 @@ window.addEventListener('DOMContentLoaded', () => {
   runIntro();
 });
 
-window.addEventListener('beforeunload', () => {
-  saveLivingField();
-  if (state.playing) clearInterval(timer);
-  if (living.saveTimer) clearInterval(living.saveTimer);
-});
+// The hidden-state and pagehide checkpoints are the persistence path.
+// Avoid an unconditional beforeunload listener so the page remains bfcache-eligible.
 
 // ─────────────────────────────────────────────────────────────
 // Living Forms integration (the unheard-of direction)
