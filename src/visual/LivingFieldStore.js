@@ -1,6 +1,6 @@
 const PRIMARY_KEY='artflow-living-field', BACKUP_KEY='artflow-living-field-backup';
 const SCHEMA='artflow-organism-field-v2', LEGACY_SCHEMA='artflow-organism-field-v1';
-const VALID_TYPES=new Set(['metatron','flower','icosahedron','torus','merkabah','hypercube','drawing']);
+const VALID_TYPES=new Set(['metatron','flower','icosahedron','torus','merkabah','hypercube','sphere','box','octahedron','particles','drawing']);
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
 function validateRecord(r,i){
  const fail=s=>{throw new TypeError(`Living Field record ${i}: ${s}`);};
@@ -17,6 +17,10 @@ function validateRecord(r,i){
  if(r.lineage!==undefined&&(!Array.isArray(r.lineage)||r.lineage.length>1000))fail('invalid lineage');
  for(const k of ['color1','color2'])if(r[k]!==undefined&&(typeof r[k]!=='string'||r[k].length>64))fail('invalid '+k);
  if(r.position!==undefined&&r.position!==null){const p=r.position;if(!p||!finite(p.x)||!finite(p.y)||!finite(p.z))fail('invalid position');}
+ if(r.drawingPoints!==undefined&&r.drawingPoints!==null){
+  if(r.type!=='drawing'||!Array.isArray(r.drawingPoints)||r.drawingPoints.length<3||r.drawingPoints.length>4096)fail('invalid drawing geometry');
+  if(!r.drawingPoints.every(p=>p&&finite(p.x)&&finite(p.y)&&finite(p.z)))fail('invalid drawing point');
+ }
  return r;
 }
 export function decodeLivingField(raw){

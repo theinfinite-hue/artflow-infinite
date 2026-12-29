@@ -316,6 +316,17 @@ class LegacyAudioEngine {
 // ─────────────────────────────────────────────────────────────
 let shapeIdCounter = 1;
 
+function createDrawingMesh(points, color, brightness) {
+  const path = points.map((point) => new THREE.Vector3(point.x, point.y, point.z));
+  const curve = new THREE.CatmullRomCurve3(path, true);
+  const tube = new THREE.Mesh(
+    new THREE.TubeGeometry(curve, Math.min(120, path.length * 2), 0.04, 6, true),
+    new THREE.MeshBasicMaterial({ color, wireframe: false, transparent: true, opacity: brightness })
+  );
+  tube.userData = { type: 'drawing', id: shapeIdCounter++, name: 'drawing', reactive: true };
+  return tube;
+}
+
 function createShapeMesh(type, color1, color2, brightness) {
   const group = new THREE.Group();
   group.userData = { type, id: shapeIdCounter++, name: type, reactive: true };
@@ -488,18 +499,22 @@ class VisualEngine {
     return true;
   }
 
-  addShape(type) {
-    const c1 = new THREE.Color(state.primaryColor);
-    const c2 = new THREE.Color(state.secondaryColor);
-    const mesh = createShapeMesh(type, c1, c2, state.brightness);
+  addShape(type, savedRecord = null) {
+    const c1 = new THREE.Color(savedRecord?.color1 || state.primaryColor);
+    const c2 = new THREE.Color(savedRecord?.color2 || state.secondaryColor);
+    const hasDrawingPath = type === 'drawing' && Array.isArray(savedRecord?.drawingPoints);
+    const mesh = hasDrawingPath
+      ? createDrawingMesh(savedRecord.drawingPoints, c1, state.brightness)
+      : createShapeMesh(type, c1, c2, state.brightness);
     this.root.add(mesh);
     const entry = {
       id: mesh.userData.id,
       mesh,
       type,
       baseScale: mesh.scale.x,
-      color1: state.primaryColor,
-      color2: state.secondaryColor
+      color1: savedRecord?.color1 || state.primaryColor,
+      color2: savedRecord?.color2 || state.secondaryColor,
+      drawingPoints: hasDrawingPath ? savedRecord.drawingPoints : null
     };
     this.shapes.push(entry);
     state.shapes = this.shapes;
@@ -690,7 +705,8 @@ class VisualEngine {
       type: 'drawing',
       baseScale: 1,
       color1: state.primaryColor,
-      color2: state.secondaryColor
+      color2: state.secondaryColor,
+      drawingPoints: this.drawingPoints.map((point) => ({ x: point.x, y: point.y, z: point.z }))
     };
     this.shapes.push(entry);
     this.registerLivingShape?.(entry);
@@ -1388,6 +1404,7 @@ function attachLivingSystem(visualEngine) {
     form.mesh = entry.mesh;
     entry.mesh.scale.setScalar(form.baseScale);
     entry.color1 = form.color1; entry.color2 = form.color2; entry.baseScale = form.baseScale;
+    form.drawingPoints = entry.drawingPoints || form.drawingPoints || null;
     let materialIndex = 0;
     entry.mesh.traverse((object) => {
       if (object.material?.color) object.material.color.set(materialIndex++ % 2 === 0 ? form.color1 : form.color2);
