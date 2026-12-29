@@ -511,7 +511,7 @@ class VisualEngine {
       const rect = label.getBoundingClientRect();
       const hostRect = this.host.getBoundingClientRect();
       const style = getComputedStyle(label);
-      context.font = style.font || '9px monospace';
+      context.font = `${style.fontSize || '9px'} ${style.fontFamily || 'monospace'}`;
       context.textBaseline = 'top';
       context.textAlign = 'left';
       context.fillStyle = style.color === 'rgba(0, 0, 0, 0)' ? '#37e5ef' : style.color;

@@ -27,6 +27,12 @@ The base state follows its current formation target while retaining a low-amplit
 
 The runtime uses fixed-size typed arrays: basePositions, targetPositions, velocities, touchOffsets, touchVelocities, renderer-facing positions, and stable per-particle phases. No allocations are required in the per-particle update loop. Delta time is clamped to 50 ms to avoid large catch-up impulses after mobile suspension.
 
+## First particle-native display slice
+
+The stage's live status strip is the first production interface text rendered by the shared particle population. The renderer samples the existing accessible text labels into a small offscreen canvas, maps those pixels into camera-space targets, and assigns them to a reserved range of the same particle field. The remaining particles continue to provide the living background field. A mutation observer refreshes the target glyphs when status text changes; resize recalculates the mapping. The source text stays in the accessibility tree, and reduced-motion preference keeps the conventional visible text.
+
+This is an incremental migration slice, not a claim that all interface text or controls have been converted. The sampling/mapping code is deterministic after pixel sampling; browser font rasterization can vary by platform. Future work must add cross-device glyph fixtures and compare readability, particle count, and frame-time cost before converting longer text or dense controls.
+
 ## Semantic interface contract
 
 A control is registered by stable ID, accessible label, semantic role, 3D center, hit radius, enabled state, and optional activation callback. Hit testing is region-based, not particle-by-particle; users should never need to tap a tiny moving point. accessibleSnapshot() exposes role, name, disabled state, keyboard tab order, and region bounds for future DOM, screen-reader, keyboard, and switch adapters.
