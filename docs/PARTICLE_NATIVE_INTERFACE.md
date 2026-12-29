@@ -1,7 +1,7 @@
 # Particle-Native Interface — Architecture and Development Record
 
 **Priority:** Highest active ArtFlow Infinite development priority  
-**Status:** Application-shell text, control, and region-boundary conversion implemented; latest GitHub CI validation pending; device profiling remains pending.
+**Status:** Application-shell text, control, and region-boundary conversion implemented; GitHub CI passed; device profiling remains pending.
 
 ## Governing premise
 

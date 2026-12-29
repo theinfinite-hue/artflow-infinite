@@ -300,7 +300,11 @@ export class ParticleInterfaceRenderer {
       if (!element) continue;
       this.resizeObserver?.observe(element);
       this.mutationObserver?.observe(element, {
-        subtree: true, childList: true, characterData: true
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['class', 'style', 'hidden', 'aria-pressed', 'aria-selected', 'aria-checked']
       });
     }
     this.refresh(this.lastTimeSeconds);
@@ -358,17 +362,22 @@ export class ParticleInterfaceRenderer {
         context.fillText(text, textX, textY, maxWidth);
       }
       if (ACTION_ROLES.has(control.role) || control.role === 'region' || control.role === 'surface') {
-        context.globalAlpha = 0.42;
+        const activeVisual = element.matches?.('.active,.on,.selected,.is-active,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]') ?? false;
+        context.globalAlpha = activeVisual ? 0.95 : 0.42;
         context.strokeStyle = context.fillStyle;
         context.lineWidth = Math.max(1.2, sampleStep * 0.6);
         context.strokeRect(rect.left + 1, rect.top + 1,
           Math.max(1, rect.width - 2), Math.max(1, rect.height - 2));
         context.globalAlpha = 1;
         if (!text && ACTION_ROLES.has(control.role)) {
+          context.globalAlpha = activeVisual ? 1 : 0.48;
           context.beginPath();
           context.arc(rect.left + rect.width / 2, rect.top + rect.height / 2,
-            Math.max(1.5, Math.min(3.2, rect.height * 0.14)), 0, Math.PI * 2);
+            activeVisual ? Math.max(2.4, Math.min(3.8, rect.height * 0.17))
+              : Math.max(1.5, Math.min(2.6, rect.height * 0.12)),
+            0, Math.PI * 2);
           context.fill();
+          context.globalAlpha = 1;
         }
       }
     }

@@ -184,3 +184,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: Extends particle construction from glyphs and button boundaries to the major spatial regions of the application without changing their semantic ownership.
 - **Files touched**: src/visual/ParticleInterface.js, src/main.js, tests/ParticleInterface.test.js, docs/PARTICLE_NATIVE_INTERFACE.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-29 — Reactive particle control states
+- **What changed**: Particle surface rendering now observes active, selected, pressed, and checked states and changes boundary intensity and marker size within the same batched point field. Class, style, visibility, and ARIA state mutations refresh the particle projection.
+- **Why it fits the premise**: The particle interface now communicates not only labels and spatial boundaries but also live control state, without introducing a parallel state engine or render loop.
+- **Files touched**: src/visual/ParticleInterface.js, docs/PARTICLE_NATIVE_INTERFACE.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GPT-6 (OpenAI)
