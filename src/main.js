@@ -5,6 +5,7 @@ import { ParticleSwarmController } from "./visual/ParticleSwarmController.js";
 import { ParticleSwarmRenderer } from "./visual/ParticleSwarmRenderer.js";
 import { createDefaultParticleTemplateSet } from "./visual/ParticleTemplateCatalog.js";
 import { getParticleFeatureAddresses } from "./visual/ParticleSystemSpec.js";
+import { readLivingField, writeLivingField } from "./visual/LivingFieldStore.js";
 
 // ─────────────────────────────────────────────────────────────
 // Utilities
@@ -545,6 +546,7 @@ class VisualEngine {
     state.selectedId = null;
     $('selection-hud').hidden = true;
     this.updateShapeCount();
+    this.persistLivingField?.();
     uiSound.click();
     haptic(25);
   }
@@ -561,6 +563,8 @@ class VisualEngine {
     if (!s) return;
     s.color1 = c1;
     s.color2 = c2 || c1;
+    const livingForm = this.livingFormsByShapeId?.get(s.id);
+    if (livingForm) { livingForm.color1 = c1; livingForm.color2 = c2 || c1; }
     const col1 = new THREE.Color(c1);
     const col2 = new THREE.Color(c2 || c1);
     let i = 0;
@@ -569,6 +573,7 @@ class VisualEngine {
         o.material.color = i++ % 2 === 0 ? col1 : col2;
       }
     });
+    this.persistLivingField?.();
     uiSound.tick();
     haptic(10);
   }
@@ -689,6 +694,7 @@ class VisualEngine {
     };
     this.shapes.push(entry);
     this.registerLivingShape?.(entry);
+    this.persistLivingField?.();
     if (this.drawLine) {
       this.root.remove(this.drawLine);
       this.drawLine.geometry.dispose();
@@ -1330,9 +1336,14 @@ async function runIntro() {
       visual = new VisualEngine($('visual-stage'));
       // Attach before seeding so starter organisms receive stable LivingForm owners.
       attachLivingSystem(visual);
-      // seed a couple of starter forms
-      visual.addShape('metatron');
-      visual.addShape('flower');
+      // Restore before seeding. A valid empty field is intentional and stays empty.
+      const restoreStatus = restoreLivingField(visual);
+      if (restoreStatus === 'missing') {
+        visual.addShape('metatron');
+        visual.addShape('flower');
+      } else if (restoreStatus === 'corrupt') {
+        console.warn('[Living] Saved field is invalid; leaving the scene empty to protect recoverable data.');
+      }
       visual.select(null);
       $('rack').classList.add('open');
     }, 100);
@@ -1346,8 +1357,9 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 window.addEventListener('beforeunload', () => {
+  saveLivingField();
   if (state.playing) clearInterval(timer);
-  if (living.interval) clearInterval(living.interval);
+  if (living.saveTimer) clearInterval(living.saveTimer);
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -1359,7 +1371,8 @@ const living = {
   forms: [],          // LivingForm instances, retained for persistence and public API
   cultivate: false,   // autosave mode; simulation always advances in the render loop
   lastCultivateSave: 0,
-  interval: null,
+  saveTimer: null,
+  storageListenersAttached: false,
   autonomyBeforeCultivate: new Map()
 };
 
@@ -1368,15 +1381,19 @@ function attachLivingSystem(visualEngine) {
   if (!visualEngine || visualEngine.__livingAttached) return;
   visualEngine.__livingAttached = true;
   visualEngine.livingFormsByShapeId = new Map();
-  visualEngine.registerLivingShape = (entry) => {
+  visualEngine.registerLivingShape = (entry, savedRecord = null) => {
     if (!entry?.mesh || visualEngine.livingFormsByShapeId.has(entry.id)) return null;
-    const form = new LivingForm({
-      type: entry.type,
-      color1: entry.color1 || state.primaryColor,
-      color2: entry.color2 || state.secondaryColor,
-      mesh: entry.mesh
+    const form = savedRecord ? LivingForm.fromJSON(savedRecord, () => entry.mesh) : new LivingForm({
+      type: entry.type, color1: entry.color1 || state.primaryColor,
+      color2: entry.color2 || state.secondaryColor, mesh: entry.mesh
     });
-    form.baseScale = entry.baseScale || entry.mesh.scale.x || 1;
+    if (living.forms.some((existing) => existing.id === form.id)) throw new Error('Duplicate LivingForm identity: ' + form.id);
+    form.mesh = entry.mesh;
+    entry.color1 = form.color1; entry.color2 = form.color2; entry.baseScale = form.baseScale;
+    let materialIndex = 0;
+    entry.mesh.traverse((object) => {
+      if (object.material?.color) object.material.color.set(materialIndex++ % 2 === 0 ? form.color1 : form.color2);
+    });
     living.forms.push(form);
     if (living.cultivate) {
       living.autonomyBeforeCultivate.set(form.id, form.autonomy);
@@ -1396,18 +1413,26 @@ function attachLivingSystem(visualEngine) {
     if (index >= 0) living.forms.splice(index, 1);
   };
 
-  // When a shape is added through the normal palette, wrap it as LivingForm
+  visualEngine.persistLivingField = saveLivingField;
   const originalAddShape = visualEngine.addShape?.bind(visualEngine);
   if (originalAddShape) {
-    visualEngine.addShape = function(type) {
+    visualEngine.addShape = function(type, savedRecord = null) {
       const entry = originalAddShape(type);
-      if (entry && entry.mesh) {
-        const form = visualEngine.registerLivingShape(entry);
-        if (form) console.log('[Living] New organism born:', form.id, type);
+      if (entry?.mesh) {
+        const form = visualEngine.registerLivingShape(entry, savedRecord);
+        if (form && !savedRecord) { console.log('[Living] New organism born:', form.id, type); saveLivingField(); }
       }
       return entry;
     };
   }
+  if (!living.storageListenersAttached) {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') saveLivingField();
+    });
+    window.addEventListener('pagehide', saveLivingField);
+    living.storageListenersAttached = true;
+  }
+  if (!living.saveTimer) living.saveTimer = setInterval(saveLivingField, 30000);
 
   // Explicit opt-in bridge for the production Three.js scene.
   const createParticleSwarm = (options = {}) => {
@@ -1468,30 +1493,44 @@ function toggleCultivate() {
     });
     living.autonomyBeforeCultivate.clear();
   }
-  if (living.cultivate) {
-    uiSound?.whoosh?.();
-    if (!living.interval) {
-      living.interval = setInterval(() => {
-        if (!living.cultivate) return;
-        if (Date.now() - living.lastCultivateSave > 30000) {
-          saveLivingField();
-          living.lastCultivateSave = Date.now();
-        }
-      }, 1000);
+  if (living.cultivate) uiSound?.whoosh?.();
+}
+
+function restoreLivingField(visualEngine) {
+  const stored = readLivingField(localStorage);
+  if (stored.status === 'missing' || stored.status === 'corrupt' || stored.status === 'unavailable') return stored.status;
+  const created = [];
+  try {
+    for (const record of stored.data.forms) {
+      const entry = visualEngine.addShape(record.type, record);
+      if (!entry?.livingId || !visualEngine.livingFormsByShapeId.has(entry.id)) throw new Error('Unable to register restored organism ' + record.id);
+      created.push(entry);
     }
-  } else if (living.interval) {
-    clearInterval(living.interval);
-    living.interval = null;
+    if (stored.status === 'recovered') saveLivingField();
+    return stored.data.forms.length ? 'restored' : 'empty';
+  } catch (error) {
+    for (const entry of created.reverse()) {
+      visualEngine.unregisterLivingShape(entry);
+      const index = visualEngine.shapes.indexOf(entry);
+      if (index >= 0) visualEngine.shapes.splice(index, 1);
+      visualEngine.root.remove(entry.mesh);
+      entry.mesh.traverse((object) => {
+        object.geometry?.dispose?.();
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        materials.filter(Boolean).forEach((material) => material.dispose?.());
+      });
+    }
+    console.error('[Living] Restore failed without replacing the saved snapshot.', error);
+    return 'corrupt';
   }
 }
 
 function saveLivingField() {
-  const data = {
-    schema: 'artflow-organism-field-v1',
-    savedAt: new Date().toISOString(),
-    forms: living.forms.map(f => f.toJSON())
-  };
-  localStorage.setItem('artflow-living-field', JSON.stringify(data));
+  try {
+    const result = writeLivingField(living.forms.map((form) => form.toJSON()), localStorage);
+    if (!result.ok) console.warn('[Living] Snapshot not saved; previous valid snapshot retained.', result.error);
+    return result.ok;
+  } catch (error) { console.warn('[Living] Snapshot not saved; previous valid snapshot retained.', error); return false; }
 }
 
 function exportOrganism(id) {
@@ -1521,14 +1560,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => {
           if (typeof visual !== 'undefined' && visual) {
             attachLivingSystem(visual);
-            // Restore any previously cultivated field
-            try {
-              const raw = localStorage.getItem('artflow-living-field');
-              if (raw) {
-                const data = JSON.parse(raw);
-                console.log('[Living] Restored field with', data.forms?.length || 0, 'organisms');
-              }
-            } catch (_) {}
+            // Restoration already ran before starter seeding in runIntro.
           }
         }, 400);
       };
