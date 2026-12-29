@@ -191,3 +191,10 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Why it fits the premise**: The particle interface now communicates not only labels and spatial boundaries but also live control state, without introducing a parallel state engine or render loop.
 - **Files touched**: src/visual/ParticleInterface.js, docs/PARTICLE_NATIVE_INTERFACE.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-29 — Attributed research and community co-sourcing infrastructure
+- **What changed**: Added a reproducible particle-interface experiment protocol, expanded the attributed formation-control survey record, and added GitHub issue forms for research proposals and bounded implementation contributions.
+- **Why it fits the premise**: Allows independent contributors to extend particle mechanics and interface coverage while preserving source attribution, falsifiable hypotheses, controlled baselines, accessibility checks, and a shared renderer/controller architecture.
+- **Files touched**: docs/PARTICLE_INTERFACE_EXPERIMENT_PROTOCOL.md, docs/PARTICLE_NATIVE_INTERFACE.md, .github/ISSUE_TEMPLATE/particle-research-proposal.yml, .github/ISSUE_TEMPLATE/particle-native-implementation.yml, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GPT-6 (OpenAI)

@@ -1,7 +1,7 @@
 # Particle-Native Interface — Architecture and Development Record
 
 **Priority:** Highest active ArtFlow Infinite development priority  
-**Status:** Application-shell text, control, and region-boundary conversion implemented; GitHub CI passed; device profiling remains pending.
+**Status:** Particle-native shell, region, and live-state boundaries implemented; CI validation pending for the latest state; device profiling remains pending.
 
 ## Governing premise
 
@@ -52,6 +52,7 @@ The same controller-level touch mechanism is available to every swarm rendered b
 The implementation uses the project's existing composable morphology, renderer, and swarm contracts in `docs/PARTICLE_SYSTEM_SPECIFICATION.md`.
 
 Research informs future experiments at distinct levels:
+- Multi-agent formation-control surveys motivate comparing local, position-based, and behavior-based approaches: Chen et al. (2023), *A Survey of An Intelligent Multi-Agent Formation Control*, DOI [10.3390/app13105934](https://doi.org/10.3390/app13105934).
 - UAV formation-planning literature motivates assignment and trajectory-crossing metrics during formation changes: Huang et al. (2021), *On Unmanned Aerial Vehicles Light Show Systems*, DOI [10.3390/app11167687](https://doi.org/10.3390/app11167687).
 - Graph-wave and swarm-control literature motivates local coordination experiments: Origane & Kurabayashi (2022), *Wave-Type Interaction within a Robotic Swarm System*, DOI [10.3390/sym14081578](https://doi.org/10.3390/sym14081578).
 - Mean-field swarm models motivate coarse density guidance at larger populations: Elamvazhuthi & Berman (2020), *Mean-field models in swarm robotics: a survey*, DOI [10.1088/1748-3190/ab49a4](https://doi.org/10.1088/1748-3190/ab49a4).
@@ -91,3 +92,5 @@ The interface can be advanced through independent, reviewable contributions with
 | Accessibility | Improve focus boundaries, keyboard routing, and reduced-motion fallback | Keyboard-only and screen-reader test record |
 
 Every research contribution must distinguish published evidence, engineering inference, hypothesis, and measured project result. Include negative results. Do not claim a source paper proves an ArtFlow implementation. Preserve the single VisualEngine frame owner, semantic action identity, and DOM accessibility fallback.
+
+Use [the experiment protocol](PARTICLE_INTERFACE_EXPERIMENT_PROTOCOL.md) for reproducible comparisons and the GitHub issue forms in `../.github/ISSUE_TEMPLATE/` to submit research proposals or implementation contributions.
