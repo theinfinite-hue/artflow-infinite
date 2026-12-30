@@ -616,6 +616,23 @@ test('touch impulses can be scoped to one group in a shared population', () => {
 });
 
 
+test('touch impulses can exclude render groups with independent coordinate spaces', () => {
+  const orb = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [
+      { id: 'organism', template: orb, count: 1, formation: { type: 'points', points: [{ x: 0, y: 0, z: 0 }] } },
+      { id: 'interface-glyphs', template: orb, count: 1, formation: { type: 'points', points: [{ x: 0, y: 0, z: 0 }] } }
+    ],
+    connection: { enabled: false }
+  });
+  const affected = swarm.applyTouchImpulseAt(
+    { x: 0, y: 0, z: 0 }, 1, 5, { excludeGroupIds: ['interface-glyphs'] }
+  );
+  assert.equal(affected, 1);
+  assert.notEqual(swarm.touchVelocities[1], 0);
+  assert.equal(swarm.touchVelocities[4], 0);
+});
+
 test('connection settings can be enabled on an existing shared population', () => {
   const swarm = new ParticleSwarmController({
     members: [{ id: 'interface', template: makeTemplates().orb, count: 1 }],
