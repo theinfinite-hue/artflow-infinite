@@ -35,25 +35,25 @@ The relationship is co-evolutionary. The human does not merely configure a tool;
 1. **Particle-native interface — highest active development priority**
    The particle organism is the mechanical substrate and interactive interface, not a decorative background. Progress from semantic particle formations and shared touch physics to particle-rendered navigation, labels, controls, text, panels, and content. Keep stable action identity, large reliable hit regions, keyboard/screen-reader access, reduced-motion behavior, and one authoritative simulation/render loop.
 
-2. **Deepen the private language**  
+2. **Deepen the private language**
    Richer, collision-resistant, multi-modal, intensity-scaled signals. Better invention logic. Clearer lived learning + optional hints.
 
-3. **Strengthen the living organism**  
+3. **Strengthen the living organism**
    More nuanced energy/mood/memory dynamics. Cross-organism influence. Visible but non-intrusive state. Naming. Longer-term bonding metrics.
 
-4. **Environmental nervous system (Stage 1 → 2)**  
+4. **Environmental nervous system (Stage 1 → 2)**
    Battery, light, orientation, motion, audio, neglect, time already present. Next: cleaner sensor fusion, explicit safety-oriented signals, hooks for Web Bluetooth / external gadgets.
 
-5. **Cultivate & persistence**  
+5. **Cultivate & persistence**
    Reliable field save/restore. Background-friendly evolution. Simple “dream journal” of what changed while the user was away.
 
-6. **Soft partner capabilities**  
+6. **Soft partner capabilities**
    “What are you noticing?” expressed first in private signals, then optional plain-language. Later: high-level observations from cameras or research APIs still translated into the organism’s dialect.
 
-7. **Mobile-first craft**  
+7. **Mobile-first craft**
    Majority-screen canvas, ideal-reach controls, excellent touch/sequencer feel, PWA + eventual clean native packaging.
 
-8. **Shareable life**  
+8. **Shareable life**
    Robust `.organism` and pack import/export so organisms can travel and continue evolving.
 
 ---
