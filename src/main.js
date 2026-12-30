@@ -1528,10 +1528,17 @@ function attachLivingSystem(visualEngine) {
         type: 'ring', radius: 2.15, spacing: 0.42
       };
       for (const member of swarmMembers) {
+        if (population.groups.some((group) => group.id === member.id)) continue;
         population.addGroup({
           ...member,
           formation: member.formation ?? defaultFormation
         });
+      }
+      if (controllerOptions.connection) population.setConnection(controllerOptions.connection);
+      if (controllerOptions.color) population.setColorMode(controllerOptions.color);
+      if (controllerOptions.palette) population.setPalette(controllerOptions.palette);
+      if (controllerOptions.breathing) {
+        population.breathing = { ...population.breathing, ...controllerOptions.breathing };
       }
       return population;
     }

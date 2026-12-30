@@ -614,3 +614,20 @@ test('touch impulses can be scoped to one group in a shared population', () => {
   assert.equal(swarm.touchVelocities[1], 0);
   assert.notEqual(swarm.touchVelocities[4], 0);
 });
+
+
+test('connection settings can be enabled on an existing shared population', () => {
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'interface', template: makeTemplates().orb, count: 1 }],
+    connection: { enabled: false }
+  });
+  assert.equal(swarm.coordinator, null);
+  assert.equal(swarm.setConnection({
+    enabled: true, neighborRadius: 1.5, maxNeighbors: 4
+  }), swarm);
+  assert.ok(swarm.coordinator);
+  assert.equal(swarm.connection.neighborRadius, 1.5);
+  assert.equal(swarm.connection.maxNeighbors, 4);
+  swarm.setConnection({ enabled: false });
+  assert.equal(swarm.coordinator, null);
+});

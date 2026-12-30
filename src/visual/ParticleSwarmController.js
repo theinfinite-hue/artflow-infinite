@@ -353,6 +353,28 @@ export class ParticleSwarmController {
    * Buffers grow together; existing controller state and stable IDs are retained.
    * Renderer projections must rebind their typed-array views after this operation.
    */
+
+  setConnection(connection = {}) {
+    if (!connection || typeof connection !== 'object' || Array.isArray(connection)) {
+      throw new TypeError('Connection settings must be an object');
+    }
+    const next = { ...this.connection, ...connection };
+    if (typeof next.enabled !== 'boolean') {
+      throw new TypeError('Connection enabled must be a boolean');
+    }
+    const coordinator = next.enabled ? new ParticleSwarmCoordinator({
+      neighborRadius: next.neighborRadius ?? 1.25,
+      maxNeighbors: next.maxNeighbors ?? 12,
+      separationWeight: next.separationWeight ?? 1,
+      alignmentWeight: next.alignmentWeight ?? 0.8,
+      cohesionWeight: next.cohesionWeight ?? 0.35
+    }) : null;
+    this.connection = next;
+    this.coordinator = coordinator;
+    this.graph = null;
+    return this;
+  }
+
   addGroup(member) {
     const group = normalizeMember(member, this.groups.length);
     if (this.groups.some((item) => item.id === group.id)) {
