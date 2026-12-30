@@ -464,8 +464,7 @@ export class ParticleInterfaceRenderer {
     const start = this.groupStartIndex;
     const positionStart = start * 3;
     const positionEnd = positionStart + this.maxParticles * 3;
-    if (this.positionAttribute.array !== this.controller.renderPositions.subarray(positionStart, positionEnd)
-      && this.positionView?.buffer !== this.controller.renderPositions.buffer) {
+    if (this.positionView?.buffer !== this.controller.renderPositions.buffer) {
       this.positionView = this.controller.renderPositions.subarray(positionStart, positionEnd);
       this.positionAttribute.array = this.positionView;
     }

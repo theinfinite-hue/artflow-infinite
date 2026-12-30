@@ -551,6 +551,7 @@ test('dynamic group registration appends stable particle indices and grows every
     duration: 2, timeSeconds: 0
   });
   swarm.update(0.5);
+  const beforeAppend = swarm.getParticle('orbs:0').position;
   const appended = swarm.addGroup({
     id: 'interface-glyphs',
     template: templates.orb,
@@ -567,7 +568,7 @@ test('dynamic group registration appends stable particle indices and grows every
   });
   assert.equal(swarm.count, 5);
   assert.notEqual(swarm.positions, originalPositions);
-  assert.deepEqual(swarm.getParticle('orbs:0').position, originalFirst);
+  assert.deepEqual(swarm.getParticle('orbs:0').position, beforeAppend);
   assert.equal(swarm.getParticle('interface-glyphs:2').index, 4);
   for (const name of [
     'targetPositions', 'positions', 'touchOffsets', 'touchVelocities',
