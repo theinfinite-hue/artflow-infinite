@@ -569,7 +569,7 @@ test('dynamic group registration appends stable particle indices and grows every
   assert.equal(swarm.count, 5);
   assert.notEqual(swarm.positions, originalPositions);
   assert.deepEqual(swarm.getParticle('orbs:0').position, beforeAppend);
-  assert.equal(swarm.getParticle('interface-glyphs:2').index, 4);
+  assert.equal(swarm.indexById.get('interface-glyphs:2'), 4);
   for (const name of [
     'targetPositions', 'positions', 'touchOffsets', 'touchVelocities',
     'renderPositions', 'scales', 'baseScales'
