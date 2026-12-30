@@ -80,7 +80,7 @@ These sources do not establish that a particular layout or coordination algorith
 - The current slice particle-renders visible text, control glyphs, and control boundaries; panel geometry, full sequencer-cell behavior, editable form text, and media-content typography remain on the roadmap.
 - Canvas font rasterization varies across browsers and operating systems.
 - The 1,536-particle glyph budget is an initial engineering bound, not a measured optimum.
-- Dynamic group registration is append-only. `retireGroup()` tombstones a group and its particle identities without compacting or reusing indices. Retired particles leave touch, coordination, steering, effect, and signal processing; renderer reconciliation disposes their geometry/material handles. The interface projection hides a retired glyph group and restores the accessible DOM text fallback.
+- Dynamic group registration is append-only. `count` remains the high-water capacity/index range, while `activeCount` tracks live particles. `retireGroup()` tombstones a group and its particle identities without compacting or reusing indices. Retired particles leave touch, coordination, steering, effect, and signal processing; renderer reconciliation disposes their geometry/material handles. The interface projection hides a retired glyph group and restores the accessible DOM text fallback.
 - Dynamic renderer reconciliation is bounded by each renderer's particle and vertex budgets. Capacity overflow is reported rather than silently dropping geometry.
 - Coordination is partitioned by semantic connection domain; groups in different coordinate spaces do not exchange neighbor edges or steering.
 - Android thermal, battery, and sustained frame-time performance remain unverified.

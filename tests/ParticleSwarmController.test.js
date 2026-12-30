@@ -687,6 +687,7 @@ test('retiring a group tombstones stable identities and never reuses its indices
   assert.equal(swarm.retireGroup('retire-me'), true);
   assert.equal(swarm.retireGroup('retire-me'), false);
   assert.equal(swarm.count, 3);
+  assert.equal(swarm.activeCount, 1);
   assert.equal(swarm.indexById.get('retire-me:0'), originalIndex);
   assert.equal(swarm.getParticle('retire-me:0').retired, true);
   assert.equal(swarm.getParticle('keep:0').retired, false);
@@ -698,6 +699,7 @@ test('retiring a group tombstones stable identities and never reuses its indices
   assert.throws(() => swarm.setGroupConnectionDomain('retire-me', 'world'), /retired/);
   const appended = swarm.addGroup({ id: 'replacement', template, count: 1 });
   assert.equal(appended.startIndex, 3);
+  assert.equal(swarm.activeCount, 2);
   assert.equal(swarm.indexById.get('replacement:0'), 3);
   assert.throws(() => swarm.retireGroup('missing'), /Unknown swarm group/);
 });
