@@ -631,7 +631,11 @@ class VisualEngine {
     const touchPoint = new THREE.Vector3();
     if (this.raycaster.ray.intersectPlane(touchPlane, touchPoint)) {
       this.particleSwarmRenderer?.controller.applyTouchImpulseAt(
-        touchPoint, 1.25, 12
+        touchPoint, 1.25, 12, {
+          // Interface glyphs live in viewport-pixel coordinates and receive
+          // their own screen-space impulse from ParticleInterfaceRenderer.
+          excludeGroupIds: [this.particleInterfaceRenderer?.groupId ?? 'interface-glyphs']
+        }
       );
     }
     this._activePointerId = e.pointerId;
@@ -673,7 +677,9 @@ class VisualEngine {
       const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
       const point = new THREE.Vector3();
       if (this.raycaster.ray.intersectPlane(plane, point)) {
-        this.particleSwarmRenderer.controller.applyTouchImpulseAt(point, 0.9, 4);
+        this.particleSwarmRenderer.controller.applyTouchImpulseAt(point, 0.9, 4, {
+          excludeGroupIds: [this.particleInterfaceRenderer?.groupId ?? 'interface-glyphs']
+        });
       }
     }
     if (state.tool === 'draw' && this._drawing) this.addDrawPoint(e);
