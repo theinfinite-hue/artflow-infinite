@@ -71,6 +71,8 @@ export class ParticleSwarmRenderer {
     this.controller = controller;
     this.parent = parent;
     this.maxVertexCount = maxVertexCount;
+    this.maxParticles = maxParticles;
+    this.excludedGroupIds = new Set(excludeGroupIds);
     this.colorRefreshInterval = 1 / colorRefreshHz;
     this.coordinationInterval = 1 / coordinationHz;
     this.steeringStrength = steeringStrength;
@@ -78,6 +80,7 @@ export class ParticleSwarmRenderer {
     this.lastCoordinationSeconds = -Infinity;
     this.lastGraphStats = null;
     this.lastColorRefresh = 0;
+    this.materialOptions = materialOptions;
     this.lastTimeSeconds = 0;
     this.disposed = false;
     this.group = new THREE.Group();
@@ -86,26 +89,7 @@ export class ParticleSwarmRenderer {
     this.vertexCount = 0;
 
     try {
-      for (const instance of renderInstances) {
-        const featureColors = controller.getFeatureColors(instance.id, 0);
-        const geometryResult = buildParticleFamilyGeometry({
-          template: instance.template,
-          featureColors
-        });
-        const vertices = geometryResult.body.getAttribute('position')?.count ?? 0;
-        const edgeVertices = geometryResult.edges?.getAttribute('position')?.count ?? 0;
-        if (this.vertexCount + vertices + edgeVertices > maxVertexCount) {
-          geometryResult.body.dispose();
-          geometryResult.edges?.dispose();
-          throw new RangeError('Swarm exceeds the renderer vertex budget');
-        }
-        const handle = createParticleBodyObject(geometryResult, materialOptions);
-        handle.object.userData.particleId = instance.id;
-        handle.object.userData.particleFamily = instance.family;
-        this.group.add(handle.object);
-        this.handles.push({ instance, handle });
-        this.vertexCount += vertices + edgeVertices;
-      }
+      for (const instance of renderInstances) this._appendInstance(instance);
       parent.add(this.group);
       this.update(0);
     } catch (error) {
@@ -114,6 +98,42 @@ export class ParticleSwarmRenderer {
       this.group.removeFromParent();
       throw error;
     }
+  }
+
+
+  _appendInstance(instance) {
+    if (this.handles.length >= this.maxParticles) {
+      throw new RangeError('Swarm exceeds the renderer particle budget');
+    }
+    const geometryResult = buildParticleFamilyGeometry({
+      template: instance.template,
+      featureColors: this.controller.getFeatureColors(instance.id, this.lastTimeSeconds)
+    });
+    const vertices = geometryResult.body.getAttribute('position')?.count ?? 0;
+    const edgeVertices = geometryResult.edges?.getAttribute('position')?.count ?? 0;
+    if (this.vertexCount + vertices + edgeVertices > this.maxVertexCount) {
+      geometryResult.body.dispose();
+      geometryResult.edges?.dispose();
+      throw new RangeError('Swarm exceeds the renderer vertex budget');
+    }
+    const handle = createParticleBodyObject(geometryResult, this.materialOptions ?? {});
+    handle.object.userData.particleId = instance.id;
+    handle.object.userData.particleFamily = instance.family;
+    this.group.add(handle.object);
+    this.handles.push({ instance, handle });
+    this.vertexCount += vertices + edgeVertices;
+    return handle;
+  }
+
+  syncGroups() {
+    if (this.disposed) return false;
+    const renderedIds = new Set(this.handles.map(({ instance }) => instance.id));
+    for (const instance of this.controller.instances) {
+      if (this.excludedGroupIds.has(instance.groupId) || renderedIds.has(instance.id)) continue;
+      this._appendInstance(instance);
+      renderedIds.add(instance.id);
+    }
+    return true;
   }
 
   refreshColors(timeSeconds) {
@@ -141,6 +161,7 @@ export class ParticleSwarmRenderer {
     if (!Number.isFinite(timeSeconds)) throw new TypeError('timeSeconds must be finite');
     if (updateController) this.controller.update(timeSeconds);
     this.lastTimeSeconds = timeSeconds;
+    this.syncGroups();
     if (this.controller.coordinator
       && timeSeconds - this.lastCoordinationSeconds >= this.coordinationInterval) {
       const graph = this.controller.coordinate();

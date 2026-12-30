@@ -225,3 +225,30 @@ test('organism renderer projects only its groups from a shared interface and org
   assert.ok(bridge.handles.every(({ instance }) => instance.groupId !== 'interface-glyphs'));
   bridge.dispose();
 });
+
+
+test('renderer reconciles groups appended after attachment without replacing existing handles', () => {
+  const templates = createDefaultParticleTemplateSet();
+  const first = templates[0];
+  const second = templates[1];
+  const controller = new ParticleSwarmController({
+    members: [{ id: 'first', template: first, count: 1 }],
+    formation: { type: 'ring', radius: 1 }
+  });
+  const parent = new THREE.Group();
+  const bridge = new ParticleSwarmRenderer({
+    controller, parent, maxParticles: 3, maxVertexCount: 50000
+  });
+  const firstHandle = bridge.handles[0];
+  controller.addGroup({
+    id: 'second',
+    template: second,
+    count: 1,
+    formation: { type: 'ring', radius: 1.5 }
+  });
+  assert.equal(bridge.update(0.25), true);
+  assert.equal(bridge.handles.length, 2);
+  assert.equal(bridge.handles[0], firstHandle);
+  assert.equal(bridge.handles[1].instance.id, 'second:0');
+  bridge.dispose();
+});
