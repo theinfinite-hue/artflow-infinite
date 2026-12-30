@@ -434,6 +434,7 @@ class VisualEngine {
     );
     this.interfaceCamera.position.z = 100;
     this.particleInterfaceRenderer = null;
+    this.particlePopulationController = null;
 
     this.controls = new OrbitControls(this.camera, host);
     this.controls.enableDamping = true;
@@ -484,8 +485,12 @@ class VisualEngine {
 
   attachParticleSwarm(controller, options = {}) {
     this.detachParticleSwarm();
+    if (this.particlePopulationController && controller !== this.particlePopulationController) {
+      throw new TypeError('Attach swarm renderers to the VisualEngine shared particle population');
+    }
+    this.particlePopulationController = this.particlePopulationController ?? controller;
     this.particleSwarmRenderer = new ParticleSwarmRenderer({
-      controller,
+      controller: this.particlePopulationController,
       parent: this.root,
       ...options
     });
@@ -504,8 +509,10 @@ class VisualEngine {
     this.particleInterfaceRenderer = new ParticleInterfaceRenderer({
       model,
       parent: this.interfaceScene,
+      controller: this.particlePopulationController,
       ...options
     });
+    this.particlePopulationController = this.particleInterfaceRenderer.controller;
     return this.particleInterfaceRenderer;
   }
 
@@ -1515,6 +1522,19 @@ function attachLivingSystem(visualEngine) {
       template,
       count: countPerFamily
     }));
+    const population = visualEngine.particlePopulationController;
+    if (population) {
+      const defaultFormation = controllerOptions.formation ?? {
+        type: 'ring', radius: 2.15, spacing: 0.42
+      };
+      for (const member of swarmMembers) {
+        population.addGroup({
+          ...member,
+          formation: member.formation ?? defaultFormation
+        });
+      }
+      return population;
+    }
     return new ParticleSwarmController({
       ...controllerOptions,
       members: swarmMembers

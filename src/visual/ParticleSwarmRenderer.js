@@ -34,7 +34,8 @@ export class ParticleSwarmRenderer {
     coordinationHz = 3,
     steeringStrength = 0.004,
     steeringMaxStep = 0.015,
-    materialOptions = {}
+    materialOptions = {},
+    excludeGroupIds = ['interface-glyphs']
   } = {}) {
     if (!controller || !Array.isArray(controller.instances)
       || !(controller.positions instanceof Float32Array)
@@ -58,7 +59,12 @@ export class ParticleSwarmRenderer {
       || !Number.isFinite(steeringMaxStep) || steeringMaxStep <= 0 || steeringMaxStep > 1) {
       throw new RangeError('Steering settings are outside supported limits');
     }
-    if (controller.instances.length > maxParticles) {
+    if (!Array.isArray(excludeGroupIds) || excludeGroupIds.some((id) => typeof id !== 'string')) {
+      throw new TypeError('excludeGroupIds must be an array of group IDs');
+    }
+    const excludedGroups = new Set(excludeGroupIds);
+    const renderInstances = controller.instances.filter((instance) => !excludedGroups.has(instance.groupId));
+    if (renderInstances.length > maxParticles) {
       throw new RangeError('Swarm exceeds the renderer particle budget');
     }
 
@@ -80,7 +86,7 @@ export class ParticleSwarmRenderer {
     this.vertexCount = 0;
 
     try {
-      for (const instance of controller.instances) {
+      for (const instance of renderInstances) {
         const featureColors = controller.getFeatureColors(instance.id, 0);
         const geometryResult = buildParticleFamilyGeometry({
           template: instance.template,

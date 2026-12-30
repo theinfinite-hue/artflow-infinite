@@ -780,12 +780,13 @@ export class ParticleSwarmController {
     this.featureCache.clear();
   }
 
-  applyTouchImpulseAt(position, radius = 1, strength = 1) {
+  applyTouchImpulseAt(position, radius = 1, strength = 1, { groupId = null } = {}) {
     if (!position || ![position.x, position.y, position.z ?? 0, radius, strength].every(Number.isFinite)
       || radius <= 0 || strength < 0) return 0;
     const radiusSq = radius * radius;
     let affected = 0;
     for (const instance of this.instances) {
+      if (groupId && instance.groupId !== groupId) continue;
       const i = instance.index;
       const offset = i * 3;
       const dx = this.renderPositions[offset] - position.x;

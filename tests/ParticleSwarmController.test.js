@@ -597,3 +597,19 @@ test('dynamic group registration rejects duplicate IDs, invalid layouts and unsa
     id: 'orbs', template: orb, count: 1
   }), /Duplicate swarm group/);
 });
+
+
+test('touch impulses can be scoped to one group in a shared population', () => {
+  const orb = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [
+      { id: 'stage', template: orb, count: 1, formation: { type: 'points', points: [{ x: 0, y: 0, z: 0 }] } },
+      { id: 'interface', template: orb, count: 1, formation: { type: 'points', points: [{ x: 0, y: 0, z: 0 }] } }
+    ],
+    connection: { enabled: false }
+  });
+  const affected = swarm.applyTouchImpulseAt({ x: 0, y: 0, z: 0 }, 1, 5, { groupId: 'interface' });
+  assert.equal(affected, 1);
+  assert.equal(swarm.touchVelocities[1], 0);
+  assert.notEqual(swarm.touchVelocities[4], 0);
+});

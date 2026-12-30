@@ -198,7 +198,9 @@ export class ParticleInterfaceRenderer {
     parent,
     maxParticles = 1536,
     touchRadius = 24,
-    touchStrength = 110
+    touchStrength = 110,
+    controller = null,
+    groupId = 'interface-glyphs'
   } = {}) {
     if (!(model instanceof ParticleInterface)) throw new TypeError('A ParticleInterface model is required');
     if (!parent?.isObject3D) throw new TypeError('A Three.js Object3D parent is required');
@@ -233,17 +235,33 @@ export class ParticleInterfaceRenderer {
       scale: { base: 0.65, min: 0.25, max: 0.8, aspect: [1, 1, 1] }
     });
     const initialPoints = new Float32Array(maxParticles * 3);
-    this.controller = new ParticleSwarmController({
-      members: [{ id: 'interface-glyphs', template, count: maxParticles }],
-      formation: { type: 'points', points: initialPoints },
-      palette: [{ at: 0, color: '#37e5ef' }, { at: 1, color: '#37e5ef' }],
-      color: { mode: 'shared', speed: 0, featureSpread: 0, particleVariation: 0 },
-      connection: { enabled: false },
-      breathing: { amplitude: this.reducedMotion ? 0 : 0.025, frequency: 0.55 }
-    });
+    this.groupId = groupId;
+    if (controller) {
+      const registration = controller.addGroup({
+        id: groupId,
+        template,
+        count: maxParticles,
+        formation: { type: 'points', points: initialPoints }
+      });
+      this.groupStartIndex = registration.startIndex;
+      this.controller = controller;
+    } else {
+      this.controller = new ParticleSwarmController({
+        members: [{ id: groupId, template, count: maxParticles, formation: { type: 'points', points: initialPoints } }],
+        formation: { type: 'ring', radius: 0, spacing: 0 },
+        palette: [{ at: 0, color: '#37e5ef' }, { at: 1, color: '#37e5ef' }],
+        color: { mode: 'shared', speed: 0, featureSpread: 0, particleVariation: 0 },
+        connection: { enabled: false },
+        breathing: { amplitude: this.reducedMotion ? 0 : 0.025, frequency: 0.55 }
+      });
+      this.groupStartIndex = 0;
+    }
     // One batched point-sprite draw call keeps the interface glyph field cheap.
     this.geometry = new THREE.BufferGeometry();
-    this.positionAttribute = new THREE.BufferAttribute(this.controller.renderPositions, 3);
+    const positionStart = this.groupStartIndex * 3;
+    const positionEnd = positionStart + maxParticles * 3;
+    this.positionView = this.controller.renderPositions.subarray(positionStart, positionEnd);
+    this.positionAttribute = new THREE.BufferAttribute(this.positionView, 3);
     this.positionAttribute.setUsage(THREE.DynamicDrawUsage);
     this.geometry.setAttribute('position', this.positionAttribute);
     this.sizes = new Float32Array(maxParticles);
@@ -425,7 +443,7 @@ export class ParticleInterfaceRenderer {
       points[i * 3 + 1] = height - sample.y + jitter;
       points[i * 3 + 2] = 0;
     }
-    this.controller.setGroupFormationFromPoints('interface-glyphs', points, {
+    this.controller.setGroupFormationFromPoints(this.groupId, points, {
       duration: this.reducedMotion ? 0 : 0.22,
       timeSeconds: this.lastTimeSeconds
     });
@@ -443,9 +461,17 @@ export class ParticleInterfaceRenderer {
   update(timeSeconds, { updateController = true } = {}) {
     if (this.disposed) return false;
     if (updateController) this.controller.update(timeSeconds);
+    const start = this.groupStartIndex;
+    const positionStart = start * 3;
+    const positionEnd = positionStart + this.maxParticles * 3;
+    if (this.positionAttribute.array !== this.controller.renderPositions.subarray(positionStart, positionEnd)
+      && this.positionView?.buffer !== this.controller.renderPositions.buffer) {
+      this.positionView = this.controller.renderPositions.subarray(positionStart, positionEnd);
+      this.positionAttribute.array = this.positionView;
+    }
     for (let i = 0; i < this.maxParticles; i += 1) {
       this.sizes[i] = 2.5 * Math.min(window.devicePixelRatio || 1, 1.8)
-        * (this.controller.scales[i * 3] / 0.65);
+        * (this.controller.scales[(start + i) * 3] / 0.65);
     }
     this.positionAttribute.needsUpdate = true;
     this.sizeAttribute.needsUpdate = true;
@@ -459,7 +485,7 @@ export class ParticleInterfaceRenderer {
       x: clientX,
       y: (window.innerHeight || 0) - clientY,
       z: 0
-    }, this.touchRadius, this.touchStrength);
+    }, this.touchRadius, this.touchStrength, { groupId: this.groupId });
   }
 
   dispose() {
