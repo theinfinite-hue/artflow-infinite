@@ -1,6 +1,6 @@
 # Particle-Native Interface — Architecture and Development Record
 
-**Priority:** Highest active ArtFlow Infinite development priority  
+**Priority:** Highest active ArtFlow Infinite development priority
 **Status:** Particle-native shell, region, and live-state boundaries implemented; GitHub CI passed on commit `e3049b1`; device profiling remains pending.
 
 ## Governing premise
