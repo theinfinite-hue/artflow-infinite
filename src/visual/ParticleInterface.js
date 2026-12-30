@@ -348,6 +348,15 @@ export class ParticleInterfaceRenderer {
 
   refresh(timeSeconds = this.lastTimeSeconds) {
     if (this.disposed || !this.context) return false;
+    const group = this.controller.groups.find((item) => item.id === this.groupId);
+    if (!group || group.retired) {
+      this.points.visible = false;
+      document.documentElement.classList.remove('particle-interface-active');
+      for (const control of this.model.controls.values()) {
+        control.element?.classList?.remove('particle-interface-source');
+      }
+      return false;
+    }
     this.lastTimeSeconds = Number.isFinite(timeSeconds) ? timeSeconds : this.lastTimeSeconds;
     const width = Math.max(1, window.innerWidth || document.documentElement.clientWidth);
     const height = Math.max(1, window.innerHeight || document.documentElement.clientHeight);
@@ -473,6 +482,14 @@ export class ParticleInterfaceRenderer {
   update(timeSeconds, { updateController = true } = {}) {
     if (this.disposed) return false;
     if (updateController) this.controller.update(timeSeconds);
+    const group = this.controller.groups.find((item) => item.id === this.groupId);
+    if (!group || group.retired) {
+      this.points.visible = false;
+      this.sizes.fill(0);
+      this.positionAttribute.needsUpdate = true;
+      this.sizeAttribute.needsUpdate = true;
+      return true;
+    }
     const start = this.groupStartIndex;
     const positionStart = start * 3;
     const positionEnd = positionStart + this.maxParticles * 3;
@@ -491,7 +508,9 @@ export class ParticleInterfaceRenderer {
   }
 
   applyTouchAt(clientX, clientY) {
-    if (this.disposed || ![clientX, clientY].every(Number.isFinite)) return 0;
+    const group = this.controller.groups.find((item) => item.id === this.groupId);
+    if (this.disposed || !group || group.retired
+      || ![clientX, clientY].every(Number.isFinite)) return 0;
     return this.controller.applyTouchImpulseAt({
       x: clientX,
       y: (window.innerHeight || 0) - clientY,

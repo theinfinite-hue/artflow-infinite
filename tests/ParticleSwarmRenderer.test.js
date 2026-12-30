@@ -252,3 +252,27 @@ test('renderer reconciles groups appended after attachment without replacing exi
   assert.equal(bridge.handles[1].instance.id, 'second:0');
   bridge.dispose();
 });
+
+
+test('renderer releases retired particle resources and reconciles later appended groups', () => {
+  const controller = makeController();
+  const parent = new THREE.Group();
+  const bridge = new ParticleSwarmRenderer({ controller, parent, maxParticles: 8 });
+  const retiredEntry = bridge.handles[0];
+  const retiredObject = retiredEntry.handle.object;
+  const retainedEntry = bridge.handles[1];
+  const originalCount = bridge.vertexCount;
+  assert.equal(controller.retireGroup(retiredEntry.instance.groupId), true);
+  assert.equal(bridge.update(0.25), true);
+  assert.equal(bridge.handles.length, 2);
+  assert.equal(bridge.handles.includes(retiredEntry), false);
+  assert.equal(retiredObject.parent, null);
+  assert.ok(bridge.vertexCount < originalCount);
+  assert.equal(bridge.handles[0], retainedEntry);
+  const template = createDefaultParticleTemplateSet()[0];
+  controller.addGroup({ id: 'new-life', template, count: 1, formation: { type: 'ring', radius: 1 } });
+  bridge.update(0.5);
+  assert.equal(bridge.handles.length, 3);
+  assert.equal(bridge.handles[2].instance.id, 'new-life:0');
+  bridge.dispose();
+});

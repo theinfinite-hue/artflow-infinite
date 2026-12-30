@@ -66,7 +66,7 @@ These sources do not establish that a particular layout or coordination algorith
 
 ## Acceptance criteria for the next stages
 
-1. Add safe group retirement/tombstoning and renderer cleanup while preserving stable particle identities and never reusing retired indices.
+1. Validate group retirement/tombstoning and renderer cleanup on the Android runtime, including repeated retire/append cycles and GPU memory behavior.
 2. Replace the remaining visible text and iconography in the primary navigation and panels with particle formations while retaining accessible labels.
 3. Express control boundaries and hit regions as semantic formations, not individual-particle hit tests.
 4. Add particle-native text runs and longer-form content with deterministic glyph shaping and line wrapping.
@@ -80,7 +80,7 @@ These sources do not establish that a particular layout or coordination algorith
 - The current slice particle-renders visible text, control glyphs, and control boundaries; panel geometry, full sequencer-cell behavior, editable form text, and media-content typography remain on the roadmap.
 - Canvas font rasterization varies across browsers and operating systems.
 - The 1,536-particle glyph budget is an initial engineering bound, not a measured optimum.
-- Dynamic group registration is append-only. Group removal/tombstoning and index reclamation remain future work; stable indices are never compacted or reused.
+- Dynamic group registration is append-only. `retireGroup()` tombstones a group and its particle identities without compacting or reusing indices. Retired particles leave touch, coordination, steering, effect, and signal processing; renderer reconciliation disposes their geometry/material handles. The interface projection hides a retired glyph group and restores the accessible DOM text fallback.
 - Dynamic renderer reconciliation is bounded by each renderer's particle and vertex budgets. Capacity overflow is reported rather than silently dropping geometry.
 - Coordination is partitioned by semantic connection domain; groups in different coordinate spaces do not exchange neighbor edges or steering.
 - Android thermal, battery, and sustained frame-time performance remain unverified.

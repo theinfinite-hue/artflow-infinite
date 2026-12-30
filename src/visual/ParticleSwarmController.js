@@ -306,6 +306,8 @@ export class ParticleSwarmController {
     let cursor = 0;
     for (let groupIndex = 0; groupIndex < this.groups.length; groupIndex += 1) {
       const group = this.groups[groupIndex];
+      group.startIndex = cursor;
+      group.retired = false;
       const layout = group.formation ?? this.formation;
       validateFormation(layout, group.formation ? group.count : (formation.type === 'points' ? total : null));
       for (let localIndex = 0; localIndex < group.count; localIndex += 1) {
@@ -323,6 +325,7 @@ export class ParticleSwarmController {
         this.breathPhaseOffsets[cursor] = hashUnit(id + ':breath', this.seed) * Math.PI * 2;
         const instance = {
           id,
+          retired: false,
           groupId: group.id,
           groupIndex,
           connectionDomain: group.connectionDomain,
@@ -339,6 +342,7 @@ export class ParticleSwarmController {
         this.groupIndexById.set(id, groupIndex);
         cursor += 1;
       }
+      group.endIndex = cursor;
     }
 
     this.coordinator = connection.enabled
@@ -432,6 +436,7 @@ export class ParticleSwarmController {
     const startIndex = previousCount;
     group.startIndex = startIndex;
     group.endIndex = nextCount;
+    group.retired = false;
     this.groups.push(group);
     for (let localIndex = 0; localIndex < group.count; localIndex += 1) {
       const index = startIndex + localIndex;
@@ -450,6 +455,7 @@ export class ParticleSwarmController {
       this.breathPhaseOffsets[index] = hashUnit(id + ':breath', this.seed) * Math.PI * 2;
       const instance = {
         id,
+        retired: false,
         groupId: group.id,
         groupIndex,
         connectionDomain: group.connectionDomain,
@@ -483,12 +489,71 @@ export class ParticleSwarmController {
     };
   }
 
+  /**
+   * Retire a group without compacting the population or reusing its identity.
+   * Indices remain permanent tombstones; active renderers release their GPU handles.
+   */
+  retireGroup(groupId) {
+    const group = this.groups.find((item) => item.id === groupId);
+    if (!group) throw new TypeError('Unknown swarm group: ' + groupId);
+    if (group.retired) return false;
+    group.retired = true;
+    for (const instance of this.instances) {
+      if (instance.groupId !== groupId) continue;
+      instance.retired = true;
+      const index = instance.index;
+      const offset = index * 3;
+      this.targetPositions.set(this.positions.subarray(offset, offset + 3), offset);
+      this.touchOffsets.fill(0, offset, offset + 3);
+      this.touchVelocities.fill(0, offset, offset + 3);
+      this.renderPositions.set(this.positions.subarray(offset, offset + 3), offset);
+      this.scales.fill(0, offset, offset + 3);
+      this.effectScaleMultiplier[index] = 0;
+      this.effectAlpha[index] = 0;
+      this.effectEmission[index] = 0;
+      this.effectPalettePhase[index] = 0;
+      this.effectRotationX[index] = 0;
+      this.effectRotationY[index] = 0;
+      this.effectRotationZ[index] = 0;
+      this.effectMorphAmount[index] = 0;
+      this.effectTrailAmount[index] = 0;
+      this.particlePalettes.delete(instance.id);
+      this.particleFeaturePalettes.delete(instance.id);
+      this.particleColorModes.delete(instance.id);
+      this.particleEffectGraphs.delete(instance.id);
+      this.particleSizeOverrides.delete(instance.id);
+      this.particlePositionOverrides.delete(instance.id);
+    }
+    this.groupEffectGraphs.delete(groupId);
+    this.groupColorModes.delete(groupId);
+    this.signals = this.signals.filter((signal) => {
+      const senderIndex = this.indexById.get(signal.from);
+      const recipientIndex = signal.to === null ? null : this.indexById.get(signal.to);
+      return senderIndex !== undefined && !this.instances[senderIndex].retired
+        && (signal.to === null || (recipientIndex !== undefined
+          && !this.instances[recipientIndex].retired));
+    });
+    if (this.transition) {
+      for (const instance of this.instances) {
+        if (!instance.retired) continue;
+        const offset = instance.index * 3;
+        this.transition.from.set(this.positions.subarray(offset, offset + 3), offset);
+      }
+    }
+    this.graph = null;
+    return true;
+  }
+
   setFormation(formation, { duration = 0, timeSeconds = 0 } = {}) {
     validateFormation(formation, this.count);
     this._validateTransition(duration, timeSeconds);
     this.formation = cloneFormation(formation);
     let cursor = 0;
     for (const group of this.groups) {
+      if (group.retired) {
+        cursor += group.count;
+        continue;
+      }
       const layout = group.formation ?? this.formation;
       for (let localIndex = 0; localIndex < group.count; localIndex += 1) {
         const p = group.formation
@@ -539,6 +604,7 @@ export class ParticleSwarmController {
     const groupIndex = this.groups.findIndex((item) => item.id === groupId);
     if (groupIndex < 0) throw new TypeError('Unknown swarm group: ' + groupId);
     const group = this.groups[groupIndex];
+    if (group.retired) throw new TypeError('Cannot change the formation of a retired swarm group');
     validateFormation(formation, group.count);
     group.formation = cloneFormation(formation);
     let cursor = this.groups.slice(0, groupIndex).reduce((sum, item) => sum + item.count, 0);
@@ -567,6 +633,7 @@ export class ParticleSwarmController {
     this._validateTransition(duration, timeSeconds);
     const index = this.indexById.get(particleId);
     if (index === undefined) throw new TypeError('Unknown particle id: ' + particleId);
+    if (this.instances[index].retired) throw new TypeError('Cannot move a retired particle');
     if (!position || ['x', 'y', 'z'].some((key) => !Number.isFinite(position[key]))) {
       throw new TypeError('Particle position requires finite x, y, and z');
     }
@@ -598,6 +665,7 @@ export class ParticleSwarmController {
     const index = this.indexById.get(particleId);
     if (index === undefined) throw new TypeError('Unknown particle id: ' + particleId);
     const instance = this.instances[index];
+    if (instance.retired) throw new TypeError('Cannot resize a retired particle');
     const size = resolveParticleSize(instance.template, tier);
     instance.sizeTier = tier;
     this.particleSizeOverrides.set(particleId, { tier, size });
@@ -819,7 +887,8 @@ export class ParticleSwarmController {
     const radiusSq = radius * radius;
     let affected = 0;
     for (const instance of this.instances) {
-      if ((groupId && instance.groupId !== groupId) || excludedGroups.has(instance.groupId)) continue;
+      if (instance.retired || (groupId && instance.groupId !== groupId)
+        || excludedGroups.has(instance.groupId)) continue;
       const i = instance.index;
       const offset = i * 3;
       const dx = this.renderPositions[offset] - position.x;
@@ -861,6 +930,7 @@ export class ParticleSwarmController {
     // Transient touch displacement decays independently; canonical formation
     // positions continue converging toward their targets throughout contact.
     for (const instance of this.instances) {
+      if (instance.retired) continue;
       const offset = instance.index * 3;
       for (let axis = 0; axis < 3; axis += 1) {
         const index = offset + axis;
@@ -875,6 +945,7 @@ export class ParticleSwarmController {
     }
     const { amplitude, frequency } = this.breathing;
     for (const instance of this.instances) {
+      if (instance.retired) continue;
       const i = instance.index;
       const offset = i * 3;
       const phase = timeSeconds * frequency * Math.PI * 2 + this.breathPhaseOffsets[i];
@@ -918,6 +989,7 @@ export class ParticleSwarmController {
     }
     const group = this.groups.find((item) => item.id === groupId);
     if (!group) throw new TypeError('Unknown swarm group: ' + groupId);
+    if (group.retired) throw new TypeError('Cannot change the connection domain of a retired swarm group');
     group.connectionDomain = connectionDomain;
     for (const instance of this.instances) {
       if (instance.groupId === groupId) instance.connectionDomain = connectionDomain;
@@ -930,6 +1002,7 @@ export class ParticleSwarmController {
     if (!this.coordinator) return { edges: [], neighbors: new Map(), steering: new Map() };
     const domains = new Map();
     for (const instance of this.instances) {
+      if (instance.retired) continue;
       const domain = instance.connectionDomain ?? 'world';
       if (!domains.has(domain)) domains.set(domain, []);
       const offset = instance.index * 3;
@@ -967,6 +1040,7 @@ export class ParticleSwarmController {
     const index = this.indexById.get(particleId);
     if (index === undefined) throw new TypeError('Unknown particle id: ' + particleId);
     const instance = this.instances[index];
+    if (instance.retired) throw new TypeError('Cannot read features from a retired particle');
     const group = this.groups[instance.groupIndex];
     const geometry = instance.template.geometry ?? {};
     const featureIds = getParticleFeatureAddresses(instance.family, {
@@ -1093,6 +1167,7 @@ export class ParticleSwarmController {
     }
     if (!this.graph) this.coordinate();
     for (const instance of this.instances) {
+      if (instance.retired) continue;
       const force = this.graph.steering.get(instance.id);
       if (!force) continue;
       const magnitude = Math.hypot(force.x, force.y, force.z);
@@ -1122,6 +1197,7 @@ export class ParticleSwarmController {
     }
     if (!['neighbors', 'group'].includes(scope)) throw new TypeError('Signal scope must be neighbors or group');
     const sender = this.instances[sourceIndex];
+    if (sender.retired) throw new TypeError('Retired particles cannot send signals');
     if (!sender.ports.includes('signal') && !sender.ports.includes('emitter')) {
       throw new TypeError('Sender has no signal or emitter port');
     }
@@ -1147,7 +1223,8 @@ export class ParticleSwarmController {
     const messages = [];
     for (const recipientId of recipientIds) {
       const recipient = this.instances[this.indexById.get(recipientId)];
-      if (!recipient || (!recipient.ports.includes('signal') && !recipient.ports.includes('receiver'))) continue;
+      if (!recipient || recipient.retired
+        || (!recipient.ports.includes('signal') && !recipient.ports.includes('receiver'))) continue;
       if (this.signals.length >= this.maxSignalQueue) {
         this.droppedSignals += 1;
         break;
@@ -1178,9 +1255,15 @@ export class ParticleSwarmController {
     if (index === undefined) return null;
     const instance = this.instances[index];
     const offset = index * 3;
+    if (instance.retired) return {
+      id: instance.id, groupId: instance.groupId, retired: true, index,
+      family: instance.family, templateId: instance.template.id
+    };
     return {
       id: instance.id,
       groupId: instance.groupId,
+      retired: false,
+      index,
       family: instance.family,
       templateId: instance.template.id,
       roles: [...instance.roles],

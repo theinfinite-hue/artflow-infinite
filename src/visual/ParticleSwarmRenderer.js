@@ -63,7 +63,8 @@ export class ParticleSwarmRenderer {
       throw new TypeError('excludeGroupIds must be an array of group IDs');
     }
     const excludedGroups = new Set(excludeGroupIds);
-    const renderInstances = controller.instances.filter((instance) => !excludedGroups.has(instance.groupId));
+    const renderInstances = controller.instances.filter((instance) =>
+      !instance.retired && !excludedGroups.has(instance.groupId));
     if (renderInstances.length > maxParticles) {
       throw new RangeError('Swarm exceeds the renderer particle budget');
     }
@@ -127,9 +128,23 @@ export class ParticleSwarmRenderer {
 
   syncGroups() {
     if (this.disposed) return false;
+    const retained = [];
+    for (const entry of this.handles) {
+      if (!entry.instance.retired) {
+        retained.push(entry);
+        continue;
+      }
+      const { handle } = entry;
+      const bodyVertices = handle.body.geometry.getAttribute('position')?.count ?? 0;
+      const edgeVertices = handle.edges?.geometry.getAttribute('position')?.count ?? 0;
+      handle.dispose();
+      this.vertexCount = Math.max(0, this.vertexCount - bodyVertices - edgeVertices);
+    }
+    this.handles = retained;
     const renderedIds = new Set(this.handles.map(({ instance }) => instance.id));
     for (const instance of this.controller.instances) {
-      if (this.excludedGroupIds.has(instance.groupId) || renderedIds.has(instance.id)) continue;
+      if (instance.retired || this.excludedGroupIds.has(instance.groupId)
+        || renderedIds.has(instance.id)) continue;
       this._appendInstance(instance);
       renderedIds.add(instance.id);
     }
@@ -138,6 +153,7 @@ export class ParticleSwarmRenderer {
 
   refreshColors(timeSeconds) {
     for (const { instance, handle } of this.handles) {
+      if (instance.retired) continue;
       const next = buildParticleFamilyGeometry({
         template: instance.template,
         featureColors: this.controller.getFeatureColors(instance.id, timeSeconds)
@@ -175,6 +191,7 @@ export class ParticleSwarmRenderer {
     }
 
     for (const { instance, handle } of this.handles) {
+      if (instance.retired) continue;
       const index = instance.index;
       const offset = index * 3;
       const object = handle.object;

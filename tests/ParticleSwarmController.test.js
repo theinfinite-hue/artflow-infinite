@@ -671,3 +671,53 @@ test('connection domains prevent links across interface and organism coordinate 
   assert.equal(unified.edges.length, 1);
   assert.deepEqual(unified.neighbors.get('organism:0'), ['interface:0']);
 });
+
+
+test('retiring a group tombstones stable identities and never reuses its indices', () => {
+  const template = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [
+      { id: 'keep', template, count: 1, formation: { type: 'points', points: [{ x: 0, y: 0, z: 0 }] } },
+      { id: 'retire-me', template, count: 2, formation: { type: 'points', points: [{ x: 0.1, y: 0, z: 0 }, { x: 0.2, y: 0, z: 0 }] } }
+    ],
+    connection: { enabled: true, neighborRadius: 1, maxNeighbors: 4 }
+  });
+  const originalIndex = swarm.indexById.get('retire-me:0');
+  assert.equal(swarm.coordinate().edges.length, 3);
+  assert.equal(swarm.retireGroup('retire-me'), true);
+  assert.equal(swarm.retireGroup('retire-me'), false);
+  assert.equal(swarm.count, 3);
+  assert.equal(swarm.indexById.get('retire-me:0'), originalIndex);
+  assert.equal(swarm.getParticle('retire-me:0').retired, true);
+  assert.equal(swarm.getParticle('keep:0').retired, false);
+  assert.equal(swarm.coordinate().edges.length, 0);
+  assert.equal(swarm.applyTouchImpulseAt({ x: 0.1, y: 0, z: 0 }, 1, 10, { groupId: 'retire-me' }), 0);
+  assert.deepEqual(Array.from(swarm.scales.slice(originalIndex * 3, originalIndex * 3 + 3)), [0, 0, 0]);
+  assert.throws(() => swarm.addGroup({ id: 'retire-me', template, count: 1 }), /Duplicate swarm group/);
+  assert.throws(() => swarm.setGroupFormation('retire-me', { type: 'ring' }), /retired/);
+  assert.throws(() => swarm.setGroupConnectionDomain('retire-me', 'world'), /retired/);
+  const appended = swarm.addGroup({ id: 'replacement', template, count: 1 });
+  assert.equal(appended.startIndex, 3);
+  assert.equal(swarm.indexById.get('replacement:0'), 3);
+  assert.throws(() => swarm.retireGroup('missing'), /Unknown swarm group/);
+});
+
+test('retired particles stay frozen while active particles continue transitions', () => {
+  const template = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [
+      { id: 'live', template, count: 1, formation: { type: 'points', points: [{ x: 0, y: 0, z: 0 }] } },
+      { id: 'old', template, count: 1, formation: { type: 'points', points: [{ x: 2, y: 0, z: 0 }] } }
+    ],
+    connection: { enabled: false }
+  });
+  swarm.retireGroup('old');
+  const oldIndex = swarm.getParticle('old:0').index;
+  const oldOffset = oldIndex * 3;
+  const frozen = swarm.positions.slice(oldOffset, oldOffset + 3);
+  swarm.setGroupFormationFromPoints('live', [{ x: 4, y: 0, z: 0 }], { duration: 1, timeSeconds: 0 });
+  for (let time = 0.1; time <= 1; time += 0.1) swarm.update(time);
+  assert.notEqual(swarm.getParticle('live:0').position.x, 0);
+  assert.deepEqual(swarm.positions.slice(oldOffset, oldOffset + 3), frozen);
+  assert.deepEqual(swarm.renderPositions.slice(oldOffset, oldOffset + 3), frozen);
+});
