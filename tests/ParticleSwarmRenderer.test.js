@@ -192,3 +192,36 @@ test('steering can update canonical targets without advancing simulation a secon
   controller.applySteering({ strength: 0.01, maxStep: 0.05, update: false });
   assert.equal(updates, 0);
 });
+
+
+test('organism renderer projects only its groups from a shared interface and organism population', () => {
+  const templates = createDefaultParticleTemplateSet();
+  const glyph = templates.find((template) => template.family === 'glyph')
+    ?? templates[0];
+  const bodies = templates.filter((template) => template !== glyph).slice(0, 3);
+  const controller = new ParticleSwarmController({
+    members: [{
+      id: 'interface-glyphs',
+      template: glyph,
+      count: 8,
+      formation: { type: 'points', points: new Float32Array(24) }
+    }],
+    formation: { type: 'ring', radius: 0, spacing: 0 }
+  });
+  for (const template of bodies) {
+    controller.addGroup({
+      id: 'organism-' + template.family,
+      template,
+      count: 1,
+      formation: { type: 'ring', radius: 1 }
+    });
+  }
+  const parent = new THREE.Group();
+  const bridge = new ParticleSwarmRenderer({
+    controller, parent, maxParticles: 3, maxVertexCount: 50000
+  });
+  assert.equal(controller.count, 11);
+  assert.equal(bridge.handles.length, 3);
+  assert.ok(bridge.handles.every(({ instance }) => instance.groupId !== 'interface-glyphs'));
+  bridge.dispose();
+});

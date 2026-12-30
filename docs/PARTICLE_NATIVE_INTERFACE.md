@@ -1,7 +1,7 @@
 # Particle-Native Interface — Architecture and Development Record
 
 **Priority:** Highest active ArtFlow Infinite development priority
-**Status:** Particle-native shell, region, and live-state boundaries implemented; GitHub CI passed on commit `e3049b1`; device profiling remains pending.
+**Status:** Shared interface/organism particle population implemented on the feature branch; CI verification passed through commit `ef249be`; device profiling remains pending.
 
 ## Governing premise
 
@@ -13,7 +13,9 @@ The interface migration is incremental. Existing DOM controls remain the semanti
 
 - `ParticleInterface` stores stable control IDs, accessible labels, roles, enabled state, DOM bounds, and activation callbacks.
 - `ParticleInterfaceRenderer` samples registered control glyphs and maps them to a bounded swarm of glyph-family particles.
-- The interface glyphs currently use a dedicated `ParticleSwarmController` instance and a specialized batched `THREE.Points` projection. This reuses the shared controller implementation and VisualEngine frame, but the interface group is not yet consolidated into the same typed-array population as every 3D organism swarm.
+- `VisualEngine` owns one `ParticleSwarmController` population for the interface glyph group and every attached organism group. `ParticleSwarmController.addGroup()` appends stable IDs and indices, grows all simulation channels together, and preserves existing particle state and in-flight transition origins.
+- `ParticleInterfaceRenderer` projects a bounded subarray view for the interface group into one batched `THREE.Points` draw call. `ParticleSwarmRenderer` projects organism groups while excluding the interface glyph group; neither renderer owns simulation state.
+- Renderer projections rebind when the shared controller grows its typed-array buffers. Interface touch impulses are scoped to the interface group, so a contact does not accidentally deflect stage particles.
 - `VisualEngine` owns the only Three.js renderer and animation loop. The 3D organism scene is rendered into the stage viewport; the semantic particle interface is rendered as a transparent orthographic overlay in the same WebGL context.
 - The overlay canvas uses `pointer-events: none`. Real DOM controls remain clickable, keyboard accessible, and screen-reader discoverable. Their click handlers are routed through the stable semantic control identity.
 - Class, style, visibility, ARIA, and completed transitions on registered interface regions refresh the same particle projection; active, selected, pressed, and checked states alter particle-boundary intensity and markers.
@@ -63,7 +65,7 @@ These sources do not establish that a particular layout or coordination algorith
 
 ## Acceptance criteria for the next stages
 
-1. Consolidate interface and organism groups under one VisualEngine-owned particle population and group registry; renderers may project subsets but must not own independent simulation state.
+1. Extend renderer projections to reconcile groups appended after a renderer has already attached, without rebuilding unrelated geometry or losing stable handles.
 2. Replace the remaining visible text and iconography in the primary navigation and panels with particle formations while retaining accessible labels.
 3. Express control boundaries and hit regions as semantic formations, not individual-particle hit tests.
 4. Add particle-native text runs and longer-form content with deterministic glyph shaping and line wrapping.
@@ -77,7 +79,7 @@ These sources do not establish that a particular layout or coordination algorith
 - The current slice particle-renders visible text, control glyphs, and control boundaries; panel geometry, full sequencer-cell behavior, editable form text, and media-content typography remain on the roadmap.
 - Canvas font rasterization varies across browsers and operating systems.
 - The 1,536-particle glyph budget is an initial engineering bound, not a measured optimum.
-- The interface glyph group still has a dedicated controller instance; unifying it with every organism group into one shared population is the next mechanical foundation milestone.
+- Dynamic group registration is append-only in this milestone. Group removal/tombstoning, renderer reconciliation for groups appended after attachment, and bounded capacity policies remain future work.
 - Android thermal, battery, and sustained frame-time performance remain unverified.
 
 
