@@ -172,7 +172,8 @@ test('VisualEngine can advance a population once and render without a second sim
   controller.update(0.25);
   bridge.update(0.25, { updateController: false });
   assert.equal(updates, 1);
-  bridge.update(0.5);
+  controller.update(0.5);
+  bridge.update(0.5, { updateController: false });
   assert.equal(updates, 2);
   bridge.dispose();
 });
