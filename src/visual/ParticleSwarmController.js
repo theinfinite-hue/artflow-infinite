@@ -347,6 +347,114 @@ export class ParticleSwarmController {
     this.update(0);
   }
 
+
+  /**
+   * Append a semantic particle group without changing existing particle indices.
+   * Buffers grow together; existing controller state and stable IDs are retained.
+   * Renderer projections must rebind their typed-array views after this operation.
+   */
+  addGroup(member) {
+    const group = normalizeMember(member, this.groups.length);
+    if (this.groups.some((item) => item.id === group.id)) {
+      throw new TypeError('Duplicate swarm group id: ' + group.id);
+    }
+    const nextCount = this.count + group.count;
+    if (nextCount > MAX_SWARM_PARTICLES) {
+      throw new RangeError('Swarm exceeds the 100000-particle reference budget');
+    }
+    if (!group.formation && this.formation.type === 'points') {
+      throw new TypeError('A group appended to a point formation must provide its own formation');
+    }
+    const layout = group.formation ?? this.formation;
+    validateFormation(layout, group.formation ? group.count : null);
+
+    // Finish the current frame before reallocating so every old channel is
+    // internally consistent and an in-flight transition can be extended.
+    this.update(this.lastTimeSeconds ?? 0);
+    const previousCount = this.count;
+    const previousTransition = this.transition;
+    const vectorChannels = [
+      'targetPositions', 'positions', 'touchOffsets', 'touchVelocities',
+      'renderPositions', 'scales', 'baseScales'
+    ];
+    const scalarChannels = [
+      'palettePhaseOffsets', 'breathPhaseOffsets', 'effectScaleMultiplier',
+      'effectAlpha', 'effectEmission', 'effectPalettePhase',
+      'effectRotationX', 'effectRotationY', 'effectRotationZ',
+      'effectMorphAmount', 'effectTrailAmount'
+    ];
+    for (const name of vectorChannels) {
+      const previous = this[name];
+      const next = new Float32Array(nextCount * 3);
+      next.set(previous);
+      this[name] = next;
+    }
+    for (const name of scalarChannels) {
+      const previous = this[name];
+      const next = new Float32Array(nextCount);
+      next.set(previous);
+      this[name] = next;
+    }
+    if (previousTransition) {
+      const from = new Float32Array(nextCount * 3);
+      from.set(previousTransition.from);
+      this.transition = { ...previousTransition, from };
+    }
+
+    const groupIndex = this.groups.length;
+    const startIndex = previousCount;
+    group.startIndex = startIndex;
+    group.endIndex = nextCount;
+    this.groups.push(group);
+    for (let localIndex = 0; localIndex < group.count; localIndex += 1) {
+      const index = startIndex + localIndex;
+      const id = group.id + ':' + localIndex;
+      if (this.indexById.has(id)) throw new TypeError('Duplicate swarm particle id: ' + id);
+      const position = formationPosition(layout.type, localIndex, group.count, layout);
+      const offset = index * 3;
+      this.targetPositions.set([position.x, position.y, position.z], offset);
+      this.positions.set([position.x, position.y, position.z], offset);
+      this.renderPositions.set([position.x, position.y, position.z], offset);
+      this.scales.set(group.size.xyz, offset);
+      this.baseScales.set(group.size.xyz, offset);
+      this.effectScaleMultiplier[index] = 1;
+      this.effectAlpha[index] = 1;
+      this.palettePhaseOffsets[index] = hashUnit(id, this.seed) * this.color.particleVariation;
+      this.breathPhaseOffsets[index] = hashUnit(id + ':breath', this.seed) * Math.PI * 2;
+      const instance = {
+        id,
+        groupId: group.id,
+        groupIndex,
+        localIndex,
+        family: group.template.family,
+        template: group.template,
+        ports: group.template.ports,
+        roles: group.template.roles,
+        sizeTier: group.sizeTier,
+        index
+      };
+      this.instances.push(instance);
+      this.indexById.set(id, index);
+      this.groupIndexById.set(id, groupIndex);
+    }
+    this.count = nextCount;
+    // New particles begin at their own target while existing particles retain
+    // their in-flight transition origin.
+    if (this.transition) {
+      for (let i = previousCount * 3; i < nextCount * 3; i += 1) {
+        this.transition.from[i] = this.positions[i];
+      }
+    }
+    this.update(this.lastTimeSeconds ?? 0);
+    return {
+      id: group.id,
+      startIndex,
+      endIndex: nextCount,
+      count: group.count,
+      particleIds: this.instances.slice(startIndex).map((instance) => instance.id)
+    };
+  }
+
   setFormation(formation, { duration = 0, timeSeconds = 0 } = {}) {
     validateFormation(formation, this.count);
     this._validateTransition(duration, timeSeconds);

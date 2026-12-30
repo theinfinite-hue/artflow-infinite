@@ -536,3 +536,64 @@ test('touch impulse input rejects invalid geometry without mutating buffers', ()
   assert.equal(swarm.applyTouchImpulseAt({ x: 0, y: 0, z: 0 }, 0, 1), 0);
   assert.deepEqual(swarm.touchVelocities, before);
 });
+
+
+test('dynamic group registration appends stable particle indices and grows every simulation channel', () => {
+  const templates = makeTemplates();
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'orbs', template: templates.orb, count: 2 }],
+    formation: { type: 'line', spacing: 0.4 },
+    breathing: { amplitude: 0.1, frequency: 0.5 }
+  });
+  const originalPositions = swarm.positions;
+  const originalFirst = swarm.getParticle('orbs:0').position;
+  swarm.setGroupFormation('orbs', { type: 'ring', radius: 1.5 }, {
+    duration: 2, timeSeconds: 0
+  });
+  swarm.update(0.5);
+  const appended = swarm.addGroup({
+    id: 'interface-glyphs',
+    template: templates.orb,
+    count: 3,
+    formation: { type: 'grid', spacing: 0.2 }
+  });
+
+  assert.deepEqual(appended, {
+    id: 'interface-glyphs',
+    startIndex: 2,
+    endIndex: 5,
+    count: 3,
+    particleIds: ['interface-glyphs:0', 'interface-glyphs:1', 'interface-glyphs:2']
+  });
+  assert.equal(swarm.count, 5);
+  assert.notEqual(swarm.positions, originalPositions);
+  assert.deepEqual(swarm.getParticle('orbs:0').position, originalFirst);
+  assert.equal(swarm.getParticle('interface-glyphs:2').index, 4);
+  for (const name of [
+    'targetPositions', 'positions', 'touchOffsets', 'touchVelocities',
+    'renderPositions', 'scales', 'baseScales'
+  ]) assert.equal(swarm[name].length, 15, name);
+  for (const name of [
+    'palettePhaseOffsets', 'breathPhaseOffsets', 'effectScaleMultiplier',
+    'effectAlpha', 'effectEmission', 'effectPalettePhase',
+    'effectRotationX', 'effectRotationY', 'effectRotationZ',
+    'effectMorphAmount', 'effectTrailAmount'
+  ]) assert.equal(swarm[name].length, 5, name);
+  assert.ok(Array.from(swarm.renderPositions).every(Number.isFinite));
+  assert.equal(swarm.getParticle('interface-glyphs:1').groupId, 'interface-glyphs');
+});
+
+test('dynamic group registration rejects duplicate IDs, invalid layouts and unsafe capacity growth', () => {
+  const orb = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'orbs', template: orb, count: 2 }]
+  });
+  assert.throws(() => swarm.addGroup({ id: 'orbs', template: orb, count: 1 }), /Duplicate swarm group/);
+  assert.throws(() => swarm.addGroup({
+    id: 'bad-layout', template: orb, count: 2,
+    formation: { type: 'points', points: [{ x: 0, y: 0, z: 0 }] }
+  }), /exactly 2 positions/);
+  assert.throws(() => swarm.addGroup({
+    id: 'orbs', template: orb, count: 1
+  }), /Duplicate swarm group/);
+});
