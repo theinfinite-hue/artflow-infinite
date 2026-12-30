@@ -239,6 +239,7 @@ export class ParticleInterfaceRenderer {
     if (controller) {
       const existingGroup = controller.groups.find((group) => group.id === groupId);
       if (existingGroup) {
+        controller.setGroupConnectionDomain(groupId, 'interface');
         if (existingGroup.count !== maxParticles || existingGroup.template.family !== template.family) {
           throw new TypeError('Existing interface particle group does not match the requested glyph population');
         }
@@ -248,6 +249,7 @@ export class ParticleInterfaceRenderer {
       } else {
         const registration = controller.addGroup({
           id: groupId,
+          connectionDomain: 'interface',
           template,
           count: maxParticles,
           formation: { type: 'points', points: initialPoints }

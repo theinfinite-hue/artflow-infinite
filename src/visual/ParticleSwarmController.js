@@ -191,13 +191,17 @@ function normalizeMember(member, index) {
   if (typeof groupId !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,47}$/i.test(groupId)) {
     throw new TypeError('Group id must be a safe identifier');
   }
+  const connectionDomain = member.connectionDomain ?? 'world';
+  if (typeof connectionDomain !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,47}$/i.test(connectionDomain)) {
+    throw new TypeError('Connection domain must be a safe identifier');
+  }
   const sizeTier = member.sizeTier ?? 'M';
   const size = resolveParticleSize(member.template, sizeTier);
   const formation = cloneFormation(member.formation ?? null);
   if (formation) validateFormation(formation, count);
   const palette = member.palette ?? null;
   if (palette) validatePalette(palette);
-  return { ...member, id: groupId, count, sizeTier, size, formation, palette, template: member.template };
+  return { ...member, id: groupId, count, sizeTier, size, formation, palette, connectionDomain, template: member.template };
 }
 
 export class ParticleSwarmController {
@@ -321,6 +325,7 @@ export class ParticleSwarmController {
           id,
           groupId: group.id,
           groupIndex,
+          connectionDomain: group.connectionDomain,
           localIndex,
           family: group.template.family,
           template: group.template,
@@ -447,6 +452,7 @@ export class ParticleSwarmController {
         id,
         groupId: group.id,
         groupIndex,
+        connectionDomain: group.connectionDomain,
         localIndex,
         family: group.template.family,
         template: group.template,
@@ -905,11 +911,29 @@ export class ParticleSwarmController {
     return this;
   }
 
+  setGroupConnectionDomain(groupId, connectionDomain = 'world') {
+    if (typeof connectionDomain !== 'string'
+      || !/^[a-z0-9][a-z0-9._-]{0,47}$/i.test(connectionDomain)) {
+      throw new TypeError('Connection domain must be a safe identifier');
+    }
+    const group = this.groups.find((item) => item.id === groupId);
+    if (!group) throw new TypeError('Unknown swarm group: ' + groupId);
+    group.connectionDomain = connectionDomain;
+    for (const instance of this.instances) {
+      if (instance.groupId === groupId) instance.connectionDomain = connectionDomain;
+    }
+    this.graph = null;
+    return this;
+  }
+
   coordinate() {
     if (!this.coordinator) return { edges: [], neighbors: new Map(), steering: new Map() };
-    const nodes = this.instances.map((instance) => {
+    const domains = new Map();
+    for (const instance of this.instances) {
+      const domain = instance.connectionDomain ?? 'world';
+      if (!domains.has(domain)) domains.set(domain, []);
       const offset = instance.index * 3;
-      return {
+      domains.get(domain).push({
         id: instance.id,
         family: instance.family,
         ports: instance.ports,
@@ -920,10 +944,22 @@ export class ParticleSwarmController {
           z: this.positions[offset + 2]
         },
         velocity: { x: 0, y: 0, z: 0 }
-      };
-    });
-    this.graph = this.coordinator.update(nodes);
-    return this.graph;
+      });
+    }
+    const graph = { edges: [], neighbors: new Map(), steering: new Map(),
+      stats: { particleCount: 0, candidateCount: 0, acceptedEdges: 0, maxObservedDegree: 0 } };
+    for (const nodes of domains.values()) {
+      const result = this.coordinator.update(nodes);
+      graph.edges.push(...result.edges);
+      for (const [id, neighbors] of result.neighbors) graph.neighbors.set(id, neighbors);
+      for (const [id, steering] of result.steering) graph.steering.set(id, steering);
+      graph.stats.particleCount += result.stats.particleCount;
+      graph.stats.candidateCount += result.stats.candidateCount;
+      graph.stats.acceptedEdges += result.stats.acceptedEdges;
+      graph.stats.maxObservedDegree = Math.max(graph.stats.maxObservedDegree, result.stats.maxObservedDegree);
+    }
+    this.graph = graph;
+    return graph;
   }
 
   getFeatureColors(particleId, timeSeconds = 0) {

@@ -648,3 +648,26 @@ test('connection settings can be enabled on an existing shared population', () =
   swarm.setConnection({ enabled: false });
   assert.equal(swarm.coordinator, null);
 });
+
+
+test('connection domains prevent links across interface and organism coordinate spaces', () => {
+  const template = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [
+      { id: 'organism', template, count: 1, connectionDomain: 'world',
+        formation: { type: 'points', points: [{ x: 0, y: 0, z: 0 }] } },
+      { id: 'interface', template, count: 1, connectionDomain: 'interface',
+        formation: { type: 'points', points: [{ x: 0.1, y: 0, z: 0 }] } }
+    ],
+    connection: { enabled: true, neighborRadius: 1, maxNeighbors: 4 }
+  });
+  const graph = swarm.coordinate();
+  assert.equal(graph.edges.length, 0);
+  assert.deepEqual(graph.neighbors.get('organism:0'), []);
+  assert.deepEqual(graph.neighbors.get('interface:0'), []);
+  assert.equal(graph.stats.particleCount, 2);
+  assert.equal(swarm.setGroupConnectionDomain('interface', 'world'), swarm);
+  const unified = swarm.coordinate();
+  assert.equal(unified.edges.length, 1);
+  assert.deepEqual(unified.neighbors.get('organism:0'), ['interface:0']);
+});
