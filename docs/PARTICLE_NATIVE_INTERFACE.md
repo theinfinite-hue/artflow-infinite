@@ -1,7 +1,7 @@
 # Particle-Native Interface — Architecture and Development Record
 
 **Priority:** Highest active ArtFlow Infinite development priority
-**Status:** Shared interface/organism particle population and dynamic renderer reconciliation implemented on the feature branch; CI passed on commit `cde5564`; Android device profiling remains pending.
+**Status:** Shared interface/organism particle population, dynamic renderer reconciliation, and coordinate-domain isolation implemented on the feature branch; unit tests, production build, and Capacitor Android sync passed on commit `edfaed0`; Android APK build and device profiling remain pending.
 
 ## Governing premise
 
@@ -15,7 +15,8 @@ The interface migration is incremental. Existing DOM controls remain the semanti
 - `ParticleInterfaceRenderer` samples registered control glyphs and maps them to a bounded swarm of glyph-family particles.
 - `VisualEngine` owns one `ParticleSwarmController` population for the interface glyph group and every attached organism group. `ParticleSwarmController.addGroup()` appends stable IDs and indices, grows all simulation channels together, and preserves existing particle state and in-flight transition origins.
 - `ParticleInterfaceRenderer` projects a bounded subarray view for the interface group into one batched `THREE.Points` draw call. `ParticleSwarmRenderer` projects organism groups while excluding the interface glyph group; neither renderer owns simulation state.
-- Renderer projections rebind when the shared controller grows its typed-array buffers. Interface touch impulses are scoped to the interface group, so a contact does not accidentally deflect stage particles.
+- Renderer projections rebind when the shared controller grows its typed-array buffers. The organism renderer discovers groups appended after attachment and adds bounded geometry handles without replacing existing handles.
+- Each group carries a semantic `connectionDomain`. The interface glyph group is isolated in the `interface` domain; organism groups default to `world`. The coordinator builds independent neighbor graphs per domain, preventing geometrically overlapping screen-space and world-space particles from bonding or steering one another. Domains can be reassigned deliberately through `setGroupConnectionDomain()`.
 - `VisualEngine` owns the only Three.js renderer and animation loop. The 3D organism scene is rendered into the stage viewport; the semantic particle interface is rendered as a transparent orthographic overlay in the same WebGL context.
 - The overlay canvas uses `pointer-events: none`. Real DOM controls remain clickable, keyboard accessible, and screen-reader discoverable. Their click handlers are routed through the stable semantic control identity.
 - Class, style, visibility, ARIA, and completed transitions on registered interface regions refresh the same particle projection; active, selected, pressed, and checked states alter particle-boundary intensity and markers.
@@ -29,7 +30,7 @@ The swarm controller keeps canonical positions and target positions separate fro
 
 A touch impulse affects only nearby particles. The damped spring returns the transient offset toward zero while canonical positions continue their existing transition toward the destination formation. A new target may be assigned during touch recovery without replacing the transient interaction state.
 
-The same controller-level touch mechanism is available to every swarm rendered by `ParticleSwarmRenderer`. The production integration now feeds screen-space contact into the interface swarm and world-space contact into the active 3D swarm.
+The same controller-level touch mechanism is available to every group. Touch impulses can target a group or exclude groups in another coordinate space. Coordination domains separately prevent cross-space neighbor edges and steering.
 
 ## Accessibility and graceful fallback
 
@@ -65,7 +66,7 @@ These sources do not establish that a particular layout or coordination algorith
 
 ## Acceptance criteria for the next stages
 
-1. Extend renderer projections to reconcile groups appended after a renderer has already attached, without rebuilding unrelated geometry or losing stable handles.
+1. Add safe group retirement/tombstoning and renderer cleanup while preserving stable particle identities and never reusing retired indices.
 2. Replace the remaining visible text and iconography in the primary navigation and panels with particle formations while retaining accessible labels.
 3. Express control boundaries and hit regions as semantic formations, not individual-particle hit tests.
 4. Add particle-native text runs and longer-form content with deterministic glyph shaping and line wrapping.
@@ -79,7 +80,9 @@ These sources do not establish that a particular layout or coordination algorith
 - The current slice particle-renders visible text, control glyphs, and control boundaries; panel geometry, full sequencer-cell behavior, editable form text, and media-content typography remain on the roadmap.
 - Canvas font rasterization varies across browsers and operating systems.
 - The 1,536-particle glyph budget is an initial engineering bound, not a measured optimum.
-- Dynamic group registration is append-only in this milestone. Group removal/tombstoning, renderer reconciliation for groups appended after attachment, and bounded capacity policies remain future work.
+- Dynamic group registration is append-only. Group removal/tombstoning and index reclamation remain future work; stable indices are never compacted or reused.
+- Dynamic renderer reconciliation is bounded by each renderer's particle and vertex budgets. Capacity overflow is reported rather than silently dropping geometry.
+- Coordination is partitioned by semantic connection domain; groups in different coordinate spaces do not exchange neighbor edges or steering.
 - Android thermal, battery, and sustained frame-time performance remain unverified.
 
 
