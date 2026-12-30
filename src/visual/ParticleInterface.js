@@ -237,13 +237,23 @@ export class ParticleInterfaceRenderer {
     const initialPoints = new Float32Array(maxParticles * 3);
     this.groupId = groupId;
     if (controller) {
-      const registration = controller.addGroup({
-        id: groupId,
-        template,
-        count: maxParticles,
-        formation: { type: 'points', points: initialPoints }
-      });
-      this.groupStartIndex = registration.startIndex;
+      const existingGroup = controller.groups.find((group) => group.id === groupId);
+      if (existingGroup) {
+        if (existingGroup.count !== maxParticles || existingGroup.template.family !== template.family) {
+          throw new TypeError('Existing interface particle group does not match the requested glyph population');
+        }
+        const first = controller.instances.find((instance) => instance.groupId === groupId);
+        if (!first) throw new TypeError('Existing interface particle group has no registered particles');
+        this.groupStartIndex = first.index;
+      } else {
+        const registration = controller.addGroup({
+          id: groupId,
+          template,
+          count: maxParticles,
+          formation: { type: 'points', points: initialPoints }
+        });
+        this.groupStartIndex = registration.startIndex;
+      }
       this.controller = controller;
     } else {
       this.controller = new ParticleSwarmController({

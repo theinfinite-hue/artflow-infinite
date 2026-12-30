@@ -1527,10 +1527,13 @@ function attachLivingSystem(visualEngine) {
       const defaultFormation = controllerOptions.formation ?? {
         type: 'ring', radius: 2.15, spacing: 0.42
       };
-      for (const member of swarmMembers) {
-        if (population.groups.some((group) => group.id === member.id)) continue;
+      for (let index = 0; index < swarmMembers.length; index += 1) {
+        const member = swarmMembers[index];
+        const groupId = member.id ?? ('group-' + index);
+        if (population.groups.some((group) => group.id === groupId)) continue;
         population.addGroup({
           ...member,
+          id: groupId,
           formation: member.formation ?? defaultFormation
         });
       }
