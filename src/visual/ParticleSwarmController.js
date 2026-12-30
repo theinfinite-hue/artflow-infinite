@@ -266,6 +266,7 @@ export class ParticleSwarmController {
     if (total > MAX_SWARM_PARTICLES) throw new RangeError('Swarm exceeds the 100000-particle reference budget');
 
     this.count = total;
+    this.activeCount = total;
     validateFormation(formation, total);
     this.instances = [];
     this.indexById = new Map();
@@ -472,6 +473,7 @@ export class ParticleSwarmController {
       this.groupIndexById.set(id, groupIndex);
     }
     this.count = nextCount;
+    this.activeCount += group.count;
     // New particles begin at their own target while existing particles retain
     // their in-flight transition origin.
     if (this.transition) {
@@ -498,6 +500,7 @@ export class ParticleSwarmController {
     if (!group) throw new TypeError('Unknown swarm group: ' + groupId);
     if (group.retired) return false;
     group.retired = true;
+    this.activeCount -= group.count;
     for (const instance of this.instances) {
       if (instance.groupId !== groupId) continue;
       instance.retired = true;
