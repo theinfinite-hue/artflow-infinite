@@ -796,8 +796,17 @@ class VisualEngine {
       this.bgParticles.material.opacity = 0.25 + bands.high * 0.35;
     }
 
-    this.particleSwarmRenderer?.update(t);
-    this.particleInterfaceRenderer?.update(t);
+    // VisualEngine owns the simulation clock. Deduplicate controllers so a
+    // future shared interface/organism population advances exactly once.
+    const frameControllers = new Set([
+      this.particleSwarmRenderer?.controller,
+      this.particleInterfaceRenderer?.controller
+    ].filter(Boolean));
+    for (const controller of frameControllers) controller.update(t);
+    // Render projections consume the already-advanced population; they never
+    // advance simulation state from their own update path in this frame.
+    this.particleSwarmRenderer?.update(t, { updateController: false });
+    this.particleInterfaceRenderer?.update(t, { updateController: false });
     this.controls.update();
 
     // One WebGL context, one renderer, one frame owner: render the 3D stage

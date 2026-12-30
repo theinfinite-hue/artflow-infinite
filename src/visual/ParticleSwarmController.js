@@ -915,7 +915,7 @@ export class ParticleSwarmController {
     this.groupColorModes.set(groupId, mode);
   }
 
-  applySteering({ strength = 0.01, maxStep = 0.05 } = {}) {
+  applySteering({ strength = 0.01, maxStep = 0.05, update = true } = {}) {
     if (!Number.isFinite(strength) || strength < 0 || !Number.isFinite(maxStep) || maxStep <= 0) {
       throw new RangeError('Steering strength must be non-negative and maxStep must be positive');
     }
@@ -932,7 +932,7 @@ export class ParticleSwarmController {
       this.targetPositions[offset + 2] += force.z * step;
     }
     this.graph = null;
-    return this.update(this.lastTimeSeconds ?? 0);
+    return update ? this.update(this.lastTimeSeconds ?? 0) : this;
   }
 
   sampleGroupColors(groupId, timeSeconds = 0) {

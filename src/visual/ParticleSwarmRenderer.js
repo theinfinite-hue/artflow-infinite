@@ -130,17 +130,18 @@ export class ParticleSwarmRenderer {
     this.lastColorRefresh = timeSeconds;
   }
 
-  update(timeSeconds) {
+  update(timeSeconds, { updateController = true } = {}) {
     if (this.disposed) return false;
     if (!Number.isFinite(timeSeconds)) throw new TypeError('timeSeconds must be finite');
-    this.controller.update(timeSeconds);
+    if (updateController) this.controller.update(timeSeconds);
     this.lastTimeSeconds = timeSeconds;
     if (this.controller.coordinator
       && timeSeconds - this.lastCoordinationSeconds >= this.coordinationInterval) {
       const graph = this.controller.coordinate();
       this.controller.applySteering({
         strength: this.steeringStrength,
-        maxStep: this.steeringMaxStep
+        maxStep: this.steeringMaxStep,
+        update: updateController
       });
       this.lastGraphStats = graph.stats;
       this.lastCoordinationSeconds = timeSeconds;

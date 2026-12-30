@@ -440,9 +440,9 @@ export class ParticleInterfaceRenderer {
     return true;
   }
 
-  update(timeSeconds) {
+  update(timeSeconds, { updateController = true } = {}) {
     if (this.disposed) return false;
-    this.controller.update(timeSeconds);
+    if (updateController) this.controller.update(timeSeconds);
     for (let i = 0; i < this.maxParticles; i += 1) {
       this.sizes[i] = 2.5 * Math.min(window.devicePixelRatio || 1, 1.8)
         * (this.controller.scales[i * 3] / 0.65);
