@@ -141,7 +141,7 @@ export class ParticleSwarmRenderer {
       this.controller.applySteering({
         strength: this.steeringStrength,
         maxStep: this.steeringMaxStep,
-        update: updateController
+        update: false
       });
       this.lastGraphStats = graph.stats;
       this.lastCoordinationSeconds = timeSeconds;
