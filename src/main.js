@@ -3,6 +3,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { AudioEngine } from "./audio/AudioEngine.js";
 import { ParticleSwarmController } from "./visual/ParticleSwarmController.js";
 import { ParticleSwarmRenderer } from "./visual/ParticleSwarmRenderer.js";
+import { LivingParticleBridge } from "./visual/LivingParticleBridge.js";
 import { createDefaultParticleTemplateSet } from "./visual/ParticleTemplateCatalog.js";
 import { getParticleFeatureAddresses } from "./visual/ParticleSystemSpec.js";
 import { ParticleInterface, ParticleInterfaceRenderer } from "./visual/ParticleInterface.js";
@@ -484,21 +485,23 @@ class VisualEngine {
   }
 
   attachParticleSwarm(controller, options = {}) {
-    this.detachParticleSwarm();
     if (this.particlePopulationController && controller !== this.particlePopulationController) {
       throw new TypeError('Attach swarm renderers to the VisualEngine shared particle population');
     }
     this.particlePopulationController = this.particlePopulationController ?? controller;
+    if (this.particleSwarmRenderer) return this.particleSwarmRenderer;
     this.particleSwarmRenderer = new ParticleSwarmRenderer({
       controller: this.particlePopulationController,
       parent: this.root,
       ...options
     });
+    this.livingParticleBridge?.setRenderer(this.particleSwarmRenderer);
     return this.particleSwarmRenderer;
   }
 
   detachParticleSwarm() {
     if (!this.particleSwarmRenderer) return false;
+    this.livingParticleBridge?.setRenderer(null);
     this.particleSwarmRenderer.dispose();
     this.particleSwarmRenderer = null;
     return true;
@@ -630,7 +633,7 @@ class VisualEngine {
     const touchPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
     const touchPoint = new THREE.Vector3();
     if (this.raycaster.ray.intersectPlane(touchPlane, touchPoint)) {
-      this.particleSwarmRenderer?.controller.applyTouchImpulseAt(
+      this.particleSwarmRenderer?.applyTouchImpulseAtWorld(
         touchPoint, 1.25, 12, {
           // Interface glyphs live in viewport-pixel coordinates and receive
           // their own screen-space impulse from ParticleInterfaceRenderer.
@@ -677,7 +680,7 @@ class VisualEngine {
       const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
       const point = new THREE.Vector3();
       if (this.raycaster.ray.intersectPlane(plane, point)) {
-        this.particleSwarmRenderer.controller.applyTouchImpulseAt(point, 0.9, 4, {
+        this.particleSwarmRenderer.applyTouchImpulseAtWorld(point, 0.9, 4, {
           excludeGroupIds: [this.particleInterfaceRenderer?.groupId ?? 'interface-glyphs']
         });
       }
@@ -1484,6 +1487,7 @@ function attachLivingSystem(visualEngine) {
     });
     form.baseScale = entry.baseScale || entry.mesh.scale.x || 1;
     living.forms.push(form);
+    visualEngine.livingParticleBridge?.register(form);
     if (living.cultivate) {
       living.autonomyBeforeCultivate.set(form.id, form.autonomy);
       form.autonomy = Math.min(1, form.autonomy + 0.25);
@@ -1496,6 +1500,7 @@ function attachLivingSystem(visualEngine) {
     if (!entry) return;
     const form = visualEngine.livingFormsByShapeId.get(entry.id);
     if (!form) return;
+    visualEngine.livingParticleBridge?.unregister(form);
     visualEngine.livingFormsByShapeId.delete(entry.id);
     living.autonomyBeforeCultivate.delete(form.id);
     const index = living.forms.indexOf(form);
@@ -1647,6 +1652,23 @@ function attachLivingSystem(visualEngine) {
   visualEngine.particleInterfaceObserver = new MutationObserver(registerParticleControls);
   visualEngine.particleInterfaceObserver.observe(document.body, { subtree: true, childList: true });
   visualEngine.attachParticleInterface(particleInterface);
+  // One shared simulation population, with distinct interface and organism projections.
+  if (!visualEngine.particleSwarmRenderer) {
+    visualEngine.attachParticleSwarm(visualEngine.particlePopulationController, {
+      maxParticles: 512,
+      maxVertexCount: 500000
+    });
+  }
+  const livingOrbTemplate = createDefaultParticleTemplateSet()
+    .find((template) => template.family === 'orb');
+  visualEngine.livingParticleBridge = new LivingParticleBridge({
+    controller: visualEngine.particlePopulationController,
+    renderer: visualEngine.particleSwarmRenderer,
+    template: livingOrbTemplate,
+    particlesPerForm: 4,
+    radius: 0.48
+  });
+  visualEngine.livingParticleBridge.sync(living.forms);
   document.addEventListener('pointerdown', (event) => {
     visualEngine.particleInterfaceRenderer?.applyTouchAt(event.clientX, event.clientY);
   }, { passive: true });

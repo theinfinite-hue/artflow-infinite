@@ -82,6 +82,7 @@ export class ParticleSwarmRenderer {
     this.lastGraphStats = null;
     this.lastColorRefresh = 0;
     this.materialOptions = materialOptions;
+    this.groupParents = new Map();
     this.lastTimeSeconds = 0;
     this.disposed = false;
     this.group = new THREE.Group();
@@ -120,10 +121,55 @@ export class ParticleSwarmRenderer {
     const handle = createParticleBodyObject(geometryResult, this.materialOptions ?? {});
     handle.object.userData.particleId = instance.id;
     handle.object.userData.particleFamily = instance.family;
-    this.group.add(handle.object);
+    const groupParent = this.groupParents.get(instance.groupId);
+    (groupParent ?? this.group).add(handle.object);
     this.handles.push({ instance, handle });
     this.vertexCount += vertices + edgeVertices;
     return handle;
+  }
+
+  setGroupParent(groupId, parent) {
+    if (this.disposed) throw new Error('Cannot parent a group on a disposed renderer');
+    if (!this.controller.groups.some((group) => group.id === groupId && !group.retired)) {
+      throw new TypeError('Unknown or retired particle group: ' + groupId);
+    }
+    if (!parent?.isObject3D) throw new TypeError('Group render parent must be a Three.js Object3D');
+    this.groupParents.set(groupId, parent);
+    for (const { instance, handle } of this.handles) {
+      if (instance.groupId === groupId && handle.object.parent !== parent) parent.add(handle.object);
+    }
+    return this;
+  }
+
+  clearGroupParent(groupId) {
+    return this.groupParents.delete(groupId);
+  }
+
+  applyTouchImpulseAtWorld(position, radius = 1, strength = 1, options = {}) {
+    const excludedIds = options.excludeGroupIds ?? [];
+    if (!Array.isArray(excludedIds) || excludedIds.some((id) => typeof id !== 'string')) return 0;
+    if (!position || ![position.x, position.y, position.z ?? 0, radius, strength].every(Number.isFinite)
+      || radius <= 0 || strength < 0) return 0;
+    const excluded = new Set(excludedIds);
+    const requestedGroup = options.groupId ?? null;
+    let affected = 0;
+    const parented = new Set(this.groupParents.keys());
+    if (!requestedGroup || !parented.has(requestedGroup)) {
+      affected += this.controller.applyTouchImpulseAt(position, radius, strength, {
+        ...options,
+        excludeGroupIds: [...new Set([...excludedIds, ...parented])]
+      });
+    }
+    for (const [groupId, parent] of this.groupParents) {
+      if ((requestedGroup && requestedGroup !== groupId) || excluded.has(groupId)) continue;
+      parent.updateWorldMatrix(true, false);
+      const localPoint = new THREE.Vector3(position.x, position.y, position.z ?? 0);
+      parent.worldToLocal(localPoint);
+      const worldScale = parent.getWorldScale(new THREE.Vector3());
+      const scale = Math.max(Math.abs(worldScale.x), Math.abs(worldScale.y), Math.abs(worldScale.z), 1e-6);
+      affected += this.controller.applyTouchImpulseAt(localPoint, radius / scale, strength, { groupId });
+    }
+    return affected;
   }
 
   syncGroups() {
@@ -225,6 +271,7 @@ export class ParticleSwarmRenderer {
     this.group.removeFromParent();
     for (const { handle } of this.handles) handle.dispose();
     this.handles.length = 0;
+    this.groupParents.clear();
     return true;
   }
 }
