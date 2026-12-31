@@ -723,3 +723,93 @@ test('retired particles stay frozen while active particles continue transitions'
   assert.deepEqual(swarm.positions.slice(oldOffset, oldOffset + 3), frozen);
   assert.deepEqual(swarm.renderPositions.slice(oldOffset, oldOffset + 3), frozen);
 });
+
+
+test('living pulse persists for every shared group while idle, transitioning, and settled', () => {
+  const template = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [
+      { id: 'interface', template, count: 2,
+        formation: { type: 'points', points: [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }] } },
+      { id: 'living-form', template, count: 2,
+        formation: { type: 'points', points: [{ x: 0, y: 2, z: 0 }, { x: 1, y: 2, z: 0 }] } }
+    ],
+    breathing: { amplitude: 0.08, frequency: 0.42 },
+    connection: { enabled: false }
+  });
+
+  const assertPulseAt = (timeSeconds) => {
+    swarm.update(timeSeconds);
+    for (const instance of swarm.instances) {
+      if (instance.retired) continue;
+      const offset = instance.index * 3;
+      const phase = timeSeconds * swarm.breathing.frequency * Math.PI * 2
+        + swarm.breathPhaseOffsets[instance.index];
+      const expected = 1 + swarm.breathing.amplitude * Math.sin(phase);
+      for (let axis = 0; axis < 3; axis += 1) {
+        assert.ok(Math.abs(swarm.scales[offset + axis]
+          - swarm.baseScales[offset + axis] * expected) < 1e-6);
+      }
+    }
+  };
+
+  assertPulseAt(0.25); // visible idle
+  const idleScales = swarm.scales.slice();
+  assertPulseAt(0.5);
+  assert.notDeepEqual(swarm.scales, idleScales);
+
+  swarm.setFormationFromPoints(new Float32Array([
+    2, 0, 0, 3, 0, 0, 2, 2, 0, 3, 2, 0
+  ]), { duration: 1, timeSeconds: 0.5 });
+  assertPulseAt(0.75); // transition in progress
+  assert.ok(swarm.transition);
+  assert.ok(swarm.positions[0] > 0);
+  assertPulseAt(1.5); // destination settled
+  assert.equal(swarm.transition, null);
+  assert.ok(Math.abs(swarm.positions[0] - 2) < 1e-5);
+});
+
+test('touch during a live formation transition deflects locally without stopping convergence', () => {
+  const template = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'living-form', template, count: 1,
+      formation: { type: 'points', points: [{ x: 0, y: 0, z: 0 }] } }],
+    connection: { enabled: false },
+    breathing: { amplitude: 0.08, frequency: 0.42 }
+  });
+
+  swarm.setFormationFromPoints([{ x: 4, y: 0, z: 0 }], {
+    duration: 1, timeSeconds: 0
+  });
+  swarm.update(0.4);
+  const canonicalBeforeTouch = swarm.positions[0];
+  assert.ok(canonicalBeforeTouch > 0 && canonicalBeforeTouch < 4);
+
+  assert.equal(swarm.applyTouchImpulseAt({
+    x: swarm.renderPositions[0],
+    y: swarm.renderPositions[1],
+    z: swarm.renderPositions[2]
+  }, 1, 30), 1);
+
+  swarm.update(0.42);
+  assert.ok(swarm.transition, 'touch must not cancel the active formation transition');
+  assert.ok(swarm.positions[0] > canonicalBeforeTouch,
+    'canonical position must continue toward its destination');
+  assert.ok(Math.hypot(
+    swarm.renderPositions[0] - swarm.positions[0],
+    swarm.renderPositions[1] - swarm.positions[1],
+    swarm.renderPositions[2] - swarm.positions[2]
+  ) > 0.05, 'rendered particle must be locally displaced from its canonical trajectory');
+
+  const intermediate = swarm.positions[0];
+  swarm.update(0.8);
+  assert.ok(swarm.positions[0] > intermediate,
+    'formation convergence must continue while touch recovery is active');
+  swarm.update(1.2);
+  assert.equal(swarm.transition, null);
+  assert.ok(Math.abs(swarm.positions[0] - 4) < 1e-5);
+
+  for (let frame = 1; frame <= 180; frame += 1) swarm.update(1.2 + frame / 60);
+  assert.ok(Math.abs(swarm.renderPositions[0] - 4) < 0.03,
+    'touch displacement must settle at the completed destination');
+});
