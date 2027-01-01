@@ -48,8 +48,7 @@ public final class HomeRolePlugin extends Plugin {
             result.put("settingsOpened", true);
             call.resolve(result);
         } catch (RuntimeException unavailable) {
-            call.reject("Android Home-app settings are unavailable on this device.",
-                    "HOME_SETTINGS_UNAVAILABLE", unavailable);
+            call.reject("Android Home-app settings are unavailable on this device.");
         }
     }
 
@@ -65,7 +64,6 @@ public final class HomeRolePlugin extends Plugin {
         JSObject result = new JSObject();
         result.put("isHome", isDefaultHome());
         result.put("roleRequestSupported", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
-        result.put("notificationShadeControlledByAndroid", true);
         return result;
     }
 
