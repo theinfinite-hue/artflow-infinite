@@ -120,6 +120,14 @@ body {
 .status { font: 9px var(--mono); color: var(--warning); min-width: 70px; }
 
 .chrome-actions { display: flex; gap: 6px; }
+.home-launcher {
+  white-space: nowrap;
+  padding: 7px 9px;
+  font-size: 9px;
+  color: var(--accent);
+  border-color: var(--border-strong);
+}
+.home-launcher:disabled { opacity: 0.7; cursor: default; }
 
 /* Buttons */
 button, select, input[type="text"], input[type="number"], input[type="search"], textarea {
