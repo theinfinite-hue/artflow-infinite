@@ -644,10 +644,10 @@ textarea {
   gap: 5px;
 }
 .light-compass-controls button {
-  width: 34px;
-  min-width: 34px;
-  height: 34px;
-  min-height: 34px;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
   padding: 0;
   border: 1px solid #6fdce888;
   border-radius: 50%;
@@ -663,5 +663,4 @@ textarea {
 @media (max-width: 420px) {
   .light-field-controls { gap: 5px; }
   .light-field-controls button { padding: 7px 9px; font-size: 0.66rem; }
-  .light-compass-controls button { width: 30px; min-width: 30px; height: 30px; min-height: 30px; }
 }
