@@ -1,4 +1,5 @@
 import { ParticleSwarmController } from './ParticleSwarmController.js';
+import { LightInitiationController } from './LightInitiationController.js';
 import { createDefaultParticleTemplate } from './ParticleTemplateCatalog.js';
 
 const DEFAULT_CAPACITY = 1800;
@@ -98,6 +99,7 @@ export class LightParticleField {
   constructor(visual, scheduler, {
     capacity = DEFAULT_CAPACITY,
     lifetimeMs = PARTICLE_LIFETIME_MS,
+    formationId = 'light-initiation-primary',
     onReady = () => {}
   } = {}) {
     if (!visual || typeof visual.attachParticleSwarm !== 'function') {
@@ -112,8 +114,12 @@ export class LightParticleField {
     if (!Number.isFinite(lifetimeMs) || lifetimeMs <= 0) {
       throw new RangeError('lifetimeMs must be a finite positive number');
     }
+    if (typeof formationId !== 'string' || formationId.trim().length === 0) {
+      throw new TypeError('formationId must be a non-empty stable identifier');
+    }
 
     this.visual = visual;
+    this.formationId = formationId;
     this.scheduler = scheduler;
     this.capacity = capacity;
     this.lifetimeMs = lifetimeMs;
@@ -126,6 +132,8 @@ export class LightParticleField {
     this.nextSlot = 0;
     this.roles = new Uint8Array(capacity);
     this.sequences = new Uint32Array(capacity);
+    this.colors = new Array(capacity).fill(null);
+    this.scales = new Float32Array(capacity);
     this.compass = { N: false, S: false, E: false, W: false };
     this.compassStrength = { N: 0.6, S: 0.6, E: 0.6, W: 0.6 };
     this.lastTimeSeconds = 0;
@@ -172,6 +180,8 @@ export class LightParticleField {
         this.birthMs[slot] = -1;
         this.roles[slot] = 0;
         this.sequences[slot] = 0;
+        this.colors[slot] = null;
+        this.scales[slot] = 0;
         this.positions[slot * 3] = 0;
         this.positions[slot * 3 + 1] = 0;
         this.positions[slot * 3 + 2] = HIDDEN_Z;
@@ -204,13 +214,16 @@ export class LightParticleField {
         const particleId = 'light-field:' + slot;
         const color = role === 0 ? '#f7ffff'
           : this.compass[direction] ? DIRECTION_COLORS[direction] : colorFor(batch, sequence);
+        const scale = role === 0 ? 0.12
+          : batch.size === 1.25 ? 0.085 : batch.size === 1.1 ? 0.07 : 0.06;
+        this.colors[slot] = color;
+        this.scales[slot] = scale;
         this.swarm.setParticlePalette(particleId, [
           { at: 0, color },
           { at: 1, color }
         ]);
         this.swarm.setParticleColorMode(particleId, 'shared');
-        this.swarm.setParticleScale(particleId, role === 0 ? 0.12
-          : batch.size === 1.25 ? 0.085 : batch.size === 1.1 ? 0.07 : 0.06);
+        this.swarm.setParticleScale(particleId, scale);
       }
     }
 
@@ -256,6 +269,7 @@ export class LightParticleField {
         this.positions[slot * 3 + 1] = position.y;
         this.positions[slot * 3 + 2] = position.z;
         const color = DIRECTION_COLORS[direction];
+        this.colors[slot] = color;
         this.swarm.setParticlePalette(particleId, [
           { at: 0, color }, { at: 1, color }
         ]);
@@ -284,10 +298,110 @@ export class LightParticleField {
   getSnapshot() {
     return {
       ...this.scheduler.getSnapshot(),
+      formationId: this.formationId,
       activeParticles: this.activeCount,
       capacity: this.capacity,
-      lifetimeMs: this.lifetimeMs
+      lifetimeMs: this.lifetimeMs,
+      compass: { ...this.compass }
     };
+  }
+
+  toJSON() {
+    return {
+      version: 1,
+      formationId: this.formationId,
+      capacity: this.capacity,
+      lifetimeMs: this.lifetimeMs,
+      elapsedMs: this.elapsedMs,
+      birthMs: Array.from(this.birthMs),
+      positions: Array.from(this.positions),
+      roles: Array.from(this.roles),
+      sequences: Array.from(this.sequences),
+      colors: [...this.colors],
+      scales: Array.from(this.scales),
+      activeCount: this.activeCount,
+      nextSlot: this.nextSlot,
+      compass: { ...this.compass },
+      compassStrength: { ...this.compassStrength },
+      readyNotified: this.readyNotified,
+      scheduler: this.scheduler.toJSON()
+    };
+  }
+
+  static fromJSON(visual, data, { onReady = () => {} } = {}) {
+    if (!data || data.version !== 1) throw new TypeError('Unsupported L.I.G.H.T. field snapshot');
+    if (!Number.isInteger(data.capacity) || data.capacity < 1 || data.capacity > 2048
+      || !Number.isFinite(data.lifetimeMs) || data.lifetimeMs <= 0
+      || !Number.isFinite(data.elapsedMs) || data.elapsedMs < 0
+      || typeof data.formationId !== 'string' || !data.formationId.trim()) {
+      throw new TypeError('Invalid saved L.I.G.H.T. field metadata');
+    }
+    const lengthMatches = (value, length) => Array.isArray(value) && value.length === length;
+    if (!lengthMatches(data.birthMs, data.capacity)
+      || !lengthMatches(data.positions, data.capacity * 3)
+      || !lengthMatches(data.roles, data.capacity)
+      || !lengthMatches(data.sequences, data.capacity)
+      || !lengthMatches(data.colors, data.capacity)
+      || !lengthMatches(data.scales, data.capacity)) {
+      throw new TypeError('Saved L.I.G.H.T. field arrays do not match capacity');
+    }
+    if (!data.birthMs.every((value) => Number.isFinite(value) && value >= -1 && value <= data.elapsedMs)
+      || !data.positions.every(Number.isFinite)
+      || !data.roles.every((value) => Number.isInteger(value) && value >= 0 && value <= 4)
+      || !data.sequences.every((value) => Number.isSafeInteger(value) && value >= 0)
+      || !data.colors.every((value) => value === null || typeof value === 'string')
+      || !data.scales.every((value) => Number.isFinite(value) && value >= 0 && value <= 0.8)) {
+      throw new TypeError('Saved L.I.G.H.T. field contains invalid particle data');
+    }
+    if (!data.compass || !['N', 'S', 'E', 'W'].every((key) => typeof data.compass[key] === 'boolean')
+      || !data.compassStrength
+      || !['N', 'S', 'E', 'W'].every((key) => Number.isFinite(data.compassStrength[key])
+        && data.compassStrength[key] >= 0.15 && data.compassStrength[key] <= 1)
+      || typeof data.readyNotified !== 'boolean'
+      || !Number.isInteger(data.nextSlot) || data.nextSlot < 0 || data.nextSlot >= data.capacity) {
+      throw new TypeError('Saved L.I.G.H.T. compass state is invalid');
+    }
+
+    const scheduler = LightInitiationController.fromJSON(data.scheduler);
+    if (scheduler.visibleCapacity !== data.capacity) {
+      throw new TypeError('Saved scheduler and particle field capacities do not match');
+    }
+    const field = new LightParticleField(visual, scheduler, {
+      capacity: data.capacity,
+      lifetimeMs: data.lifetimeMs,
+      formationId: data.formationId,
+      onReady
+    });
+    field.elapsedMs = data.elapsedMs;
+    field.birthMs = Float64Array.from(data.birthMs);
+    field.positions = Float32Array.from(data.positions);
+    field.roles = Uint8Array.from(data.roles);
+    field.sequences = Uint32Array.from(data.sequences);
+    field.colors = [...data.colors];
+    field.scales = Float32Array.from(data.scales);
+    field.activeCount = field.birthMs.filter((value) => value >= 0).length;
+    if (field.activeCount !== data.activeCount) {
+      throw new TypeError('Saved active particle count does not match occupied slots');
+    }
+    field.nextSlot = data.nextSlot;
+    field.compass = { ...data.compass };
+    field.compassStrength = { ...data.compassStrength };
+    field.readyNotified = data.readyNotified;
+
+    for (let slot = 0; slot < field.capacity; slot += 1) {
+      if (field.birthMs[slot] < 0) continue;
+      const particleId = 'light-field:' + slot;
+      const color = field.colors[slot];
+      const scale = field.scales[slot];
+      if (!color || scale <= 0) throw new TypeError('Saved active particle is missing its appearance');
+      field.swarm.setParticlePalette(particleId, [
+        { at: 0, color }, { at: 1, color }
+      ]);
+      field.swarm.setParticleColorMode(particleId, 'shared');
+      field.swarm.setParticleScale(particleId, scale);
+    }
+    field.swarm.setFormationFromPoints(field.positions, { duration: 0, timeSeconds: 0 });
+    return field;
   }
 
   dispose() {
