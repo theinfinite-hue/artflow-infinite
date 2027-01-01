@@ -18,7 +18,7 @@ export class LightInitiationController {
   constructor({
     phaseDurationMs = 314000,
     transitionDurationMs = 1200,
-    visibleCapacity = 2400,
+    visibleCapacity = 1800,
     readinessRatio = 0.72,
     phases = LIGHT_PHASES
   } = {}) {
