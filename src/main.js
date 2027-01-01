@@ -8,6 +8,7 @@ import { getParticleFeatureAddresses } from "./visual/ParticleSystemSpec.js";
 import { LightInitiationController } from "./visual/LightInitiationController.js";
 import { LightParticleField } from "./visual/LightParticleField.js";
 import { PowerStateAdapter } from "./visual/PowerStateAdapter.js";
+import { LightCompassGestureController } from "./visual/LightCompassGestureController.js";
 
 // ─────────────────────────────────────────────────────────────
 // Utilities
@@ -1347,7 +1348,54 @@ async function runIntro() {
       const pause = $('light-field-pause');
       const resume = $('light-field-resume');
       const shape = $('light-field-shape');
+      const cue = $('light-shaping-invitation');
       controls.hidden = false;
+
+      const applyCompassDirection = (direction, strength = 0.85) => {
+        const progress = visual.lightParticleField.applyDirection(direction, strength);
+        cue.hidden = false;
+        cue.textContent = progress.complete
+          ? 'Four-direction form emerged · Rotate to explore'
+          : 'First form · ' + progress.completed + '/4 directions shaped';
+        pause.hidden = true;
+        resume.hidden = true;
+        pause.disabled = true;
+        resume.disabled = true;
+        shape.disabled = true;
+        if (progress.complete) visual.controls.enabled = true;
+      };
+
+      const compass = new LightCompassGestureController({
+        onDirection: ({ direction, strength }) => applyCompassDirection(direction, strength)
+      });
+      visual.lightCompass = compass;
+      const canvas = visual.renderer.domElement;
+      canvas.style.touchAction = 'none';
+      const pointerDown = (event) => {
+        if (compass.pointerDown(event)) event.preventDefault();
+      };
+      const pointerMove = (event) => {
+        if (compass.pointerMove(event)) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        }
+      };
+      const pointerUp = (event) => compass.pointerUp(event);
+      const pointerCancel = () => compass.pointerCancel();
+      canvas.addEventListener('pointerdown', pointerDown, { capture: true, passive: false });
+      canvas.addEventListener('pointermove', pointerMove, { capture: true, passive: false });
+      canvas.addEventListener('pointerup', pointerUp, { capture: true });
+      canvas.addEventListener('pointercancel', pointerCancel, { capture: true });
+      visual.lightCompassCleanup = () => {
+        canvas.removeEventListener('pointerdown', pointerDown, true);
+        canvas.removeEventListener('pointermove', pointerMove, true);
+        canvas.removeEventListener('pointerup', pointerUp, true);
+        canvas.removeEventListener('pointercancel', pointerCancel, true);
+      };
+
+      document.querySelectorAll('[data-light-direction]').forEach((button) => {
+        button.onclick = () => applyCompassDirection(button.dataset.lightDirection);
+      });
       pause.onclick = () => {
         if (scheduler.pause()) {
           pause.hidden = true;
@@ -1364,8 +1412,9 @@ async function runIntro() {
         if (visual.lightParticleField.beginShaping()) {
           pause.hidden = true;
           resume.hidden = true;
+          pause.disabled = true;
+          resume.disabled = true;
           shape.disabled = true;
-          const cue = $('light-shaping-invitation');
           cue.hidden = false;
           cue.textContent = 'Shaping mode · Your particle field is preserved';
         }
@@ -1427,6 +1476,7 @@ window.addEventListener('beforeunload', () => {
   if (living.interval) clearInterval(living.interval);
   lightPowerAdapter?.stop?.();
   visual?.lightParticleField?.dispose?.();
+  visual?.lightCompassCleanup?.();
 });
 
 // ─────────────────────────────────────────────────────────────
