@@ -11,6 +11,7 @@ import { LightParticleField } from "./visual/LightParticleField.js";
 import { PowerStateAdapter } from "./visual/PowerStateAdapter.js";
 import { LightCompassGestureController } from "./visual/LightCompassGestureController.js";
 const HomeRole = registerPlugin("HomeRole");
+const AppInventory = registerPlugin("AppInventory");
 
 // ─────────────────────────────────────────────────────────────
 // Utilities
@@ -1070,6 +1071,100 @@ function setupColorUI() {
   });
 }
 
+function bindAppDrawer() {
+  const toggle = $('app-drawer-button');
+  const drawer = $('app-drawer');
+  const closeButton = $('app-drawer-close');
+  const search = $('app-search');
+  const grid = $('app-drawer-grid');
+  const status = $('app-drawer-status');
+  if (!toggle || !drawer || !closeButton || !search || !grid || !status) return;
+
+  if (Capacitor.getPlatform() !== 'android') {
+    toggle.hidden = true;
+    return;
+  }
+  toggle.hidden = false;
+
+  let apps = [];
+  const close = () => {
+    drawer.hidden = true;
+    drawer.setAttribute('aria-hidden', 'true');
+    toggle.focus();
+  };
+
+  const render = () => {
+    const query = search.value.trim().toLocaleLowerCase();
+    const filtered = apps.filter((app) =>
+      String(app.label || app.packageName).toLocaleLowerCase().includes(query)
+    );
+    const fragment = document.createDocumentFragment();
+    grid.replaceChildren();
+
+    for (const app of filtered) {
+      const labelText = String(app.label || app.packageName);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'app-drawer-tile';
+      button.setAttribute('aria-label', 'Launch ' + labelText);
+
+      const icon = document.createElement('span');
+      icon.className = 'app-drawer-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = labelText.trim().charAt(0).toLocaleUpperCase() || '•';
+
+      const label = document.createElement('span');
+      label.className = 'app-drawer-label';
+      label.textContent = labelText;
+
+      button.append(icon, label);
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        status.textContent = 'Opening ' + labelText + '…';
+        try {
+          await AppInventory.launchApp({
+            packageName: app.packageName,
+            activityName: app.activityName
+          });
+          close();
+        } catch (_) {
+          button.disabled = false;
+          status.textContent = 'Android could not open ' + labelText + '.';
+        }
+      });
+      fragment.append(button);
+    }
+
+    grid.append(fragment);
+    status.textContent = filtered.length
+      ? filtered.length + ' app' + (filtered.length === 1 ? '' : 's')
+      : (apps.length ? 'No matching apps.' : 'No launchable apps were found.');
+  };
+
+  const open = async () => {
+    drawer.hidden = false;
+    drawer.setAttribute('aria-hidden', 'false');
+    search.value = '';
+    status.textContent = 'Loading installed apps…';
+    grid.replaceChildren();
+    try {
+      const result = await AppInventory.listApps();
+      apps = Array.isArray(result.apps) ? result.apps : [];
+      render();
+      search.focus();
+    } catch (_) {
+      status.textContent = 'App inventory is unavailable in this Android build.';
+    }
+  };
+
+  toggle.addEventListener('click', open);
+  closeButton.addEventListener('click', close);
+  search.addEventListener('input', render);
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !drawer.hidden) close();
+  });
+}
+
 function bindHomeLauncherAction() {
   const button = $('home-launcher');
   if (!button) return;
@@ -1077,6 +1172,7 @@ function bindHomeLauncherAction() {
     button.hidden = true;
     return;
   }
+  button.hidden = false;
 
   const refresh = async () => {
     try {
@@ -1119,6 +1215,7 @@ function bindHomeLauncherAction() {
 function bindUI() {
   $('play').onclick = togglePlay;
   bindHomeLauncherAction();
+  bindAppDrawer();
   $('bpm').oninput = (e) => {
     state.bpm = clamp(e.target.value, 40, 240);
   };

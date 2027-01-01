@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(PowerStatePlugin.class);
         registerPlugin(HomeRolePlugin.class);
+        registerPlugin(AppInventoryPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

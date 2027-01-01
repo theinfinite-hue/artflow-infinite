@@ -9,6 +9,6 @@ The app chrome exposes **Set as Home** only on Android. The user must tap it:
 - The UI checks the current Home role and updates when the app returns to the foreground.
 - No role is requested automatically at startup, and no special permission is added.
 
-This slice registers ArtFlow as a selectable Home activity and establishes the native role-request bridge. It does not yet complete the installed-app inventory/grid, launcher page management, or default-home visual polish; those remain separate launcher feature work. The app's existing L.I.G.H.T. initiation and living-form workspace remain the current home surface.
+This slice registers ArtFlow as a selectable Home activity and establishes the native role-request bridge. The searchable installed-app drawer is implemented separately in [ANDROID_APP_DRAWER.md](./ANDROID_APP_DRAWER.md). Persistent app pages, pinned/favorite placements, widget integration, and fuller default-home layout remain separate launcher feature work. The app's existing L.I.G.H.T. initiation and living-form workspace remain the current home surface.
 
 Android continues to own the notification shade and other protected system UI.
