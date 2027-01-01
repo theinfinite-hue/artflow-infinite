@@ -1394,19 +1394,14 @@ async function runIntro() {
     started = true;
     manual.hidden = true;
     intro.classList.add('light-triggering');
-    let previous = performance.now();
-    const advanceBurst = (now) => {
-      const delta = Math.min(Math.max(0, now - previous), 50);
-      previous = now;
-      const result = scheduler.advance(delta);
-      if (result.burstComplete) {
-        createBurst();
-        setTimeout(revealWorkspace, 420);
-        return;
-      }
-      requestAnimationFrame(advanceBurst);
-    };
-    requestAnimationFrame(advanceBurst);
+    // The CSS three-jump sequence and state-machine trigger share one fixed duration.
+    // The production Three.js frame loop remains the only continuous animation owner.
+    setTimeout(() => {
+      const result = scheduler.advance(1200);
+      if (!result.burstComplete) return;
+      createBurst();
+      setTimeout(revealWorkspace, 420);
+    }, 1200);
   };
 
   manual.onclick = () => begin('manual');
