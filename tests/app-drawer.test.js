@@ -31,6 +31,9 @@ test('Android app drawer has search, accessible launch tiles, and a close action
   assert.match(html, /class="app-drawer-panel" role="dialog"/);
   assert.match(html, /id="app-search"/);
   assert.match(html, /id="app-drawer-grid"/);
+  assert.match(html, /id="app-filter-all"/);
+  assert.match(html, /id="app-filter-favorites"/);
+  assert.match(html, /id="app-favorite-count"/);
   assert.match(html, /id="app-drawer-close"/);
   assert.match(main, /AppInventory\.listApps\(\)/);
   assert.match(main, /AppInventory\.launchApp\(/);
