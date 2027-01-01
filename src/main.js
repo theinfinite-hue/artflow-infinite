@@ -1217,6 +1217,14 @@ function bindAppDrawer() {
     try {
       const result = await AppInventory.listApps();
       apps = Array.isArray(result.apps) ? result.apps : [];
+      const installedPackages = new Set(apps.map((app) => app.packageName));
+      const installedFavorites = [...favorites].filter((packageName) => installedPackages.has(packageName));
+      if (installedFavorites.length !== favorites.size) {
+        favorites = new Set(installedFavorites);
+        writeList(FAVORITES_KEY, installedFavorites);
+      }
+      recents = recents.filter((packageName) => installedPackages.has(packageName));
+      writeList(RECENTS_KEY, recents);
       render();
       search.focus();
     } catch (_) {
