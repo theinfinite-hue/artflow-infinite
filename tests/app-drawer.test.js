@@ -37,7 +37,7 @@ test('Android app drawer has search, accessible launch tiles, and a close action
   assert.match(html, /id="app-drawer-close"/);
   assert.match(main, /AppInventory\.listApps\(\)/);
   assert.match(main, /AppInventory\.launchApp\(/);
-  assert.match(main, /button\.setAttribute\('aria-label', 'Launch '/);
+  assert.ok(main.includes("launch.setAttribute('aria-label', 'Launch '"));
   assert.ok(main.includes('artflow.launcher.favorites.v1'));
   assert.ok(main.includes('artflow.launcher.recents.v1'));
   assert.ok(main.includes('writeList(FAVORITES_KEY'));
