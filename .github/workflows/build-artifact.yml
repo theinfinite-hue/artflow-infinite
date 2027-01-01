@@ -33,6 +33,13 @@ jobs:
       - name: Build application
         run: npm run build
 
+      - name: Generate dependency and license inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm sbom --sbom-format=cyclonedx --sbom-type=application > dist/artflow-dependencies.cdx.json
+          node --input-type=module -e "import fs from 'node:fs'; const bom = JSON.parse(fs.readFileSync('dist/artflow-dependencies.cdx.json', 'utf8')); if (bom.bomFormat !== 'CycloneDX' || !Array.isArray(bom.components)) process.exit(1); console.log('CycloneDX inventory verified:', bom.components.length, 'components');"
+
       - name: Sync web assets to Android
         run: npm run cap:sync
 
@@ -81,7 +88,7 @@ jobs:
           retention-days: 30
 
       - name: Upload Android APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: artflow-infinite-android-apk
           path: |
