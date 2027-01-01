@@ -40,10 +40,16 @@ test('a two-touch gesture needs both pinch change and directional travel', () =>
   controller.pointerMove({ pointerId: 2, clientX: 240, clientY: 100 });
   assert.equal(events.length, 0);
 
-  controller.pointerMove({ pointerId: 1, clientX: 150, clientY: 100 });
-  controller.pointerMove({ pointerId: 2, clientX: 230, clientY: 100 });
+  const pinchOnlyEvents = [];
+  const pinchOnly = new LightCompassGestureController({
+    onDirection: (event) => pinchOnlyEvents.push(event)
+  });
+  pinchOnly.pointerDown({ pointerId: 3, pointerType: 'touch', clientX: 100, clientY: 100 });
+  pinchOnly.pointerDown({ pointerId: 4, pointerType: 'touch', clientX: 200, clientY: 100 });
+  pinchOnly.pointerMove({ pointerId: 3, clientX: 110, clientY: 100 });
+  pinchOnly.pointerMove({ pointerId: 4, clientX: 190, clientY: 100 });
   // Pinch without centroid travel must not be assigned an arbitrary direction.
-  assert.equal(events.length, 0);
+  assert.equal(pinchOnlyEvents.length, 0);
 });
 
 test('each gesture emits once and resets after pointer release or cancellation', () => {
