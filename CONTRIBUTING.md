@@ -102,7 +102,15 @@ links. Keep raw observations separate from conclusions.
 - If instructions conflict or an action is risky or ambiguous, stop before the
   consequential action and seek clarification.
 
-## 7. The working loop
+## 7. Mandatory worker fresh-start and component reconciliation
+
+Every worker must follow [docs/WORKER_FRESH_START.md](docs/WORKER_FRESH_START.md)
+before starting or resuming implementation. This is a hard contribution rule:
+refresh the repository state, inspect existing component work, avoid duplicate
+implementation, and preserve alternatives or combination proposals rather than
+silently replacing existing designs.
+
+## 8. The working loop
 
 **Observe → Hypothesize → Compare → Test → Decide → Build → Verify → Observe
 again.**
