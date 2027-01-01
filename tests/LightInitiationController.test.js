@@ -94,6 +94,31 @@ test('the user may begin shaping before the readiness threshold', () => {
   assert.equal(controller.getSnapshot().state, 'shaping');
 });
 
+test('scheduler state round-trips with exact phase progress and pause state', () => {
+  const controller = begin({ phaseDurationMs: 5000, visibleCapacity: 100, readinessRatio: 1 });
+  controller.advance(2300);
+  assert.equal(controller.pause(), true);
+  const snapshot = JSON.parse(JSON.stringify(controller));
+  const restored = LightInitiationController.fromJSON(snapshot);
+
+  assert.deepEqual(restored.getSnapshot(), controller.getSnapshot());
+  assert.equal(restored.state, 'paused');
+  assert.equal(restored.resume(), true);
+  assert.equal(restored.state, 'emitting');
+  assert.equal(restored.advance(100).snapshot.elapsedMs, 2400);
+});
+
+test('invalid scheduler snapshots are rejected instead of silently resetting progress', () => {
+  const controller = begin();
+  const snapshot = controller.toJSON();
+  assert.throws(() => LightInitiationController.fromJSON({ ...snapshot, version: 99 }),
+    /Unsupported/);
+  assert.throws(() => LightInitiationController.fromJSON({ ...snapshot, state: 'unknown' }),
+    /state/);
+  assert.throws(() => LightInitiationController.fromJSON({ ...snapshot, emissionRemainder: 1.2 }),
+    /counters/);
+});
+
 test('invalid timing, source, capacity, and active particle counts are rejected', () => {
   assert.throws(() => new LightInitiationController({ phaseDurationMs: 0 }), /phaseDurationMs/);
   assert.throws(() => new LightInitiationController({ visibleCapacity: 0 }), /visibleCapacity/);
