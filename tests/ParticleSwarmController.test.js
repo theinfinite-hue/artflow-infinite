@@ -729,10 +729,8 @@ test('living pulse persists for every shared group while idle, transitioning, an
   const template = makeTemplates().orb;
   const swarm = new ParticleSwarmController({
     members: [
-      { id: 'interface', template, count: 2,
-        formation: { type: 'points', points: [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }] } },
-      { id: 'living-form', template, count: 2,
-        formation: { type: 'points', points: [{ x: 0, y: 2, z: 0 }, { x: 1, y: 2, z: 0 }] } }
+      { id: 'interface', template, count: 2 },
+      { id: 'living-form', template, count: 2 }
     ],
     breathing: { amplitude: 0.08, frequency: 0.42 },
     connection: { enabled: false }
@@ -772,8 +770,7 @@ test('living pulse persists for every shared group while idle, transitioning, an
 test('touch during a live formation transition deflects locally without stopping convergence', () => {
   const template = makeTemplates().orb;
   const swarm = new ParticleSwarmController({
-    members: [{ id: 'living-form', template, count: 1,
-      formation: { type: 'points', points: [{ x: 0, y: 0, z: 0 }] } }],
+    members: [{ id: 'living-form', template, count: 1 }],
     connection: { enabled: false },
     breathing: { amplitude: 0.08, frequency: 0.42 }
   });
