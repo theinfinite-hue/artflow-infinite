@@ -1,4 +1,5 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
+import { moveFavoriteOrder, normalizeFavoriteOrder } from "./favorite-order.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { AudioEngine } from "./audio/AudioEngine.js";
@@ -1112,10 +1113,7 @@ function bindAppDrawer() {
   };
   favorites = new Set(readList(FAVORITES_KEY));
   recents = readList(RECENTS_KEY).slice(0, 12);
-  favoriteOrder = readList(FAVORITE_ORDER_KEY).filter((name) => favorites.has(name));
-  for (const packageName of favorites) {
-    if (!favoriteOrder.includes(packageName)) favoriteOrder.push(packageName);
-  }
+  favoriteOrder = normalizeFavoriteOrder(readList(FAVORITE_ORDER_KEY), favorites);
   writeList(FAVORITE_ORDER_KEY, favoriteOrder);
 
   const close = () => {
@@ -1134,10 +1132,9 @@ function bindAppDrawer() {
   };
 
   const moveFavorite = (packageName, direction) => {
-    const index = favoriteOrder.indexOf(packageName);
-    const nextIndex = index + direction;
-    if (index < 0 || nextIndex < 0 || nextIndex >= favoriteOrder.length) return;
-    [favoriteOrder[index], favoriteOrder[nextIndex]] = [favoriteOrder[nextIndex], favoriteOrder[index]];
+    const nextOrder = moveFavoriteOrder(favoriteOrder, packageName, direction);
+    if (nextOrder.every((name, index) => name === favoriteOrder[index])) return;
+    favoriteOrder = nextOrder;
     writeList(FAVORITE_ORDER_KEY, favoriteOrder);
     render();
   };
@@ -1203,6 +1200,7 @@ function bindAppDrawer() {
           favorites.add(app.packageName);
           favoriteOrder.push(app.packageName);
         }
+        favoriteOrder = normalizeFavoriteOrder(favoriteOrder, favorites);
         writeList(FAVORITES_KEY, [...favorites]);
         writeList(FAVORITE_ORDER_KEY, favoriteOrder);
         render();
@@ -1274,10 +1272,7 @@ function bindAppDrawer() {
         favorites = new Set(installedFavorites);
         writeList(FAVORITES_KEY, installedFavorites);
       }
-      const validOrder = favoriteOrder.filter((packageName) => favorites.has(packageName));
-      for (const packageName of favorites) {
-        if (!validOrder.includes(packageName)) validOrder.push(packageName);
-      }
+      const validOrder = normalizeFavoriteOrder(favoriteOrder, favorites);
       if (validOrder.join('|') !== favoriteOrder.join('|')) {
         favoriteOrder = validOrder;
         writeList(FAVORITE_ORDER_KEY, favoriteOrder);
