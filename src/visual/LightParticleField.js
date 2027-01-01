@@ -349,7 +349,8 @@ export class LightParticleField {
       || !data.positions.every(Number.isFinite)
       || !data.roles.every((value) => Number.isInteger(value) && value >= 0 && value <= 4)
       || !data.sequences.every((value) => Number.isSafeInteger(value) && value >= 0)
-      || !data.colors.every((value) => value === null || typeof value === 'string')
+      || !data.colors.every((value) => value === null
+        || (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)))
       || !data.scales.every((value) => Number.isFinite(value) && value >= 0 && value <= 0.8)) {
       throw new TypeError('Saved L.I.G.H.T. field contains invalid particle data');
     }
