@@ -125,7 +125,7 @@ export class LightInitiationController {
       const phase = this.phases[phaseIndex];
       const accumulated = this.emissionRemainder + phase.ratePerSecond * stepMs / 1000;
       const due = Math.floor(accumulated + 1e-10);
-      this.emissionRemainder = accumulated - due;
+      this.emissionRemainder = Math.max(0, accumulated - due);
 
       const capacityLeft = Math.max(0,
         this.visibleCapacity - activeParticleCount - spawnedThisFrame);
