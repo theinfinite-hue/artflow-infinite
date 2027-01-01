@@ -1154,10 +1154,16 @@ function bindAppDrawer() {
       launch.className = 'app-drawer-launch';
       launch.setAttribute('aria-label', 'Launch ' + labelText);
 
-      const icon = document.createElement('span');
+      const icon = app.iconBase64 ? document.createElement('img') : document.createElement('span');
       icon.className = 'app-drawer-icon';
       icon.setAttribute('aria-hidden', 'true');
-      icon.textContent = labelText.trim().charAt(0).toLocaleUpperCase() || '•';
+      if (app.iconBase64) {
+        icon.alt = '';
+        icon.decoding = 'async';
+        icon.src = 'data:image/png;base64,' + app.iconBase64;
+      } else {
+        icon.textContent = labelText.trim().charAt(0).toLocaleUpperCase() || '•';
+      }
 
       const label = document.createElement('span');
       label.className = 'app-drawer-label';
