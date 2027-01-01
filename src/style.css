@@ -281,6 +281,11 @@ body {
   font-size: 19px;
   font-weight: 700;
 }
+.app-drawer-native-icon {
+  object-fit: contain;
+  padding: 4px;
+  background: rgba(8, 15, 28, 0.84);
+}
 .app-drawer-label {
   width: 100%;
   overflow: hidden;

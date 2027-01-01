@@ -4,6 +4,12 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
+import android.util.Base64;
+
+import java.io.ByteArrayOutputStream;
 
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -48,6 +54,8 @@ public final class AppInventoryPlugin extends Plugin {
             entry.put("label", label);
             entry.put("packageName", info.activityInfo.packageName);
             entry.put("activityName", info.activityInfo.name);
+            String icon = encodeIcon(info.loadIcon(manager));
+            if (icon != null) entry.put("iconBase64", icon);
             entries.put(entry);
         }
 
@@ -81,6 +89,24 @@ public final class AppInventoryPlugin extends Plugin {
             call.resolve();
         } catch (RuntimeException unavailable) {
             call.reject("Android could not launch this app.");
+        }
+    }
+
+    private String encodeIcon(Drawable drawable) {
+        if (drawable == null) return null;
+        Bitmap bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888);
+        try {
+            Canvas canvas = new Canvas(bitmap);
+            drawable = drawable.mutate();
+            drawable.setBounds(0, 0, 96, 96);
+            drawable.draw(canvas);
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) return null;
+            return Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP);
+        } catch (RuntimeException unavailable) {
+            return null;
+        } finally {
+            bitmap.recycle();
         }
     }
 
