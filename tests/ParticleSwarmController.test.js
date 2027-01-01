@@ -725,6 +725,7 @@ test('retired particles stay frozen while active particles continue transitions'
 });
 
 
+// These groups inherit the controller formation so the global transition moves both.
 test('living pulse persists for every shared group while idle, transitioning, and settled', () => {
   const template = makeTemplates().orb;
   const swarm = new ParticleSwarmController({
@@ -767,6 +768,7 @@ test('living pulse persists for every shared group while idle, transitioning, an
   assert.ok(Math.abs(swarm.positions[0] - 2) < 1e-5);
 });
 
+// The group inherits the global formation; a per-group override would intentionally win.
 test('touch during a live formation transition deflects locally without stopping convergence', () => {
   const template = makeTemplates().orb;
   const swarm = new ParticleSwarmController({
