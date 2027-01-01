@@ -55,6 +55,6 @@ test('the L.I.G.H.T. field is checkpointed and restored across app re-entry', ()
 
 test('readiness cue is hidden until the density threshold callback', () => {
   assert.match(html, /id="light-shaping-invitation"[^>]*hidden/);
-  assert.match(main, /onReady: \(\) =>/);
+  assert.match(main, /const onReady = \(\) =>/);
   assert.match(main, /cue\.hidden = false/);
 });
