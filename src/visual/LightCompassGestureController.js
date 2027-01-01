@@ -46,6 +46,7 @@ export class LightCompassGestureController {
         startX: start.x,
         startY: start.y,
         startDistance: Math.max(1, start.distance),
+        movedPointers: new Set(),
         directionFired: false
       };
       return true;
@@ -58,6 +59,10 @@ export class LightCompassGestureController {
       || !Number.isFinite(clientY)) return false;
     this.pointers.set(pointerId, { x: clientX, y: clientY });
     if (!this.gesture || this.pointers.size !== 2) return false;
+    this.gesture.movedPointers.add(pointerId);
+    // Wait until both fingers have moved so the first finger's intermediate
+    // position cannot be mistaken for a deliberate pinch plus translation.
+    if (this.gesture.movedPointers.size < 2) return true;
 
     if (!this.gesture.directionFired) {
       const current = centerAndDistance(this.pointers);
