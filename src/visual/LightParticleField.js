@@ -249,16 +249,7 @@ export class LightParticleField {
       if (this.birthMs[slot] < 0) continue;
       const role = this.roles[slot];
       const particleId = 'light-field:' + slot;
-      if (role === 0) {
-        const core = positionForCore(this.sequences[slot]);
-        this.positions[slot * 3] = core.x;
-        this.positions[slot * 3 + 1] = core.y;
-        this.positions[slot * 3 + 2] = core.z;
-        this.swarm.setParticlePalette(particleId, [
-          { at: 0, color: '#f7ffff' }, { at: 1, color: '#f7ffff' }
-        ]);
-        this.swarm.setParticleScale(particleId, 0.12);
-      } else if (role === DIRECTION_ROLE[direction]) {
+      if (role === DIRECTION_ROLE[direction]) {
         const position = positionForCompass(direction, this.sequences[slot],
           this.compassStrength[direction]);
         this.positions[slot * 3] = position.x;
@@ -268,7 +259,6 @@ export class LightParticleField {
         this.swarm.setParticlePalette(particleId, [
           { at: 0, color }, { at: 1, color }
         ]);
-        this.swarm.setParticleScale(particleId, 0.09);
       }
     }
     this.swarm.setFormationFromPoints(this.positions, {
