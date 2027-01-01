@@ -362,6 +362,15 @@ export class LightParticleField {
       throw new TypeError('Saved L.I.G.H.T. compass state is invalid');
     }
 
+    const occupiedSlots = data.birthMs.filter((value) => value >= 0).length;
+    if (!Number.isInteger(data.activeCount) || data.activeCount !== occupiedSlots) {
+      throw new TypeError('Saved active particle count does not match occupied slots');
+    }
+    for (let slot = 0; slot < data.capacity; slot += 1) {
+      if (data.birthMs[slot] >= 0 && (!data.colors[slot] || data.scales[slot] <= 0)) {
+        throw new TypeError('Saved active particle is missing its appearance');
+      }
+    }
     const scheduler = LightInitiationController.fromJSON(data.scheduler);
     if (scheduler.visibleCapacity !== data.capacity) {
       throw new TypeError('Saved scheduler and particle field capacities do not match');
@@ -379,10 +388,7 @@ export class LightParticleField {
     field.sequences = Uint32Array.from(data.sequences);
     field.colors = [...data.colors];
     field.scales = Float32Array.from(data.scales);
-    field.activeCount = field.birthMs.filter((value) => value >= 0).length;
-    if (field.activeCount !== data.activeCount) {
-      throw new TypeError('Saved active particle count does not match occupied slots');
-    }
+    field.activeCount = occupiedSlots;
     field.nextSlot = data.nextSlot;
     field.compass = { ...data.compass };
     field.compassStrength = { ...data.compassStrength };
