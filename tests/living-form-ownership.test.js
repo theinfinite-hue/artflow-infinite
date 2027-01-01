@@ -40,9 +40,9 @@ test('live scene advances LivingForms once in the render loop with capped real d
 
 test('L.I.G.H.T. field starts before user-created forms; later shapes register and deletions unregister', async () => {
   const source = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
-  assert.match(source, /attachLivingSystem\\(visual\\);[\\s\\S]{0,180}visual\\.lightParticleField = new LightParticleField\\(visual, scheduler/);
-  assert.doesNotMatch(source, /visual\\.addShape\\('metatron'\\)/);
-  assert.doesNotMatch(source, /visual\\.addShape\\('flower'\\)/);
+  assert.match(source, /attachLivingSystem\(visual\);[\s\S]{0,180}visual\.lightParticleField = new LightParticleField\(visual, scheduler/);
+  assert.doesNotMatch(source, /visual\.addShape\('metatron'\)/);
+  assert.doesNotMatch(source, /visual\.addShape\('flower'\)/);
   assert.match(source, /visualEngine\.addShape = function\(type\)[\s\S]{0,220}registerLivingShape\(entry\)/);
   assert.match(source, /this\.shapes\.push\(entry\);\s*this\.registerLivingShape\?\.\(entry\)/);
   assert.match(source, /this\.unregisterLivingShape\?\.\(removed\)/);
