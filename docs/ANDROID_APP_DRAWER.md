@@ -7,7 +7,9 @@ The Android app drawer is an explicit launcher surface backed by the native `App
 - Queries only activities that advertise `ACTION_MAIN` + `CATEGORY_LAUNCHER`.
 - Uses the Android manifest's narrow `<queries>` intent declaration.
 - Does not request `QUERY_ALL_PACKAGES`.
-- Returns an app label and the launchable package/activity component; the WebView does not inspect other app data.
+- Returns an app label, the launchable package/activity component, and a small PNG rendering of Android's own launcher icon when available.
+- The WebView renders that native icon in the tile and falls back to a generated initial when Android cannot provide one.
+- The icon is rendered in memory at a fixed 96 × 96 pixel size and sent only to the local app drawer; it is not uploaded or persisted.
 - The app's own package is excluded from the returned list.
 
 ## User flow
