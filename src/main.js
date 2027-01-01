@@ -1078,7 +1078,11 @@ function bindAppDrawer() {
   const search = $('app-search');
   const grid = $('app-drawer-grid');
   const status = $('app-drawer-status');
-  if (!toggle || !drawer || !closeButton || !search || !grid || !status) return;
+  const allFilter = $('app-filter-all');
+  const favoritesFilter = $('app-filter-favorites');
+  const favoriteCount = $('app-favorite-count');
+  if (!toggle || !drawer || !closeButton || !search || !grid || !status
+      || !allFilter || !favoritesFilter || !favoriteCount) return;
 
   if (Capacitor.getPlatform() !== 'android') {
     toggle.hidden = true;
@@ -1086,27 +1090,69 @@ function bindAppDrawer() {
   }
   toggle.hidden = false;
 
+  const FAVORITES_KEY = 'artflow.launcher.favorites.v1';
+  const RECENTS_KEY = 'artflow.launcher.recents.v1';
   let apps = [];
+  let favorites = new Set();
+  let recents = [];
+  let activeFilter = 'all';
+
+  const readList = (key) => {
+    try {
+      const value = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(value) ? value.filter((item) => typeof item === 'string') : [];
+    } catch (_) {
+      return [];
+    }
+  };
+  const writeList = (key, values) => {
+    try { localStorage.setItem(key, JSON.stringify(values)); } catch (_) { /* storage may be unavailable */ }
+  };
+  favorites = new Set(readList(FAVORITES_KEY));
+  recents = readList(RECENTS_KEY).slice(0, 12);
+
   const close = () => {
     drawer.hidden = true;
     drawer.setAttribute('aria-hidden', 'true');
     toggle.focus();
   };
 
+  const setFilter = (filter) => {
+    activeFilter = filter;
+    allFilter.classList.toggle('active', filter === 'all');
+    favoritesFilter.classList.toggle('active', filter === 'favorites');
+    allFilter.setAttribute('aria-pressed', String(filter === 'all'));
+    favoritesFilter.setAttribute('aria-pressed', String(filter === 'favorites'));
+    render();
+  };
+
   const render = () => {
     const query = search.value.trim().toLocaleLowerCase();
-    const filtered = apps.filter((app) =>
-      String(app.label || app.packageName).toLocaleLowerCase().includes(query)
-    );
+    const matching = apps.filter((app) => {
+      const label = String(app.label || app.packageName).toLocaleLowerCase();
+      return label.includes(query) && (activeFilter !== 'favorites' || favorites.has(app.packageName));
+    });
+    const recentRank = new Map(recents.map((packageName, index) => [packageName, index]));
+    matching.sort((a, b) => {
+      const aRecent = recentRank.has(a.packageName) ? recentRank.get(a.packageName) : Number.MAX_SAFE_INTEGER;
+      const bRecent = recentRank.has(b.packageName) ? recentRank.get(b.packageName) : Number.MAX_SAFE_INTEGER;
+      if (aRecent !== bRecent) return aRecent - bRecent;
+      return String(a.label || a.packageName).localeCompare(String(b.label || b.packageName));
+    });
+
+    favoriteCount.textContent = String(favorites.size);
     const fragment = document.createDocumentFragment();
     grid.replaceChildren();
 
-    for (const app of filtered) {
+    for (const app of matching) {
       const labelText = String(app.label || app.packageName);
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'app-drawer-tile';
-      button.setAttribute('aria-label', 'Launch ' + labelText);
+      const tile = document.createElement('article');
+      tile.className = 'app-drawer-tile';
+
+      const launch = document.createElement('button');
+      launch.type = 'button';
+      launch.className = 'app-drawer-launch';
+      launch.setAttribute('aria-label', 'Launch ' + labelText);
 
       const icon = document.createElement('span');
       icon.className = 'app-drawer-icon';
@@ -1116,40 +1162,69 @@ function bindAppDrawer() {
       const label = document.createElement('span');
       label.className = 'app-drawer-label';
       label.textContent = labelText;
+      launch.append(icon, label);
 
-      button.append(icon, label);
-      button.addEventListener('click', async () => {
-        button.disabled = true;
+      const favorite = document.createElement('button');
+      favorite.type = 'button';
+      favorite.className = 'app-drawer-favorite';
+      const isFavorite = favorites.has(app.packageName);
+      favorite.textContent = isFavorite ? '★' : '☆';
+      favorite.setAttribute('aria-pressed', String(isFavorite));
+      favorite.setAttribute('aria-label', (isFavorite ? 'Remove ' : 'Add ') + labelText + (isFavorite ? ' from' : ' to') + ' favorites');
+      favorite.addEventListener('click', () => {
+        if (favorites.has(app.packageName)) favorites.delete(app.packageName);
+        else favorites.add(app.packageName);
+        writeList(FAVORITES_KEY, [...favorites]);
+        render();
+      });
+
+      launch.addEventListener('click', async () => {
+        launch.disabled = true;
         status.textContent = 'Opening ' + labelText + '…';
         try {
           await AppInventory.launchApp({
             packageName: app.packageName,
             activityName: app.activityName
           });
+          recents = [app.packageName, ...recents.filter((name) => name !== app.packageName)].slice(0, 12);
+          writeList(RECENTS_KEY, recents);
           close();
         } catch (_) {
-          button.disabled = false;
+          launch.disabled = false;
           status.textContent = 'Android could not open ' + labelText + '.';
         }
       });
-      fragment.append(button);
+
+      tile.append(launch, favorite);
+      fragment.append(tile);
     }
 
     grid.append(fragment);
-    status.textContent = filtered.length
-      ? filtered.length + ' app' + (filtered.length === 1 ? '' : 's')
-      : (apps.length ? 'No matching apps.' : 'No launchable apps were found.');
+    status.textContent = matching.length
+      ? matching.length + (activeFilter === 'favorites' ? ' favorite app' : ' app') + (matching.length === 1 ? '' : 's')
+      : (activeFilter === 'favorites' && !query
+        ? 'No favorites yet. Tap ☆ on an app to pin it here.'
+        : (apps.length ? 'No matching apps.' : 'No launchable apps were found.'));
   };
 
   const open = async () => {
     drawer.hidden = false;
     drawer.setAttribute('aria-hidden', 'false');
     search.value = '';
+    setFilter('all');
     status.textContent = 'Loading installed apps…';
     grid.replaceChildren();
     try {
       const result = await AppInventory.listApps();
       apps = Array.isArray(result.apps) ? result.apps : [];
+      const installedPackages = new Set(apps.map((app) => app.packageName));
+      const installedFavorites = [...favorites].filter((packageName) => installedPackages.has(packageName));
+      if (installedFavorites.length !== favorites.size) {
+        favorites = new Set(installedFavorites);
+        writeList(FAVORITES_KEY, installedFavorites);
+      }
+      recents = recents.filter((packageName) => installedPackages.has(packageName));
+      writeList(RECENTS_KEY, recents);
       render();
       search.focus();
     } catch (_) {
@@ -1159,6 +1234,8 @@ function bindAppDrawer() {
 
   toggle.addEventListener('click', open);
   closeButton.addEventListener('click', close);
+  allFilter.addEventListener('click', () => setFilter('all'));
+  favoritesFilter.addEventListener('click', () => setFilter('favorites'));
   search.addEventListener('input', render);
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !drawer.hidden) close();

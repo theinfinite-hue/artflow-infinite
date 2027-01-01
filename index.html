@@ -212,6 +212,10 @@
           <span>SEARCH INSTALLED APPS</span>
           <input id="app-search" type="search" autocomplete="off" placeholder="Find an app…" />
         </label>
+        <nav class="app-drawer-filters" aria-label="App drawer filters">
+          <button id="app-filter-all" class="app-filter active" type="button" aria-pressed="true">ALL APPS</button>
+          <button id="app-filter-favorites" class="app-filter" type="button" aria-pressed="false">FAVORITES <span id="app-favorite-count">0</span></button>
+        </nav>
         <div id="app-drawer-grid" class="app-drawer-grid"></div>
         <p id="app-drawer-status" class="app-drawer-status" role="status" aria-live="polite">Ready</p>
       </section>
