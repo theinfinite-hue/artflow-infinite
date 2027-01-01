@@ -1097,8 +1097,11 @@ function bindHomeLauncherAction() {
     button.disabled = true;
     try {
       const result = await HomeRole.requestHomeRole();
-      if (result.settingsOpened) button.textContent = 'CHOOSE ARTFLOW IN SETTINGS';
-      else if (result.isHome) button.textContent = 'ARTFLOW HOME';
+      if (result.settingsOpened) {
+        button.textContent = 'CHOOSE ARTFLOW IN SETTINGS';
+        button.disabled = false;
+        return;
+      }
       await refresh();
     } catch (_) {
       button.disabled = false;
