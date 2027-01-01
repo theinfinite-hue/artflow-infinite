@@ -64,3 +64,12 @@ Still not complete or device-verified:
 - Fine-tuning the reference geometry, explicit connection/negative-space authoring, and visual review from all 360-degree angles.
 
 The next implementation slice should add stable persistence/re-entry and device/performance verification to this same shared particle population and renderer. Do not create a second renderer or animation loop.
+
+
+## Compass gesture contract
+
+A shaping pinch uses two touch pointers. Both fingers must move, the centroid must travel at least 18 CSS pixels, and the distance between the fingers must change by at least 6%. The dominant centroid axis chooses the direction: up = North, down = South, right = East, left = West. A gesture emits one direction event and then resets on release/cancel. A stationary pinch or a two-finger translation without pinching is deliberately not assigned an arbitrary direction.
+
+The accessible N/S/E/W buttons call the same field-shaping method. The first meaningful direction input transitions the scheduler into shaping and freezes particle lifetimes; existing particles remain available while the other three lobes are formed. After all four directions are shaped, orbit rotation is enabled.
+
+Each directional group is drawn from the shared population into a curved volumetric lobe around a bright central nucleus. The unshaped population remains distributed in a lightly perturbed 3D lattice, preserving visible gaps between the four lobes.
