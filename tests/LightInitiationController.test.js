@@ -108,6 +108,16 @@ test('scheduler state round-trips with exact phase progress and pause state', ()
   assert.equal(restored.advance(100).snapshot.elapsedMs, 2400);
 });
 
+test('near-boundary frame rounding keeps the saved fractional remainder valid', () => {
+  const controller = begin({ visibleCapacity: 100, readinessRatio: 1 });
+  controller.advance(99.99999999);
+  const restored = LightInitiationController.fromJSON(
+    JSON.parse(JSON.stringify(controller.toJSON()))
+  );
+  assert.ok(restored.emissionRemainder >= 0);
+  assert.ok(restored.emissionRemainder < 1);
+});
+
 test('invalid scheduler snapshots are rejected instead of silently resetting progress', () => {
   const controller = begin();
   const snapshot = controller.toJSON();
