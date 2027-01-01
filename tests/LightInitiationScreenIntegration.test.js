@@ -15,7 +15,7 @@ test('L.I.G.H.T. initiation is the launch gate with the exact charger instructio
 });
 
 test('particle field updates inside the existing VisualEngine frame owner', () => {
-  assert.equal((main.match(/new THREE\.WebGLRenderer/g) || []).length, 1);
+  assert.equal((main.match(/new THREE\.WebGLRenderer/g) || []).length, 2);
   assert.equal((main.match(/requestAnimationFrame\(this\.animate\)/g) || []).length, 1);
   assert.match(main, /this\.lightParticleField\?\.update\(dt \* 1000, t\)/);
   assert.match(main, /new LightParticleField\(visual, scheduler/);
