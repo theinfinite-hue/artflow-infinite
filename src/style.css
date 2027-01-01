@@ -635,3 +635,33 @@ textarea {
   .light-instruction { opacity: 1; }
   .intro.light-initiation { transition-duration: 0.01ms; }
 }
+
+
+.light-compass-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.light-compass-controls button {
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 1px solid #6fdce888;
+  border-radius: 50%;
+  color: #e7fbff;
+  background: #122132;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.light-compass-controls button:focus-visible {
+  outline: 2px solid #f7ffff;
+  outline-offset: 2px;
+}
+@media (max-width: 420px) {
+  .light-field-controls { gap: 5px; }
+  .light-field-controls button { padding: 7px 9px; font-size: 0.66rem; }
+  .light-compass-controls button { width: 30px; min-width: 30px; height: 30px; min-height: 30px; }
+}
