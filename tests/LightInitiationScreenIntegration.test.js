@@ -32,6 +32,17 @@ test('early shaping and safe pause/resume controls are present without clearing 
   assert.match(main, /Shaping mode · Your particle field is preserved/);
 });
 
+test('pinch gestures and accessible compass buttons drive the same first-form mapping', () => {
+  assert.match(main, /new LightCompassGestureController/);
+  assert.match(main, /onDirection: \(\{ direction, strength \}\) => applyCompassDirection/);
+  assert.match(main, /data-light-direction/);
+  assert.match(main, /visual\.lightParticleField\.applyDirection\(direction, strength\)/);
+  assert.match(main, /if \(progress\.complete\) visual\.controls\.enabled = true/);
+  for (const direction of ['N', 'S', 'E', 'W']) {
+    assert.match(html, new RegExp('data-light-direction="' + direction + '"'));
+  }
+});
+
 test('readiness cue is hidden until the density threshold callback', () => {
   assert.match(html, /id="light-shaping-invitation"[^>]*hidden/);
   assert.match(main, /onReady: \(\) =>/);
