@@ -49,4 +49,9 @@ test('Android app drawer has search, accessible launch tiles, and a close action
   assert.ok(main.includes('writeList(RECENTS_KEY'));
   assert.ok(main.includes('app-drawer-favorite'));
   assert.ok(main.includes("setFilter('favorites')"));
+  assert.ok(main.includes('artflow.launcher.favorite-order.v1'));
+  assert.ok(main.includes('moveFavorite(app.packageName, -1)'));
+  assert.ok(main.includes('moveFavorite(app.packageName, 1)'));
+  assert.ok(main.includes('app-favorite-order-button'));
+  assert.match(css, /\.app-favorite-order-button:disabled/);
 });
