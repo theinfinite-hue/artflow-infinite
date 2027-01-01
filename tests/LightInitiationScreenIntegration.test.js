@@ -43,8 +43,18 @@ test('pinch gestures and accessible compass buttons drive the same first-form ma
   }
 });
 
+test('the L.I.G.H.T. field is checkpointed and restored across app re-entry', () => {
+  assert.match(main, /artflow\.lightInitiation\.v1/);
+  assert.match(main, /JSON\.stringify\(visual\.lightParticleField\.toJSON\(\)\)/);
+  assert.match(main, /LightParticleField\.fromJSON\(visual, snapshot/);
+  assert.match(main, /document\.addEventListener\('visibilitychange'/);
+  assert.match(main, /saveLightFieldSnapshot\(\);[\s\S]{0,160}lightSaveTimer/);
+  assert.match(main, /scheduler\.pause\(\)/);
+  assert.match(main, /scheduler\.resume\(\)/);
+});
+
 test('readiness cue is hidden until the density threshold callback', () => {
   assert.match(html, /id="light-shaping-invitation"[^>]*hidden/);
-  assert.match(main, /onReady: \(\) =>/);
+  assert.match(main, /const onReady = \(\) =>/);
   assert.match(main, /cue\.hidden = false/);
 });

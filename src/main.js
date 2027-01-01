@@ -781,6 +781,34 @@ const audio = new AudioEngine();
 state.audio = audio;
 let visual = null;
 let lightPowerAdapter = null;
+let lightSaveTimer = null;
+const LIGHT_FIELD_STORAGE_KEY = 'artflow.lightInitiation.v1';
+
+function loadLightFieldSnapshot() {
+  if (typeof localStorage === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(LIGHT_FIELD_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function saveLightFieldSnapshot() {
+  if (typeof localStorage === 'undefined' || !visual?.lightParticleField) return false;
+  try {
+    localStorage.setItem(LIGHT_FIELD_STORAGE_KEY,
+      JSON.stringify(visual.lightParticleField.toJSON()));
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function clearLightFieldSnapshot() {
+  if (typeof localStorage === 'undefined') return;
+  try { localStorage.removeItem(LIGHT_FIELD_STORAGE_KEY); } catch (_) { /* storage may be locked */ }
+}
 
 function makeSequencer() {
   const root = $('sequencer');
@@ -1315,40 +1343,74 @@ async function runIntro() {
   const manual = $('light-manual-start');
   const status = $('light-status');
   const burst = $('light-burst');
-  const scheduler = new LightInitiationController({
+  let savedSnapshot = loadLightFieldSnapshot();
+  let scheduler = new LightInitiationController({
     visibleCapacity: 1800,
     readinessRatio: 0.72
   });
+  if (savedSnapshot) {
+    try {
+      scheduler = LightInitiationController.fromJSON(savedSnapshot.scheduler);
+      if (scheduler.state === 'idle' || scheduler.state === 'triggering'
+        || scheduler.visibleCapacity !== 1800) throw new Error('No resumable field state');
+    } catch (_) {
+      clearLightFieldSnapshot();
+      savedSnapshot = null;
+      scheduler = new LightInitiationController({
+        visibleCapacity: 1800,
+        readinessRatio: 0.72
+      });
+    }
+  }
+
   const power = new PowerStateAdapter();
   lightPowerAdapter = power;
   let started = false;
   let entered = false;
+  let autoPaused = false;
 
-  const revealWorkspace = () => {
+  const revealWorkspace = (snapshot = null) => {
     if (entered) return;
     entered = true;
     power.stop();
     intro.classList.add('fade-out');
     $('app').hidden = false;
 
-    // Initialize the existing renderer and attach the field to its one frame owner.
+    // Initialize the existing renderer and restore/attach the field to its one frame owner.
     setTimeout(() => {
       visual = new VisualEngine($('visual-stage'));
       attachLivingSystem(visual);
-      visual.lightParticleField = new LightParticleField(visual, scheduler, {
-        capacity: 1800,
-        onReady: () => {
-          const cue = $('light-shaping-invitation');
-          cue.hidden = false;
-          cue.textContent = 'Your field is ready · Pinch or choose Start shaping';
-        }
-      });
+      const cue = $('light-shaping-invitation');
+      const onReady = () => {
+        cue.hidden = false;
+        cue.textContent = 'Your field is ready · Pinch or choose Start shaping';
+        saveLightFieldSnapshot();
+      };
+      try {
+        visual.lightParticleField = snapshot
+          ? LightParticleField.fromJSON(visual, snapshot, { onReady })
+          : new LightParticleField(visual, scheduler, { capacity: 1800, onReady });
+      } catch (_) {
+        clearLightFieldSnapshot();
+        scheduler = new LightInitiationController({
+          visibleCapacity: 1800,
+          readinessRatio: 0.72
+        });
+        // Corrupt snapshots recover into a fresh, explicit manual-start sequence.
+        scheduler.trigger('manual');
+        scheduler.advance(1200);
+        visual.lightParticleField = new LightParticleField(visual, scheduler, {
+          capacity: 1800, onReady
+        });
+        cue.hidden = false;
+        cue.textContent = 'Saved field needed recovery · Rebuilding safely';
+      }
+      scheduler = visual.lightParticleField.scheduler;
 
       const controls = $('light-field-controls');
       const pause = $('light-field-pause');
       const resume = $('light-field-resume');
       const shape = $('light-field-shape');
-      const cue = $('light-shaping-invitation');
       controls.hidden = false;
 
       const applyCompassDirection = (direction, strength = 0.85) => {
@@ -1363,6 +1425,7 @@ async function runIntro() {
         resume.disabled = true;
         shape.disabled = true;
         if (progress.complete) visual.controls.enabled = true;
+        saveLightFieldSnapshot();
       };
 
       const compass = new LightCompassGestureController({
@@ -1400,12 +1463,14 @@ async function runIntro() {
         if (scheduler.pause()) {
           pause.hidden = true;
           resume.hidden = false;
+          saveLightFieldSnapshot();
         }
       };
       resume.onclick = () => {
         if (scheduler.resume()) {
           pause.hidden = false;
           resume.hidden = true;
+          saveLightFieldSnapshot();
         }
       };
       shape.onclick = () => {
@@ -1417,8 +1482,52 @@ async function runIntro() {
           shape.disabled = true;
           cue.hidden = false;
           cue.textContent = 'Shaping mode · Your particle field is preserved';
+          saveLightFieldSnapshot();
         }
       };
+
+      const progress = visual.lightParticleField.getCompassProgress();
+      if (progress.completed > 0) {
+        cue.hidden = false;
+        cue.textContent = progress.complete
+          ? 'Four-direction form emerged · Rotate to explore'
+          : 'First form · ' + progress.completed + '/4 directions shaped';
+        shape.disabled = true;
+      }
+      if (progress.complete) visual.controls.enabled = true;
+      if (scheduler.state === 'paused') {
+        pause.hidden = true;
+        resume.hidden = false;
+      } else if (scheduler.state === 'shaping') {
+        pause.hidden = true;
+        resume.hidden = true;
+        pause.disabled = true;
+        resume.disabled = true;
+        shape.disabled = true;
+        cue.hidden = false;
+        if (progress.completed === 0) cue.textContent = 'Shaping mode · Your particle field is preserved';
+      } else if (scheduler.state === 'ready') {
+        cue.hidden = false;
+        cue.textContent = 'Your field is ready · Pinch or choose Start shaping';
+      }
+
+      const onVisibilityChange = () => {
+        if (document.hidden) {
+          if (scheduler.pause()) autoPaused = true;
+          saveLightFieldSnapshot();
+        } else if (autoPaused) {
+          scheduler.resume();
+          autoPaused = false;
+          saveLightFieldSnapshot();
+        }
+      };
+      document.addEventListener('visibilitychange', onVisibilityChange);
+      visual.lightVisibilityCleanup = () =>
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+
+      if (lightSaveTimer !== null) clearInterval(lightSaveTimer);
+      lightSaveTimer = setInterval(saveLightFieldSnapshot, 15000);
+      saveLightFieldSnapshot();
       visual.select(null);
       $('rack').classList.add('open');
     }, 100);
@@ -1453,6 +1562,12 @@ async function runIntro() {
     }, 1200);
   };
 
+  if (savedSnapshot) {
+    started = true;
+    revealWorkspace(savedSnapshot);
+    return;
+  }
+
   manual.onclick = () => begin('manual');
   const availability = await power.start((powerState) => {
     if (powerState.charging) begin('charger');
@@ -1474,7 +1589,10 @@ window.addEventListener('DOMContentLoaded', () => {
 window.addEventListener('beforeunload', () => {
   if (state.playing) clearInterval(timer);
   if (living.interval) clearInterval(living.interval);
+  saveLightFieldSnapshot();
+  if (lightSaveTimer !== null) clearInterval(lightSaveTimer);
   lightPowerAdapter?.stop?.();
+  visual?.lightVisibilityCleanup?.();
   visual?.lightParticleField?.dispose?.();
   visual?.lightCompassCleanup?.();
 });

@@ -73,3 +73,12 @@ A shaping pinch uses two touch pointers. Both fingers must move, the centroid mu
 The accessible N/S/E/W buttons call the same field-shaping method. The first meaningful direction input transitions the scheduler into shaping and freezes particle lifetimes; existing particles remain available while the other three lobes are formed. After all four directions are shaped, orbit rotation is enabled.
 
 Each directional group is drawn from the shared population into a curved volumetric lobe around a bright central nucleus. The unshaped population remains distributed in a lightly perturbed 3D lattice, preserving visible gaps between the four lobes.
+
+
+## Persistence and re-entry
+
+The scheduler and particle field expose versioned `toJSON()` / `fromJSON()` snapshots. The field snapshot retains a stable `formationId`, active slot positions, age/lifetime state, phase appearance, direction assignments, compass progress, and scheduler counters. The app checkpoints to the local device's `localStorage` every 15 seconds and on shaping, pause/resume, visibility changes, and page teardown.
+
+When the app is backgrounded during emergence, the scheduler pauses and the field is checkpointed. Returning to the app resumes the saved workspace without requiring another charger connection. A user-paused or shaping field remains paused/shaping after re-entry. Invalid or version-incompatible snapshots are rejected before restoration; the app clears the damaged snapshot and rebuilds a fresh field rather than loading partially corrupted particle state.
+
+Persistence is local to the device. If browser storage is unavailable or quota-limited, the current session still works, but cross-process/reboot restoration cannot be guaranteed.

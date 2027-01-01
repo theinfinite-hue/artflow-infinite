@@ -18,7 +18,7 @@ export class LightInitiationController {
   constructor({
     phaseDurationMs = 314000,
     transitionDurationMs = 1200,
-    visibleCapacity = 2400,
+    visibleCapacity = 1800,
     readinessRatio = 0.72,
     phases = LIGHT_PHASES
   } = {}) {
@@ -125,7 +125,7 @@ export class LightInitiationController {
       const phase = this.phases[phaseIndex];
       const accumulated = this.emissionRemainder + phase.ratePerSecond * stepMs / 1000;
       const due = Math.floor(accumulated + 1e-10);
-      this.emissionRemainder = accumulated - due;
+      this.emissionRemainder = Math.max(0, accumulated - due);
 
       const capacityLeft = Math.max(0,
         this.visibleCapacity - activeParticleCount - spawnedThisFrame);
@@ -181,5 +181,62 @@ export class LightInitiationController {
       visibleCapacity: this.visibleCapacity,
       readinessThreshold: this.readinessThreshold
     };
+  }
+
+  toJSON() {
+    return {
+      version: 1,
+      phaseDurationMs: this.phaseDurationMs,
+      transitionDurationMs: this.transitionDurationMs,
+      visibleCapacity: this.visibleCapacity,
+      readinessRatio: this.readinessRatio,
+      phases: this.phases.map((phase) => ({ ...phase })),
+      state: this.state,
+      triggerSource: this.triggerSource,
+      triggerElapsedMs: this.triggerElapsedMs,
+      elapsedMs: this.elapsedMs,
+      emissionRemainder: this.emissionRemainder,
+      totalEmitted: this.totalEmitted,
+      totalDropped: this.totalDropped,
+      resumeState: this.resumeState
+    };
+  }
+
+  static fromJSON(data) {
+    if (!data || data.version !== 1) throw new TypeError('Unsupported L.I.G.H.T. scheduler snapshot');
+    const states = new Set(['idle', 'triggering', 'emitting', 'ready', 'paused', 'shaping']);
+    if (!states.has(data.state)) throw new TypeError('Invalid saved scheduler state');
+    if (data.triggerSource !== null && !VALID_SOURCES.has(data.triggerSource)) {
+      throw new TypeError('Invalid saved trigger source');
+    }
+    if (!Number.isFinite(data.elapsedMs) || data.elapsedMs < 0
+      || !Number.isFinite(data.triggerElapsedMs) || data.triggerElapsedMs < 0
+      || data.triggerElapsedMs > data.transitionDurationMs
+      || !Number.isFinite(data.emissionRemainder) || data.emissionRemainder < 0
+      || data.emissionRemainder >= 1
+      || !Number.isSafeInteger(data.totalEmitted) || data.totalEmitted < 0
+      || !Number.isSafeInteger(data.totalDropped) || data.totalDropped < 0) {
+      throw new TypeError('Invalid saved scheduler counters');
+    }
+    if (!VALID_ACTIVE_STATES.has(data.resumeState)) {
+      throw new TypeError('Invalid saved resume state');
+    }
+
+    const controller = new LightInitiationController({
+      phaseDurationMs: data.phaseDurationMs,
+      transitionDurationMs: data.transitionDurationMs,
+      visibleCapacity: data.visibleCapacity,
+      readinessRatio: data.readinessRatio,
+      phases: data.phases
+    });
+    controller.state = data.state;
+    controller.triggerSource = data.triggerSource;
+    controller.triggerElapsedMs = data.triggerElapsedMs;
+    controller.elapsedMs = data.elapsedMs;
+    controller.emissionRemainder = data.emissionRemainder;
+    controller.totalEmitted = data.totalEmitted;
+    controller.totalDropped = data.totalDropped;
+    controller.resumeState = data.resumeState;
+    return controller;
   }
 }

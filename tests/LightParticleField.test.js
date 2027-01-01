@@ -125,6 +125,50 @@ test('pause and shaping preserve existing particle slots instead of aging them o
   assert.equal(field.activeCount, shapedCount);
 });
 
+test('particle formation round-trips identity, compass progress, appearance, and scheduler state', () => {
+  const original = createField({ capacity: 40, readinessRatio: 1 });
+  original.field.update(1000, 1);
+  original.field.applyDirection('N', 0.85);
+  original.field.applyDirection('E', 0.75);
+  const snapshot = JSON.parse(JSON.stringify(original.field));
+  const restoredVisual = {
+    particleSwarmRenderer: null,
+    detached: false,
+    attachParticleSwarm(controller, options) {
+      const renderer = { controller, options };
+      this.particleSwarmRenderer = renderer;
+      return renderer;
+    },
+    detachParticleSwarm() { this.detached = true; this.particleSwarmRenderer = null; }
+  };
+  const restored = LightParticleField.fromJSON(restoredVisual, snapshot);
+
+  assert.equal(restored.formationId, 'light-initiation-primary');
+  assert.equal(restored.activeCount, original.field.activeCount);
+  assert.deepEqual(restored.getCompassProgress(), original.field.getCompassProgress());
+  assert.deepEqual(Array.from(restored.swarm.positions),
+    Array.from(original.field.swarm.positions));
+  assert.deepEqual(restored.getSnapshot().state, 'shaping');
+  assert.deepEqual(restored.scheduler.getSnapshot(), original.scheduler.getSnapshot());
+
+  restored.applyDirection('S', 0.8);
+  const complete = restored.applyDirection('W', 0.8);
+  assert.equal(complete.complete, true);
+});
+
+test('invalid particle snapshots are rejected before attaching a renderer', () => {
+  const original = createField({ capacity: 16 });
+  original.field.update(500, 0.5);
+  const snapshot = JSON.parse(JSON.stringify(original.field));
+  snapshot.positions.pop();
+  const visual = {
+    attached: false,
+    attachParticleSwarm() { this.attached = true; return {}; }
+  };
+  assert.throws(() => LightParticleField.fromJSON(visual, snapshot), /arrays/);
+  assert.equal(visual.attached, false);
+});
+
 test('dispose releases only the renderer owned by this field', () => {
   const { field, visual } = createField();
   assert.equal(field.dispose(), true);
