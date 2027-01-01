@@ -41,7 +41,7 @@ test('three 314-second phases emit at 10, 8, and 10 particles per second', () =>
 
 test('phase batches expose distinct color and size treatments', () => {
   const controller = begin();
-  const result = controller.advance(314000 + 1000 + 314000 + 1000);
+  const result = controller.advance(314000 + 314000 + 314000);
   assert.deepEqual(result.batches.map((batch) => [
     batch.phase, batch.size, batch.colorMode
   ]), [
