@@ -5,6 +5,9 @@ import { ParticleSwarmController } from "./visual/ParticleSwarmController.js";
 import { ParticleSwarmRenderer } from "./visual/ParticleSwarmRenderer.js";
 import { createDefaultParticleTemplateSet } from "./visual/ParticleTemplateCatalog.js";
 import { getParticleFeatureAddresses } from "./visual/ParticleSystemSpec.js";
+import { LightInitiationController } from "./visual/LightInitiationController.js";
+import { LightParticleField } from "./visual/LightParticleField.js";
+import { PowerStateAdapter } from "./visual/PowerStateAdapter.js";
 
 // ─────────────────────────────────────────────────────────────
 // Utilities
@@ -433,6 +436,7 @@ class VisualEngine {
     this.root = new THREE.Group();
     this.scene.add(this.root);
     this.particleSwarmRenderer = null;
+    this.lightParticleField = null;
     this.clock = new THREE.Clock();
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
@@ -741,6 +745,7 @@ class VisualEngine {
       this.bgParticles.material.opacity = 0.25 + bands.high * 0.35;
     }
 
+    this.lightParticleField?.update(dt * 1000, t);
     this.particleSwarmRenderer?.update(t);
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
@@ -774,6 +779,7 @@ class VisualEngine {
 const audio = new AudioEngine();
 state.audio = audio;
 let visual = null;
+let lightPowerAdapter = null;
 
 function makeSequencer() {
   const root = $('sequencer');
@@ -1302,41 +1308,112 @@ function bindUI() {
   makeSequencer();
 }
 
-// Intro sequence
+// L.I.G.H.T. initiation — external power is the trigger, never a forced wait.
 async function runIntro() {
-  const bar = $('intro-bar');
-  const enter = $('enter-app');
-  let p = 0;
-  const tick = () => {
-    p += 1.8 + Math.random() * 2;
-    if (p >= 100) {
-      p = 100;
-      bar.style.width = '100%';
-      enter.hidden = false;
-      return;
-    }
-    bar.style.width = p + '%';
-    requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
+  const intro = $('intro');
+  const manual = $('light-manual-start');
+  const status = $('light-status');
+  const burst = $('light-burst');
+  const scheduler = new LightInitiationController({
+    visibleCapacity: 1800,
+    readinessRatio: 0.72
+  });
+  const power = new PowerStateAdapter();
+  lightPowerAdapter = power;
+  let started = false;
+  let entered = false;
 
-  enter.onclick = async () => {
-    uiSound.whoosh();
-    haptic(30);
-    $('intro').classList.add('fade-out');
+  const revealWorkspace = () => {
+    if (entered) return;
+    entered = true;
+    power.stop();
+    intro.classList.add('fade-out');
     $('app').hidden = false;
-    // init visual after layout
+
+    // Initialize the existing renderer and attach the field to its one frame owner.
     setTimeout(() => {
       visual = new VisualEngine($('visual-stage'));
-      // Attach before seeding so starter organisms receive stable LivingForm owners.
       attachLivingSystem(visual);
-      // seed a couple of starter forms
-      visual.addShape('metatron');
-      visual.addShape('flower');
+      visual.lightParticleField = new LightParticleField(visual, scheduler, {
+        capacity: 1800,
+        onReady: () => {
+          const cue = $('light-shaping-invitation');
+          cue.hidden = false;
+          cue.textContent = 'Your field is ready · Pinch or choose Start shaping';
+        }
+      });
+
+      const controls = $('light-field-controls');
+      const pause = $('light-field-pause');
+      const resume = $('light-field-resume');
+      const shape = $('light-field-shape');
+      controls.hidden = false;
+      pause.onclick = () => {
+        if (scheduler.pause()) {
+          pause.hidden = true;
+          resume.hidden = false;
+        }
+      };
+      resume.onclick = () => {
+        if (scheduler.resume()) {
+          pause.hidden = false;
+          resume.hidden = true;
+        }
+      };
+      shape.onclick = () => {
+        if (visual.lightParticleField.beginShaping()) {
+          pause.hidden = true;
+          resume.hidden = true;
+          shape.disabled = true;
+          const cue = $('light-shaping-invitation');
+          cue.hidden = false;
+          cue.textContent = 'Shaping mode · Your particle field is preserved';
+        }
+      };
       visual.select(null);
       $('rack').classList.add('open');
     }, 100);
   };
+
+  const createBurst = () => {
+    burst.replaceChildren();
+    const particleCount = 28;
+    for (let i = 0; i < particleCount; i += 1) {
+      const particle = document.createElement('span');
+      particle.style.setProperty('--angle', (i * 360 / particleCount) + 'deg');
+      particle.style.setProperty('--distance', (64 + (i % 5) * 17) + 'px');
+      particle.style.setProperty('--delay', (i % 7) * 10 + 'ms');
+      particle.style.setProperty('--hue', (178 + i * 19) % 360);
+      burst.appendChild(particle);
+    }
+    burst.classList.add('active');
+  };
+
+  const begin = (source) => {
+    if (started || !scheduler.trigger(source)) return;
+    started = true;
+    manual.hidden = true;
+    intro.classList.add('light-triggering');
+    // The CSS three-jump sequence and state-machine trigger share one fixed duration.
+    // The production Three.js frame loop remains the only continuous animation owner.
+    setTimeout(() => {
+      const result = scheduler.advance(1200);
+      if (!result.burstComplete) return;
+      createBurst();
+      setTimeout(revealWorkspace, 420);
+    }, 1200);
+  };
+
+  manual.onclick = () => begin('manual');
+  const availability = await power.start((powerState) => {
+    if (powerState.charging) begin('charger');
+  });
+  if (!availability.supported) {
+    manual.hidden = false;
+    status.textContent = 'External-power detection is unavailable. Start manually.';
+  } else if (!availability.charging) {
+    status.textContent = 'Waiting for external power.';
+  }
 }
 
 // Boot
@@ -1348,6 +1425,8 @@ window.addEventListener('DOMContentLoaded', () => {
 window.addEventListener('beforeunload', () => {
   if (state.playing) clearInterval(timer);
   if (living.interval) clearInterval(living.interval);
+  lightPowerAdapter?.stop?.();
+  visual?.lightParticleField?.dispose?.();
 });
 
 // ─────────────────────────────────────────────────────────────

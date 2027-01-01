@@ -22,14 +22,13 @@
   </script>
 </head>
 <body>
-  <div id="intro" class="intro">
-    <div class="intro-inner">
-      <div class="intro-mark" id="intro-mark">◉</div>
-      <h1 class="intro-title">ARTFLOW <span>INFINITE</span></h1>
-      <p class="intro-sub">Free-form audiovisual exploration</p>
-      <div class="intro-progress"><div class="intro-bar" id="intro-bar"></div></div>
-      <button id="enter-app" class="enter-btn" hidden>ENTER STUDIO</button>
+  <div id="intro" class="intro light-initiation">
+    <div class="light-initiation-bottom">
+      <p id="light-instruction" class="light-instruction">Connect Charger to Spark your L.I.G.H.T</p>
+      <button id="light-manual-start" class="light-manual-start" hidden>Begin without charger</button>
+      <span id="light-status" class="light-status" aria-live="polite"></span>
     </div>
+    <div id="light-burst" class="light-burst" aria-hidden="true"></div>
   </div>
   <div id="app" class="app" hidden>
     <header class="chrome top">
@@ -54,6 +53,14 @@
           <span id="mode-label">HYBRID REACTIVE</span>
           <span id="fps-label">LIVE</span>
           <span id="shape-count">0 shapes</span>
+        </div>
+        <div id="light-shaping-invitation" class="light-shaping-invitation" hidden aria-live="polite">
+          Your field is ready · Begin shaping
+        </div>
+        <div id="light-field-controls" class="light-field-controls" hidden>
+          <button id="light-field-pause" class="ghost">Pause emergence</button>
+          <button id="light-field-resume" class="ghost" hidden>Continue</button>
+          <button id="light-field-shape" class="primary">Start shaping now</button>
         </div>
         <div id="selection-hud" class="selection-hud" hidden>
           <span id="sel-name">Shape</span>

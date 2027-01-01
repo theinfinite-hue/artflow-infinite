@@ -504,3 +504,134 @@ textarea {
   .panel-section.compact.particle-composition-panel:not([hidden]) { display: block; }
   .particle-studio-section { max-height: min(64vh, 520px); overflow-y: auto; }
 }
+
+
+/* ========== L.I.G.H.T. initiation ========== */
+.intro.light-initiation {
+  display: grid;
+  place-items: end center;
+  background: #02040a;
+  isolation: isolate;
+}
+.light-initiation-bottom {
+  width: min(100%, 560px);
+  padding: 20px 22px calc(env(safe-area-inset-bottom, 0px) + 30px);
+  text-align: center;
+  z-index: 2;
+}
+.light-instruction {
+  margin: 0;
+  color: #d9faff;
+  font-size: clamp(0.92rem, 3.6vw, 1.12rem);
+  font-weight: 500;
+  letter-spacing: 0.055em;
+  text-shadow: 0 0 14px #37e5ef66, 0 0 28px #7d4dff44;
+  animation: lightIdle 3.2s ease-in-out infinite;
+}
+@keyframes lightIdle {
+  0%, 100% { opacity: 0.52; text-shadow: 0 0 8px #37e5ef33; }
+  50% { opacity: 1; text-shadow: 0 0 18px #37e5ef99, 0 0 34px #7d4dff66; }
+}
+.intro.light-initiation.light-triggering .light-instruction {
+  animation: lightThreeJumps 1.2s cubic-bezier(.2,.8,.25,1) 1 both;
+}
+@keyframes lightThreeJumps {
+  0%, 100% { transform: translateY(0) scale(1); opacity: 1; }
+  10% { transform: translateY(-13px) scale(1.18); }
+  20% { transform: translateY(0) scale(1); }
+  34% { transform: translateY(-13px) scale(1.18); }
+  44% { transform: translateY(0) scale(1); }
+  58% { transform: translateY(-13px) scale(1.18); }
+  68% { transform: translateY(0) scale(1); }
+}
+.light-manual-start {
+  margin-top: 18px;
+  padding: 11px 22px;
+  border: 1px solid #6fdce8aa;
+  border-radius: 999px;
+  color: #d9faff;
+  background: #10202b;
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+}
+.light-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.light-burst {
+  position: absolute;
+  inset: 0;
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+.light-burst.active { display: block; }
+.light-burst span {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 66px);
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: hsl(var(--hue), 100%, 82%);
+  box-shadow: 0 0 9px currentColor;
+  animation: lightParticleBurst 560ms ease-out var(--delay) both;
+}
+@keyframes lightParticleBurst {
+  from { transform: translate(-50%, 0) rotate(var(--angle)) translateY(0); opacity: 1; }
+  to { transform: translate(-50%, 0) rotate(var(--angle)) translateY(calc(0px - var(--distance))); opacity: 0; }
+}
+.light-shaping-invitation {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 16%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  padding: 10px 16px;
+  border: 1px solid #8deaf088;
+  border-radius: 999px;
+  color: #e7fbff;
+  background: #071522cc;
+  box-shadow: 0 0 22px #37e5ef33;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-align: center;
+  pointer-events: none;
+}
+.light-field-controls {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: min(100% - 24px, 520px);
+  pointer-events: auto;
+}
+.light-field-controls button {
+  min-height: 40px;
+  padding: 8px 12px;
+  font-size: 0.72rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .light-instruction,
+  .intro.light-initiation.light-triggering .light-instruction,
+  .light-burst span {
+    animation: none !important;
+  }
+  .light-instruction { opacity: 1; }
+  .intro.light-initiation { transition-duration: 0.01ms; }
+}
