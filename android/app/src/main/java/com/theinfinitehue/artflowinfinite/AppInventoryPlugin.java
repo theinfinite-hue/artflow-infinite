@@ -39,7 +39,7 @@ public final class AppInventoryPlugin extends Plugin {
 
         List<ResolveInfo> apps = new ArrayList<>(uniquePackages.values());
         Collections.sort(apps, Comparator.comparing(
-                info -> String.valueOf(info.loadLabel(manager)).toLowerCase(java.util.Locale.ROOT)));
+                (ResolveInfo info) -> String.valueOf(info.loadLabel(manager)).toLowerCase(java.util.Locale.ROOT)));
 
         JSArray entries = new JSArray();
         for (ResolveInfo info : apps) {
@@ -86,6 +86,6 @@ public final class AppInventoryPlugin extends Plugin {
 
     private boolean validComponentPart(String value) {
         return value != null && !value.trim().isEmpty() && value.length() <= 240
-                && !value.contains("\\n") && !value.contains("\\r");
+                && !value.contains("\n") && !value.contains("\r");
     }
 }
