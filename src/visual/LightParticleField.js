@@ -94,6 +94,7 @@ export class LightParticleField {
       members: [{ id: 'light-field', template: nucleus, count: capacity, sizeTier: 'S' }],
       formation: { type: 'points', points: this.positions },
       color: { mode: 'shared', speed: 0, featureSpread: 0, particleVariation: 0 },
+      connection: { enabled: false, neighborRadius: 1.2, maxNeighbors: 4 },
       breathing: { amplitude: 0.025, frequency: 0.38 }
     });
     this.renderer = visual.attachParticleSwarm(this.swarm, {
