@@ -108,6 +108,9 @@ export class LightParticleField {
     if (!scheduler || typeof scheduler.advance !== 'function') {
       throw new TypeError('LightParticleField needs a L.I.G.H.T. scheduler');
     }
+    if (scheduler.visibleCapacity !== capacity) {
+      throw new RangeError('Field and scheduler capacities must match');
+    }
     if (!Number.isInteger(capacity) || capacity < 1 || capacity > 2048) {
       throw new RangeError('capacity must be between 1 and the renderer limit of 2048');
     }
