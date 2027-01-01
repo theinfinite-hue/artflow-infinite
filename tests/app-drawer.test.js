@@ -17,12 +17,17 @@ test('ArtFlow app inventory is limited to launcher-visible packages', () => {
   assert.doesNotMatch(manifest, /QUERY_ALL_PACKAGES/);
   assert.match(plugin, /queryIntentActivities\(query, 0\)/);
   assert.match(plugin, /Intent\.CATEGORY_LAUNCHER/);
+  assert.ok(plugin.includes('encodeIcon(info.loadIcon(manager))'));
+  assert.ok(plugin.includes('Base64.encodeToString'));
 });
 
 test('native app inventory plugin is registered and launches a selected component', () => {
   assert.match(activity, /registerPlugin\(AppInventoryPlugin\.class\)/);
   assert.match(plugin, /void listApps\(PluginCall call\)/);
   assert.match(plugin, /void launchApp\(PluginCall call\)/);
+  assert.ok(main.includes('app.iconBase64'));
+  assert.ok(main.includes('data:image/png;base64,'));
+  assert.ok(main.includes('app-drawer-native-icon'));
   assert.match(plugin, /setComponent\(new ComponentName\(packageName, activityName\)\)/);
 });
 
