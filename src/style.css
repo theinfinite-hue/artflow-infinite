@@ -263,6 +263,24 @@ body {
   font-size: 16px;
   cursor: pointer;
 }
+.app-favorite-order {
+  position: absolute;
+  left: 5px;
+  bottom: 4px;
+  display: flex;
+  gap: 4px;
+}
+.app-favorite-order-button {
+  width: 25px;
+  height: 23px;
+  padding: 0;
+  color: var(--text);
+  border: 1px solid rgba(137, 189, 225, 0.24);
+  border-radius: 7px;
+  background: rgba(5, 12, 25, 0.76);
+  font-size: 14px;
+}
+.app-favorite-order-button:disabled { opacity: 0.3; }
 .app-drawer-favorite[aria-pressed="true"] {
   color: #ffe8a9;
   border-color: rgba(255, 232, 169, 0.65);
