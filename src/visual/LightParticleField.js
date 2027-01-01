@@ -159,21 +159,25 @@ export class LightParticleField {
     if (!Number.isFinite(deltaMs) || deltaMs < 0 || !Number.isFinite(timeSeconds)) {
       throw new RangeError('Light particle update needs finite non-negative delta and time');
     }
-    this.elapsedMs += deltaMs;
+    const shouldAdvanceLifetime = this.scheduler.state === 'emitting'
+      || this.scheduler.state === 'ready';
+    if (shouldAdvanceLifetime) this.elapsedMs += deltaMs;
     this.lastTimeSeconds = timeSeconds;
     let changed = false;
 
-    // Recycle expired slots before asking the scheduler for new emissions.
-    for (let slot = 0; slot < this.capacity; slot += 1) {
-      if (this.birthMs[slot] < 0 || this.elapsedMs - this.birthMs[slot] < this.lifetimeMs) continue;
-      this.birthMs[slot] = -1;
-      this.roles[slot] = 0;
-      this.sequences[slot] = 0;
-      this.positions[slot * 3] = 0;
-      this.positions[slot * 3 + 1] = 0;
-      this.positions[slot * 3 + 2] = HIDDEN_Z;
-      this.activeCount -= 1;
-      changed = true;
+    // Freeze the existing field while paused or shaping; recycle only during emergence.
+    if (shouldAdvanceLifetime) {
+      for (let slot = 0; slot < this.capacity; slot += 1) {
+        if (this.birthMs[slot] < 0 || this.elapsedMs - this.birthMs[slot] < this.lifetimeMs) continue;
+        this.birthMs[slot] = -1;
+        this.roles[slot] = 0;
+        this.sequences[slot] = 0;
+        this.positions[slot * 3] = 0;
+        this.positions[slot * 3 + 1] = 0;
+        this.positions[slot * 3 + 2] = HIDDEN_Z;
+        this.activeCount -= 1;
+        changed = true;
+      }
     }
 
     const emission = this.scheduler.advance(deltaMs, this.activeCount);
@@ -236,6 +240,7 @@ export class LightParticleField {
       throw new TypeError('Direction must be N, S, E, or W');
     }
     if (!Number.isFinite(strength)) throw new RangeError('strength must be finite');
+    if (this.scheduler.state !== 'shaping') this.scheduler.beginShaping();
     const boundedStrength = Math.max(0.15, Math.min(1, strength));
     this.compass[direction] = true;
     this.compassStrength[direction] = Math.max(this.compassStrength[direction], boundedStrength);
