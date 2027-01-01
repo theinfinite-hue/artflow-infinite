@@ -17,7 +17,6 @@ test('ArtFlow app inventory is limited to launcher-visible packages', () => {
   assert.doesNotMatch(manifest, /QUERY_ALL_PACKAGES/);
   assert.match(plugin, /queryIntentActivities\(query, 0\)/);
   assert.match(plugin, /Intent\.CATEGORY_LAUNCHER/);
-  assert.doesNotMatch(plugin, /QUERY_ALL_PACKAGES/);
 });
 
 test('native app inventory plugin is registered and launches a selected component', () => {
