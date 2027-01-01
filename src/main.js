@@ -781,6 +781,34 @@ const audio = new AudioEngine();
 state.audio = audio;
 let visual = null;
 let lightPowerAdapter = null;
+let lightSaveTimer = null;
+const LIGHT_FIELD_STORAGE_KEY = 'artflow.lightInitiation.v1';
+
+function loadLightFieldSnapshot() {
+  if (typeof localStorage === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(LIGHT_FIELD_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function saveLightFieldSnapshot() {
+  if (typeof localStorage === 'undefined' || !visual?.lightParticleField) return false;
+  try {
+    localStorage.setItem(LIGHT_FIELD_STORAGE_KEY,
+      JSON.stringify(visual.lightParticleField.toJSON()));
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function clearLightFieldSnapshot() {
+  if (typeof localStorage === 'undefined') return;
+  try { localStorage.removeItem(LIGHT_FIELD_STORAGE_KEY); } catch (_) { /* storage may be locked */ }
+}
 
 function makeSequencer() {
   const root = $('sequencer');
