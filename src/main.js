@@ -1092,9 +1092,11 @@ function bindAppDrawer() {
 
   const FAVORITES_KEY = 'artflow.launcher.favorites.v1';
   const RECENTS_KEY = 'artflow.launcher.recents.v1';
+  const FAVORITE_ORDER_KEY = 'artflow.launcher.favorite-order.v1';
   let apps = [];
   let favorites = new Set();
   let recents = [];
+  let favoriteOrder = [];
   let activeFilter = 'all';
 
   const readList = (key) => {
@@ -1110,6 +1112,11 @@ function bindAppDrawer() {
   };
   favorites = new Set(readList(FAVORITES_KEY));
   recents = readList(RECENTS_KEY).slice(0, 12);
+  favoriteOrder = readList(FAVORITE_ORDER_KEY).filter((name) => favorites.has(name));
+  for (const packageName of favorites) {
+    if (!favoriteOrder.includes(packageName)) favoriteOrder.push(packageName);
+  }
+  writeList(FAVORITE_ORDER_KEY, favoriteOrder);
 
   const close = () => {
     drawer.hidden = true;
@@ -1126,17 +1133,27 @@ function bindAppDrawer() {
     render();
   };
 
+  const moveFavorite = (packageName, direction) => {
+    const index = favoriteOrder.indexOf(packageName);
+    const nextIndex = index + direction;
+    if (index < 0 || nextIndex < 0 || nextIndex >= favoriteOrder.length) return;
+    [favoriteOrder[index], favoriteOrder[nextIndex]] = [favoriteOrder[nextIndex], favoriteOrder[index]];
+    writeList(FAVORITE_ORDER_KEY, favoriteOrder);
+    render();
+  };
+
   const render = () => {
     const query = search.value.trim().toLocaleLowerCase();
     const matching = apps.filter((app) => {
       const label = String(app.label || app.packageName).toLocaleLowerCase();
       return label.includes(query) && (activeFilter !== 'favorites' || favorites.has(app.packageName));
     });
-    const recentRank = new Map(recents.map((packageName, index) => [packageName, index]));
+    const orderRank = new Map((activeFilter === 'favorites' ? favoriteOrder : recents)
+      .map((packageName, index) => [packageName, index]));
     matching.sort((a, b) => {
-      const aRecent = recentRank.has(a.packageName) ? recentRank.get(a.packageName) : Number.MAX_SAFE_INTEGER;
-      const bRecent = recentRank.has(b.packageName) ? recentRank.get(b.packageName) : Number.MAX_SAFE_INTEGER;
-      if (aRecent !== bRecent) return aRecent - bRecent;
+      const aRank = orderRank.has(a.packageName) ? orderRank.get(a.packageName) : Number.MAX_SAFE_INTEGER;
+      const bRank = orderRank.has(b.packageName) ? orderRank.get(b.packageName) : Number.MAX_SAFE_INTEGER;
+      if (aRank !== bRank) return aRank - bRank;
       return String(a.label || a.packageName).localeCompare(String(b.label || b.packageName));
     });
 
@@ -1179,9 +1196,15 @@ function bindAppDrawer() {
       favorite.setAttribute('aria-pressed', String(isFavorite));
       favorite.setAttribute('aria-label', (isFavorite ? 'Remove ' : 'Add ') + labelText + (isFavorite ? ' from' : ' to') + ' favorites');
       favorite.addEventListener('click', () => {
-        if (favorites.has(app.packageName)) favorites.delete(app.packageName);
-        else favorites.add(app.packageName);
+        if (favorites.has(app.packageName)) {
+          favorites.delete(app.packageName);
+          favoriteOrder = favoriteOrder.filter((name) => name !== app.packageName);
+        } else {
+          favorites.add(app.packageName);
+          favoriteOrder.push(app.packageName);
+        }
         writeList(FAVORITES_KEY, [...favorites]);
+        writeList(FAVORITE_ORDER_KEY, favoriteOrder);
         render();
       });
 
@@ -1203,6 +1226,27 @@ function bindAppDrawer() {
       });
 
       tile.append(launch, favorite);
+      if (activeFilter === 'favorites') {
+        const order = document.createElement('div');
+        order.className = 'app-favorite-order';
+        const position = favoriteOrder.indexOf(app.packageName);
+        const earlier = document.createElement('button');
+        earlier.type = 'button';
+        earlier.className = 'app-favorite-order-button';
+        earlier.textContent = '↑';
+        earlier.disabled = position <= 0;
+        earlier.setAttribute('aria-label', 'Move ' + labelText + ' earlier in favorites');
+        earlier.addEventListener('click', () => moveFavorite(app.packageName, -1));
+        const later = document.createElement('button');
+        later.type = 'button';
+        later.className = 'app-favorite-order-button';
+        later.textContent = '↓';
+        later.disabled = position < 0 || position >= favoriteOrder.length - 1;
+        later.setAttribute('aria-label', 'Move ' + labelText + ' later in favorites');
+        later.addEventListener('click', () => moveFavorite(app.packageName, 1));
+        order.append(earlier, later);
+        tile.append(order);
+      }
       fragment.append(tile);
     }
 
@@ -1229,6 +1273,14 @@ function bindAppDrawer() {
       if (installedFavorites.length !== favorites.size) {
         favorites = new Set(installedFavorites);
         writeList(FAVORITES_KEY, installedFavorites);
+      }
+      const validOrder = favoriteOrder.filter((packageName) => favorites.has(packageName));
+      for (const packageName of favorites) {
+        if (!validOrder.includes(packageName)) validOrder.push(packageName);
+      }
+      if (validOrder.join('|') !== favoriteOrder.join('|')) {
+        favoriteOrder = validOrder;
+        writeList(FAVORITE_ORDER_KEY, favoriteOrder);
       }
       recents = recents.filter((packageName) => installedPackages.has(packageName));
       writeList(RECENTS_KEY, recents);
