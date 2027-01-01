@@ -11,6 +11,7 @@ const plugin = readFileSync(
 );
 const html = readFileSync('index.html', 'utf8');
 const main = readFileSync('src/main.js', 'utf8');
+const css = readFileSync('src/style.css', 'utf8');
 
 test('ArtFlow app inventory is limited to launcher-visible packages', () => {
   assert.match(manifest, /<queries>[\s\S]*android\.intent\.category\.LAUNCHER[\s\S]*<\/queries>/);
