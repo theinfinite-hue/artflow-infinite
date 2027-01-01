@@ -16,9 +16,10 @@ function createField({ capacity = 16, readinessRatio = 1, lifetimeMs = 3000 } = 
     detached: false,
     attachParticleSwarm(controller, options) {
       this.attached = { controller, options };
+      this.particleSwarmRenderer = this.attached;
       return this.attached;
     },
-    detachParticleSwarm() { this.detached = true; }
+    detachParticleSwarm() { this.detached = true; this.particleSwarmRenderer = null; }
   };
   const readyEvents = [];
   const field = new LightParticleField(visual, scheduler, {
