@@ -1396,9 +1396,14 @@ async function runIntro() {
           visibleCapacity: 1800,
           readinessRatio: 0.72
         });
+        // Corrupt snapshots recover into a fresh, explicit manual-start sequence.
+        scheduler.trigger('manual');
+        scheduler.advance(1200);
         visual.lightParticleField = new LightParticleField(visual, scheduler, {
           capacity: 1800, onReady
         });
+        cue.hidden = false;
+        cue.textContent = 'Saved field needed recovery · Rebuilding safely';
       }
       scheduler = visual.lightParticleField.scheduler;
 
