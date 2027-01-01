@@ -29,7 +29,7 @@ test('native app inventory plugin is registered and launches a selected componen
 
 test('Android app drawer has search, accessible launch tiles, and a close action', () => {
   assert.match(html, /id="app-drawer-button"/);
-  assert.match(html, /id="app-drawer"[^>]*role="dialog"/);
+  assert.match(html, /class="app-drawer-panel" role="dialog"/);
   assert.match(html, /id="app-search"/);
   assert.match(html, /id="app-drawer-grid"/);
   assert.match(html, /id="app-drawer-close"/);
