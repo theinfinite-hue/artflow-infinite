@@ -25,17 +25,61 @@ function hslToHex(hue, saturation = 0.88, lightness = 0.68) {
     .toString(16).padStart(2, '0')).join('');
 }
 
+const DIRECTION_ROLE = Object.freeze({ N: 1, S: 2, E: 3, W: 4 });
+const ROLE_DIRECTION = Object.freeze([null, 'N', 'S', 'E', 'W']);
+const DIRECTION_COLORS = Object.freeze({
+  N: '#37e5ef',
+  S: '#7d4dff',
+  E: '#f04a9a',
+  W: '#3979ff'
+});
+const COMPASS_BASIS = Object.freeze({
+  N: { axis: [0, 1, 0], u: [1, 0, 0], v: [0, 0, 1], phase: 0 },
+  S: { axis: [0, -1, 0], u: [1, 0, 0], v: [0, 0, 1], phase: Math.PI },
+  E: { axis: [1, 0, 0], u: [0, 1, 0], v: [0, 0, 1], phase: Math.PI / 2 },
+  W: { axis: [-1, 0, 0], u: [0, 1, 0], v: [0, 0, 1], phase: -Math.PI / 2 }
+});
+
 function positionFor(sequence) {
-  const u = fraction(Math.sin((sequence + 1) * 12.9898) * 43758.5453);
-  const v = fraction(Math.sin((sequence + 1) * 78.233) * 19341.173);
+  // Unshaped field particles occupy a lightly perturbed 13×13×13 spatial lattice.
+  const index = Math.floor(sequence / 5) % 2197;
+  const x = index % 13 - 6;
+  const y = Math.floor(index / 13) % 13 - 6;
+  const z = Math.floor(index / 169) - 6;
+  const jitterX = (fraction(Math.sin((sequence + 1) * 12.9898) * 43758.5453) - 0.5) * 0.055;
+  const jitterY = (fraction(Math.sin((sequence + 1) * 78.233) * 19341.173) - 0.5) * 0.055;
+  const jitterZ = (fraction(Math.sin((sequence + 1) * 39.425) * 9182.31) - 0.5) * 0.055;
+  return { x: x * 0.38 + jitterX, y: y * 0.38 + jitterY, z: z * 0.38 + jitterZ };
+}
+
+function positionForCore(sequence) {
+  const local = Math.floor(sequence / 5);
+  const u = fraction(Math.sin((local + 1) * 12.9898) * 43758.5453);
+  const v = fraction(Math.sin((local + 1) * 78.233) * 19341.173);
   const theta = Math.PI * 2 * u;
   const vertical = 2 * v - 1;
   const ring = Math.sqrt(Math.max(0, 1 - vertical * vertical));
-  const radius = 1.35 + 2.9 * fraction(Math.sin((sequence + 1) * 39.425) * 9182.31);
+  const radius = 0.12 + 0.22 * v;
   return {
     x: Math.cos(theta) * ring * radius,
     y: vertical * radius,
     z: Math.sin(theta) * ring * radius
+  };
+}
+
+function positionForCompass(direction, sequence, strength) {
+  const basis = COMPASS_BASIS[direction];
+  const index = Math.floor(sequence / 5) % 360;
+  const t = index / 359;
+  const angle = t * Math.PI * 4 + basis.phase;
+  const width = 0.14 + 0.34 * Math.sin(Math.PI * t);
+  const reach = 0.48 + 1.95 * strength * t;
+  const radialU = width * Math.cos(angle);
+  const radialV = width * Math.sin(angle);
+  return {
+    x: basis.axis[0] * reach + basis.u[0] * radialU + basis.v[0] * radialV,
+    y: basis.axis[1] * reach + basis.u[1] * radialU + basis.v[1] * radialV,
+    z: basis.axis[2] * reach + basis.u[2] * radialU + basis.v[2] * radialV
   };
 }
 
@@ -80,6 +124,11 @@ export class LightParticleField {
     this.positions = new Float32Array(capacity * 3);
     this.activeCount = 0;
     this.nextSlot = 0;
+    this.roles = new Uint8Array(capacity);
+    this.sequences = new Uint32Array(capacity);
+    this.compass = { N: false, S: false, E: false, W: false };
+    this.compassStrength = { N: 0.6, S: 0.6, E: 0.6, W: 0.6 };
+    this.lastTimeSeconds = 0;
     this.readyNotified = false;
     this.disposed = false;
     for (let i = 0; i < capacity; i += 1) this.positions[i * 3 + 2] = HIDDEN_Z;
@@ -110,18 +159,25 @@ export class LightParticleField {
     if (!Number.isFinite(deltaMs) || deltaMs < 0 || !Number.isFinite(timeSeconds)) {
       throw new RangeError('Light particle update needs finite non-negative delta and time');
     }
-    this.elapsedMs += deltaMs;
+    const shouldAdvanceLifetime = this.scheduler.state === 'emitting'
+      || this.scheduler.state === 'ready';
+    if (shouldAdvanceLifetime) this.elapsedMs += deltaMs;
+    this.lastTimeSeconds = timeSeconds;
     let changed = false;
 
-    // Recycle expired slots before asking the scheduler for new emissions.
-    for (let slot = 0; slot < this.capacity; slot += 1) {
-      if (this.birthMs[slot] < 0 || this.elapsedMs - this.birthMs[slot] < this.lifetimeMs) continue;
-      this.birthMs[slot] = -1;
-      this.positions[slot * 3] = 0;
-      this.positions[slot * 3 + 1] = 0;
-      this.positions[slot * 3 + 2] = HIDDEN_Z;
-      this.activeCount -= 1;
-      changed = true;
+    // Freeze the existing field while paused or shaping; recycle only during emergence.
+    if (shouldAdvanceLifetime) {
+      for (let slot = 0; slot < this.capacity; slot += 1) {
+        if (this.birthMs[slot] < 0 || this.elapsedMs - this.birthMs[slot] < this.lifetimeMs) continue;
+        this.birthMs[slot] = -1;
+        this.roles[slot] = 0;
+        this.sequences[slot] = 0;
+        this.positions[slot * 3] = 0;
+        this.positions[slot * 3 + 1] = 0;
+        this.positions[slot * 3 + 2] = HIDDEN_Z;
+        this.activeCount -= 1;
+        changed = true;
+      }
     }
 
     const emission = this.scheduler.advance(deltaMs, this.activeCount);
@@ -130,7 +186,14 @@ export class LightParticleField {
         const slot = this.findFreeSlot();
         if (slot < 0) break;
         const sequence = batch.firstSequence + i;
-        const position = positionFor(sequence);
+        const role = sequence % 5;
+        const direction = ROLE_DIRECTION[role];
+        this.roles[slot] = role;
+        this.sequences[slot] = sequence;
+        const position = role === 0 ? positionForCore(sequence)
+          : this.compass[direction]
+            ? positionForCompass(direction, sequence, this.compassStrength[direction])
+            : positionFor(sequence);
         this.positions[slot * 3] = position.x;
         this.positions[slot * 3 + 1] = position.y;
         this.positions[slot * 3 + 2] = position.z;
@@ -139,14 +202,15 @@ export class LightParticleField {
         changed = true;
 
         const particleId = 'light-field:' + slot;
-        const color = colorFor(batch, sequence);
+        const color = role === 0 ? '#f7ffff'
+          : this.compass[direction] ? DIRECTION_COLORS[direction] : colorFor(batch, sequence);
         this.swarm.setParticlePalette(particleId, [
           { at: 0, color },
           { at: 1, color }
         ]);
         this.swarm.setParticleColorMode(particleId, 'shared');
-        this.swarm.setParticleScale(particleId, batch.size === 1.25 ? 0.085
-          : batch.size === 1.1 ? 0.07 : 0.06);
+        this.swarm.setParticleScale(particleId, role === 0 ? 0.12
+          : batch.size === 1.25 ? 0.085 : batch.size === 1.1 ? 0.07 : 0.06);
       }
     }
 
@@ -169,6 +233,48 @@ export class LightParticleField {
       }
     }
     return -1;
+  }
+
+  applyDirection(direction, strength = 0.6) {
+    if (!Object.hasOwn(DIRECTION_ROLE, direction)) {
+      throw new TypeError('Direction must be N, S, E, or W');
+    }
+    if (!Number.isFinite(strength)) throw new RangeError('strength must be finite');
+    if (this.scheduler.state !== 'shaping') this.scheduler.beginShaping();
+    const boundedStrength = Math.max(0.15, Math.min(1, strength));
+    this.compass[direction] = true;
+    this.compassStrength[direction] = Math.max(this.compassStrength[direction], boundedStrength);
+
+    for (let slot = 0; slot < this.capacity; slot += 1) {
+      if (this.birthMs[slot] < 0) continue;
+      const role = this.roles[slot];
+      const particleId = 'light-field:' + slot;
+      if (role === DIRECTION_ROLE[direction]) {
+        const position = positionForCompass(direction, this.sequences[slot],
+          this.compassStrength[direction]);
+        this.positions[slot * 3] = position.x;
+        this.positions[slot * 3 + 1] = position.y;
+        this.positions[slot * 3 + 2] = position.z;
+        const color = DIRECTION_COLORS[direction];
+        this.swarm.setParticlePalette(particleId, [
+          { at: 0, color }, { at: 1, color }
+        ]);
+      }
+    }
+    this.swarm.setFormationFromPoints(this.positions, {
+      duration: 0, timeSeconds: this.lastTimeSeconds
+    });
+    return this.getCompassProgress();
+  }
+
+  getCompassProgress() {
+    const directions = Object.keys(this.compass).filter((direction) => this.compass[direction]);
+    return {
+      directions,
+      completed: directions.length,
+      total: 4,
+      complete: directions.length === 4
+    };
   }
 
   beginShaping() {

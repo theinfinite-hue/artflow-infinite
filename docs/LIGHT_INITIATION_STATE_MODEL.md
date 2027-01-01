@@ -54,11 +54,22 @@ Implemented in the current stacked increments:
 - Minimal charger-initiation screen, three-jump trigger animation, and transition burst.
 - Fixed-capacity 3D field attached to the existing `ParticleSwarmController`, `ParticleSwarmRenderer`, and single `VisualEngine` frame loop.
 - Bounded slot recycling, phase colors/sizes, density readiness cue, pause/resume, and early shaping without clearing the field.
+- Two-touch pinch travel mapped to North, South, East, and West; accessible directional buttons use the same mapping.
+- Progressive four-lobe volumetric emergence around a bright central particle core, with a surrounding 3D lattice. Orbit rotation becomes available after all four directions are shaped.
 
 Still not complete or device-verified:
 
-- N/S/E/W pinch-to-compass gesture mapping and the first four-axis organism emergence.
 - Persisted formation identity and reliable re-entry after process death/reboot.
 - Physical charger event testing across Android versions, low-power/thermal behavior, reduced-motion review, and frame-time profiling on representative phones.
+- Fine-tuning the reference geometry, explicit connection/negative-space authoring, and visual review from all 360-degree angles.
 
-The next implementation slice must add gestures and first-form emergence to this same shared particle population and renderer. Do not create a second renderer or animation loop.
+The next implementation slice should add stable persistence/re-entry and device/performance verification to this same shared particle population and renderer. Do not create a second renderer or animation loop.
+
+
+## Compass gesture contract
+
+A shaping pinch uses two touch pointers. Both fingers must move, the centroid must travel at least 18 CSS pixels, and the distance between the fingers must change by at least 6%. The dominant centroid axis chooses the direction: up = North, down = South, right = East, left = West. A gesture emits one direction event and then resets on release/cancel. A stationary pinch or a two-finger translation without pinching is deliberately not assigned an arbitrary direction.
+
+The accessible N/S/E/W buttons call the same field-shaping method. The first meaningful direction input transitions the scheduler into shaping and freezes particle lifetimes; existing particles remain available while the other three lobes are formed. After all four directions are shaped, orbit rotation is enabled.
+
+Each directional group is drawn from the shared population into a curved volumetric lobe around a bright central nucleus. The unshaped population remains distributed in a lightly perturbed 3D lattice, preserving visible gaps between the four lobes.

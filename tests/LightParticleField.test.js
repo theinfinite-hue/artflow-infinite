@@ -85,6 +85,46 @@ test('particle positions and phase color assignments are reproducible', () => {
   );
 });
 
+test('four directional inputs reorganize separate particle lobes around a bright core', () => {
+  const { field, scheduler } = createField({ capacity: 40, readinessRatio: 1 });
+  field.update(1000, 1);
+  const before = Array.from(field.swarm.positions.slice(3, 6));
+  const coreBefore = Array.from(field.swarm.positions.slice(0, 3));
+  assert.ok(Math.hypot(...coreBefore) < 0.5);
+
+  const north = field.applyDirection('N', 0.8);
+  assert.deepEqual(north.directions, ['N']);
+  assert.equal(north.completed, 1);
+  assert.equal(scheduler.state, 'shaping');
+  const afterNorth = Array.from(field.swarm.positions.slice(3, 6));
+  assert.notDeepEqual(afterNorth, before);
+
+  field.applyDirection('S', 0.8);
+  field.applyDirection('E', 0.8);
+  const complete = field.applyDirection('W', 0.8);
+  assert.equal(complete.complete, true);
+  assert.equal(complete.completed, 4);
+  assert.deepEqual(complete.directions, ['N', 'S', 'E', 'W']);
+  const coreAfter = Array.from(field.swarm.positions.slice(0, 3));
+  assert.ok(Math.hypot(...coreAfter) < 0.5);
+});
+
+test('pause and shaping preserve existing particle slots instead of aging them out', () => {
+  const { field, scheduler } = createField({ capacity: 40, readinessRatio: 1, lifetimeMs: 1000 });
+  field.update(500, 0.5);
+  const activeBefore = field.activeCount;
+  const positionsBefore = Array.from(field.swarm.positions);
+  assert.equal(scheduler.pause(), true);
+  field.update(10000, 10.5);
+  assert.equal(field.activeCount, activeBefore);
+  assert.deepEqual(Array.from(field.swarm.positions), positionsBefore);
+  assert.equal(scheduler.resume(), true);
+  field.applyDirection('N', 0.8);
+  const shapedCount = field.activeCount;
+  field.update(10000, 20.5);
+  assert.equal(field.activeCount, shapedCount);
+});
+
 test('dispose releases only the renderer owned by this field', () => {
   const { field, visual } = createField();
   assert.equal(field.dispose(), true);
