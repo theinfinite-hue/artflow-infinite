@@ -1,3 +1,4 @@
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { AudioEngine } from "./audio/AudioEngine.js";
@@ -9,6 +10,7 @@ import { LightInitiationController } from "./visual/LightInitiationController.js
 import { LightParticleField } from "./visual/LightParticleField.js";
 import { PowerStateAdapter } from "./visual/PowerStateAdapter.js";
 import { LightCompassGestureController } from "./visual/LightCompassGestureController.js";
+const HomeRole = registerPlugin("HomeRole");
 
 // ─────────────────────────────────────────────────────────────
 // Utilities
@@ -1068,8 +1070,52 @@ function setupColorUI() {
   });
 }
 
+function bindHomeLauncherAction() {
+  const button = $('home-launcher');
+  if (!button) return;
+  if (Capacitor.getPlatform() !== 'android') {
+    button.hidden = true;
+    return;
+  }
+
+  const refresh = async () => {
+    try {
+      const status = await HomeRole.getStatus();
+      button.textContent = status.isHome ? 'ARTFLOW HOME' : 'SET AS HOME';
+      button.disabled = Boolean(status.isHome);
+      button.title = status.isHome
+        ? 'ArtFlow Infinite is your Android Home app'
+        : 'Ask Android to make ArtFlow Infinite your Home app';
+    } catch (_) {
+      button.textContent = 'HOME UNAVAILABLE';
+      button.disabled = true;
+      button.title = 'Android Home-role support is unavailable in this build';
+    }
+  };
+
+  button.onclick = async () => {
+    button.disabled = true;
+    try {
+      const result = await HomeRole.requestHomeRole();
+      if (result.settingsOpened) button.textContent = 'CHOOSE ARTFLOW IN SETTINGS';
+      else if (result.isHome) button.textContent = 'ARTFLOW HOME';
+      await refresh();
+    } catch (_) {
+      button.disabled = false;
+      button.textContent = 'SET AS HOME';
+      button.title = 'Android did not open the Home-role request';
+    }
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refresh();
+  });
+  refresh();
+}
+
 function bindUI() {
   $('play').onclick = togglePlay;
+  bindHomeLauncherAction();
   $('bpm').oninput = (e) => {
     state.bpm = clamp(e.target.value, 40, 240);
   };
