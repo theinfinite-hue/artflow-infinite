@@ -31,13 +31,13 @@ Each phase lasts 314,000 ms and the sequence repeats:
 | B | 8/sec | 1.25 | violet |
 | C | 10/sec | 1.10 | distinct per-particle colors |
 
-The scheduler reports deterministic batches and sequence numbers; the renderer remains responsible for deriving actual per-particle color values. Phase configuration is injectable so later visual calibration does not require changing state-machine logic.
+The scheduler reports deterministic batches and sequence numbers. The shared swarm field applies white, violet, and deterministic per-particle HSL colors from those batches. Phase configuration is injectable so later visual calibration does not require changing state-machine logic.
 
 ## Bounded work and readiness
 
 The scheduler never stores or queues particle objects. The caller supplies the current active particle count and a viewport-derived capacity. Each update emits no more than the remaining capacity; excess due emissions are counted as dropped rather than accumulated as an unbounded backlog.
 
-Readiness is a tunable density ratio against the supplied visible capacity. The initial default is 72% of capacity, not a fixed global particle count. Device/viewport profiling should tune the capacity and ratio before treating the default as final.
+Readiness is a tunable density ratio against the supplied visible capacity. The initiation screen currently supplies a capacity of 1,800 particles and a 72% readiness ratio (1,296 active particles). The shared swarm renderer has a hard limit of 2,048 particles. The field recycles slots after 180 seconds so the three-phase cycle can continue without unbounded geometry growth. Device/viewport profiling should tune capacity, lifetime, and ratio before treating these defaults as final.
 
 ## Power detection
 
@@ -48,4 +48,17 @@ Readiness is a tunable density ratio against the supplied visible capacity. The 
 
 ## Scope status
 
-This increment establishes the deterministic scheduler, power adapter, Android charging bridge, and automated tests. It does **not** yet claim the initiation screen, 3D particle-field presentation, pinch-to-compass shaping, persistence/re-entry, or real-device charging behavior are complete. Those are the next implementation slices and must reuse the existing VisualEngine and shared particle population rather than creating a second renderer or animation loop.
+Implemented in the current stacked increments:
+
+- Deterministic three-phase scheduler and native/browser/manual power detection.
+- Minimal charger-initiation screen, three-jump trigger animation, and transition burst.
+- Fixed-capacity 3D field attached to the existing `ParticleSwarmController`, `ParticleSwarmRenderer`, and single `VisualEngine` frame loop.
+- Bounded slot recycling, phase colors/sizes, density readiness cue, pause/resume, and early shaping without clearing the field.
+
+Still not complete or device-verified:
+
+- N/S/E/W pinch-to-compass gesture mapping and the first four-axis organism emergence.
+- Persisted formation identity and reliable re-entry after process death/reboot.
+- Physical charger event testing across Android versions, low-power/thermal behavior, reduced-motion review, and frame-time profiling on representative phones.
+
+The next implementation slice must add gestures and first-form emergence to this same shared particle population and renderer. Do not create a second renderer or animation loop.
