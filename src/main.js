@@ -1084,6 +1084,7 @@ function bindAppDrawer() {
     toggle.hidden = true;
     return;
   }
+  toggle.hidden = false;
 
   let apps = [];
   const close = () => {
@@ -1171,6 +1172,7 @@ function bindHomeLauncherAction() {
     button.hidden = true;
     return;
   }
+  button.hidden = false;
 
   const refresh = async () => {
     try {
