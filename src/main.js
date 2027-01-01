@@ -1584,7 +1584,10 @@ window.addEventListener('DOMContentLoaded', () => {
 window.addEventListener('beforeunload', () => {
   if (state.playing) clearInterval(timer);
   if (living.interval) clearInterval(living.interval);
+  saveLightFieldSnapshot();
+  if (lightSaveTimer !== null) clearInterval(lightSaveTimer);
   lightPowerAdapter?.stop?.();
+  visual?.lightVisibilityCleanup?.();
   visual?.lightParticleField?.dispose?.();
   visual?.lightCompassCleanup?.();
 });
