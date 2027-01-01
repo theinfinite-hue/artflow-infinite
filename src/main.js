@@ -1158,6 +1158,7 @@ function bindAppDrawer() {
       icon.className = 'app-drawer-icon';
       icon.setAttribute('aria-hidden', 'true');
       if (app.iconBase64) {
+        icon.classList.add('app-drawer-native-icon');
         icon.alt = '';
         icon.decoding = 'async';
         icon.src = 'data:image/png;base64,' + app.iconBase64;
