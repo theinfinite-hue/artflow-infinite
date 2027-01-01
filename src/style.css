@@ -129,6 +129,7 @@ body {
 }
 .home-launcher:disabled { opacity: 0.7; cursor: default; }
 
+ .app-drawer[hidden] { display: none !important; }
 .app-drawer {
   position: fixed;
   inset: 0;
