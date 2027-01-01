@@ -89,6 +89,8 @@ test('four directional inputs reorganize separate particle lobes around a bright
   const { field, scheduler } = createField({ capacity: 40, readinessRatio: 1 });
   field.update(1000, 1);
   const before = Array.from(field.swarm.positions.slice(3, 6));
+  const coreBefore = Array.from(field.swarm.positions.slice(0, 3));
+  assert.ok(Math.hypot(...coreBefore) < 0.5);
 
   const north = field.applyDirection('N', 0.8);
   assert.deepEqual(north.directions, ['N']);
@@ -103,6 +105,8 @@ test('four directional inputs reorganize separate particle lobes around a bright
   assert.equal(complete.complete, true);
   assert.equal(complete.completed, 4);
   assert.deepEqual(complete.directions, ['N', 'S', 'E', 'W']);
+  const coreAfter = Array.from(field.swarm.positions.slice(0, 3));
+  assert.ok(Math.hypot(...coreAfter) < 0.5);
 });
 
 test('pause and shaping preserve existing particle slots instead of aging them out', () => {
