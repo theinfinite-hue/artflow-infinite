@@ -38,10 +38,10 @@ test('Android app drawer has search, accessible launch tiles, and a close action
   assert.match(main, /AppInventory\.listApps\(\)/);
   assert.match(main, /AppInventory\.launchApp\(/);
   assert.match(main, /button\.setAttribute\('aria-label', 'Launch '/);
-  assert.match(main, /artflow\\.launcher\\.favorites\\.v1/);
-  assert.match(main, /artflow\\.launcher\\.recents\\.v1/);
-  assert.match(main, /writeList\\(FAVORITES_KEY/);
-  assert.match(main, /writeList\\(RECENTS_KEY/);
-  assert.match(main, /app-drawer-favorite/);
-  assert.match(main, /setFilter\\('favorites'\\)/);
+  assert.ok(main.includes('artflow.launcher.favorites.v1'));
+  assert.ok(main.includes('artflow.launcher.recents.v1'));
+  assert.ok(main.includes('writeList(FAVORITES_KEY'));
+  assert.ok(main.includes('writeList(RECENTS_KEY'));
+  assert.ok(main.includes('app-drawer-favorite'));
+  assert.ok(main.includes("setFilter('favorites')"));
 });
