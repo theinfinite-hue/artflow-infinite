@@ -1,0 +1,71 @@
+name: Particle interface research proposal
+description: Propose an attributed, testable research direction for the particle-native interface.
+title: "[Particle Research] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Propose a falsifiable experiment, not a feature justified only by analogy.
+        Separate published evidence from transfer hypotheses and measured ArtFlow results.
+  - type: input
+    id: primary_source
+    attributes:
+      label: Primary source (DOI or canonical URL)
+      description: Cite the original paper or technical source, not only a summary.
+      placeholder: https://doi.org/...
+    validations:
+      required: true
+  - type: textarea
+    id: published_finding
+    attributes:
+      label: What does the source actually establish?
+      description: Summarize the source's methods, conditions, and reported result.
+      placeholder: Published evidence only; include important limitations.
+    validations:
+      required: true
+  - type: textarea
+    id: transfer_hypothesis
+    attributes:
+      label: Proposed transfer hypothesis
+      description: Explain which ArtFlow subsystem could use the finding and why.
+    validations:
+      required: true
+  - type: textarea
+    id: null_hypothesis
+    attributes:
+      label: Null hypothesis and likely failure modes
+      description: State what result would show the proposed method is not useful.
+    validations:
+      required: true
+  - type: checkboxes
+    id: baselines
+    attributes:
+      label: Baselines to compare
+      options:
+        - label: Stable index mapping with direct spring convergence
+        - label: Regular grid
+        - label: Poisson-disk distribution
+        - label: Seeded random distribution
+    validations:
+      required: true
+  - type: textarea
+    id: measurements
+    attributes:
+      label: Measurements and experiment design
+      description: Include particle count, seed, target formations, touch path, device, viewport, warm-up, and duration.
+    validations:
+      required: true
+  - type: textarea
+    id: accessibility
+    attributes:
+      label: Accessibility and interaction impact
+      description: Explain effects on hit regions, keyboard, screen readers, and reduced motion.
+    validations:
+      required: true
+  - type: textarea
+    id: limitations
+    attributes:
+      label: Limitations, confounders, and negative outcomes
+      description: State what this proposal cannot establish and how failed outcomes will be reported.
+    validations:
+      required: true

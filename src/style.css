@@ -504,3 +504,23 @@ textarea {
   .panel-section.compact.particle-composition-panel:not([hidden]) { display: block; }
   .particle-studio-section { max-height: min(64vh, 520px); overflow-y: auto; }
 }
+
+
+/* Particle-native interface overlay: one transparent WebGL canvas above the
+   shell; pointer events pass through to the accessible DOM action surfaces. */
+.visual-stage canvas.artflow-render-surface {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: block;
+  width: 100vw !important;
+  height: 100vh !important;
+  pointer-events: none;
+  touch-action: auto;
+}
+.particle-interface-active .particle-interface-source,
+.particle-interface-active .particle-interface-source * {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  text-shadow: none !important;
+}

@@ -1,0 +1,72 @@
+name: Particle-native implementation contribution
+description: Propose or submit a bounded implementation for the particle-native interface.
+title: "[Particle Interface] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Keep the particle organism as the interface substrate.
+        Preserve the shared particle controller, stable semantic action identities, and the single VisualEngine render owner.
+  - type: dropdown
+    id: workstream
+    attributes:
+      label: Workstream
+      options:
+        - Semantic coverage
+        - Particle glyph shaping
+        - Control and panel formations
+        - Touch response and recovery
+        - Formation transitions
+        - Accessibility
+        - Performance and profiling
+        - Research documentation
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What changes and why?
+      description: Identify the exact interface region or shared mechanical layer.
+    validations:
+      required: true
+  - type: textarea
+    id: architecture
+    attributes:
+      label: Architecture and ownership
+      description: Explain how this reuses the existing controller and renderer without a competing loop or duplicate semantic model.
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Tests and verification
+      description: List deterministic tests, build commands, and observed results. Do not report unrun checks as passing.
+    validations:
+      required: true
+  - type: textarea
+    id: accessibility
+    attributes:
+      label: Accessibility and fallback
+      description: Include keyboard activation, focus feedback, screen-reader names, reliable hit regions, and reduced-motion behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: device_results
+    attributes:
+      label: Device and performance evidence
+      description: Include device, OS, browser, viewport, particle count, frame-time median/p95, and memory if measured. Otherwise state not measured.
+    validations:
+      required: true
+  - type: checkboxes
+    id: invariants
+    attributes:
+      label: Required invariants
+      options:
+        - label: Uses the shared particle simulation/controller
+          required: true
+        - label: Does not introduce a second animation loop or WebGL renderer
+          required: true
+        - label: Preserves stable semantic action IDs and accessible names
+          required: true
+        - label: Keeps the destination formation converging during touch recovery
+          required: true

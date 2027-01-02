@@ -34,7 +34,8 @@ export class ParticleSwarmRenderer {
     coordinationHz = 3,
     steeringStrength = 0.004,
     steeringMaxStep = 0.015,
-    materialOptions = {}
+    materialOptions = {},
+    excludeGroupIds = ['interface-glyphs']
   } = {}) {
     if (!controller || !Array.isArray(controller.instances)
       || !(controller.positions instanceof Float32Array)
@@ -58,13 +59,21 @@ export class ParticleSwarmRenderer {
       || !Number.isFinite(steeringMaxStep) || steeringMaxStep <= 0 || steeringMaxStep > 1) {
       throw new RangeError('Steering settings are outside supported limits');
     }
-    if (controller.instances.length > maxParticles) {
+    if (!Array.isArray(excludeGroupIds) || excludeGroupIds.some((id) => typeof id !== 'string')) {
+      throw new TypeError('excludeGroupIds must be an array of group IDs');
+    }
+    const excludedGroups = new Set(excludeGroupIds);
+    const renderInstances = controller.instances.filter((instance) =>
+      !instance.retired && !excludedGroups.has(instance.groupId));
+    if (renderInstances.length > maxParticles) {
       throw new RangeError('Swarm exceeds the renderer particle budget');
     }
 
     this.controller = controller;
     this.parent = parent;
     this.maxVertexCount = maxVertexCount;
+    this.maxParticles = maxParticles;
+    this.excludedGroupIds = new Set(excludeGroupIds);
     this.colorRefreshInterval = 1 / colorRefreshHz;
     this.coordinationInterval = 1 / coordinationHz;
     this.steeringStrength = steeringStrength;
@@ -72,6 +81,8 @@ export class ParticleSwarmRenderer {
     this.lastCoordinationSeconds = -Infinity;
     this.lastGraphStats = null;
     this.lastColorRefresh = 0;
+    this.materialOptions = materialOptions;
+    this.groupParents = new Map();
     this.lastTimeSeconds = 0;
     this.disposed = false;
     this.group = new THREE.Group();
@@ -80,26 +91,7 @@ export class ParticleSwarmRenderer {
     this.vertexCount = 0;
 
     try {
-      for (const instance of controller.instances) {
-        const featureColors = controller.getFeatureColors(instance.id, 0);
-        const geometryResult = buildParticleFamilyGeometry({
-          template: instance.template,
-          featureColors
-        });
-        const vertices = geometryResult.body.getAttribute('position')?.count ?? 0;
-        const edgeVertices = geometryResult.edges?.getAttribute('position')?.count ?? 0;
-        if (this.vertexCount + vertices + edgeVertices > maxVertexCount) {
-          geometryResult.body.dispose();
-          geometryResult.edges?.dispose();
-          throw new RangeError('Swarm exceeds the renderer vertex budget');
-        }
-        const handle = createParticleBodyObject(geometryResult, materialOptions);
-        handle.object.userData.particleId = instance.id;
-        handle.object.userData.particleFamily = instance.family;
-        this.group.add(handle.object);
-        this.handles.push({ instance, handle });
-        this.vertexCount += vertices + edgeVertices;
-      }
+      for (const instance of renderInstances) this._appendInstance(instance);
       parent.add(this.group);
       this.update(0);
     } catch (error) {
@@ -110,8 +102,104 @@ export class ParticleSwarmRenderer {
     }
   }
 
+
+  _appendInstance(instance) {
+    if (this.handles.length >= this.maxParticles) {
+      throw new RangeError('Swarm exceeds the renderer particle budget');
+    }
+    const geometryResult = buildParticleFamilyGeometry({
+      template: instance.template,
+      featureColors: this.controller.getFeatureColors(instance.id, this.lastTimeSeconds)
+    });
+    const vertices = geometryResult.body.getAttribute('position')?.count ?? 0;
+    const edgeVertices = geometryResult.edges?.getAttribute('position')?.count ?? 0;
+    if (this.vertexCount + vertices + edgeVertices > this.maxVertexCount) {
+      geometryResult.body.dispose();
+      geometryResult.edges?.dispose();
+      throw new RangeError('Swarm exceeds the renderer vertex budget');
+    }
+    const handle = createParticleBodyObject(geometryResult, this.materialOptions ?? {});
+    handle.object.userData.particleId = instance.id;
+    handle.object.userData.particleFamily = instance.family;
+    const groupParent = this.groupParents.get(instance.groupId);
+    (groupParent ?? this.group).add(handle.object);
+    this.handles.push({ instance, handle });
+    this.vertexCount += vertices + edgeVertices;
+    return handle;
+  }
+
+  setGroupParent(groupId, parent) {
+    if (this.disposed) throw new Error('Cannot parent a group on a disposed renderer');
+    if (!this.controller.groups.some((group) => group.id === groupId && !group.retired)) {
+      throw new TypeError('Unknown or retired particle group: ' + groupId);
+    }
+    if (!parent?.isObject3D) throw new TypeError('Group render parent must be a Three.js Object3D');
+    this.groupParents.set(groupId, parent);
+    for (const { instance, handle } of this.handles) {
+      if (instance.groupId === groupId && handle.object.parent !== parent) parent.add(handle.object);
+    }
+    return this;
+  }
+
+  clearGroupParent(groupId) {
+    return this.groupParents.delete(groupId);
+  }
+
+  applyTouchImpulseAtWorld(position, radius = 1, strength = 1, options = {}) {
+    const excludedIds = options.excludeGroupIds ?? [];
+    if (!Array.isArray(excludedIds) || excludedIds.some((id) => typeof id !== 'string')) return 0;
+    if (!position || ![position.x, position.y, position.z ?? 0, radius, strength].every(Number.isFinite)
+      || radius <= 0 || strength < 0) return 0;
+    const excluded = new Set(excludedIds);
+    const requestedGroup = options.groupId ?? null;
+    let affected = 0;
+    const parented = new Set(this.groupParents.keys());
+    if (!requestedGroup || !parented.has(requestedGroup)) {
+      affected += this.controller.applyTouchImpulseAt(position, radius, strength, {
+        ...options,
+        excludeGroupIds: [...new Set([...excludedIds, ...parented])]
+      });
+    }
+    for (const [groupId, parent] of this.groupParents) {
+      if ((requestedGroup && requestedGroup !== groupId) || excluded.has(groupId)) continue;
+      parent.updateWorldMatrix(true, false);
+      const localPoint = new THREE.Vector3(position.x, position.y, position.z ?? 0);
+      parent.worldToLocal(localPoint);
+      const worldScale = parent.getWorldScale(new THREE.Vector3());
+      const scale = Math.max(Math.abs(worldScale.x), Math.abs(worldScale.y), Math.abs(worldScale.z), 1e-6);
+      affected += this.controller.applyTouchImpulseAt(localPoint, radius / scale, strength, { groupId });
+    }
+    return affected;
+  }
+
+  syncGroups() {
+    if (this.disposed) return false;
+    const retained = [];
+    for (const entry of this.handles) {
+      if (!entry.instance.retired) {
+        retained.push(entry);
+        continue;
+      }
+      const { handle } = entry;
+      const bodyVertices = handle.body.geometry.getAttribute('position')?.count ?? 0;
+      const edgeVertices = handle.edges?.geometry.getAttribute('position')?.count ?? 0;
+      handle.dispose();
+      this.vertexCount = Math.max(0, this.vertexCount - bodyVertices - edgeVertices);
+    }
+    this.handles = retained;
+    const renderedIds = new Set(this.handles.map(({ instance }) => instance.id));
+    for (const instance of this.controller.instances) {
+      if (instance.retired || this.excludedGroupIds.has(instance.groupId)
+        || renderedIds.has(instance.id)) continue;
+      this._appendInstance(instance);
+      renderedIds.add(instance.id);
+    }
+    return true;
+  }
+
   refreshColors(timeSeconds) {
     for (const { instance, handle } of this.handles) {
+      if (instance.retired) continue;
       const next = buildParticleFamilyGeometry({
         template: instance.template,
         featureColors: this.controller.getFeatureColors(instance.id, timeSeconds)
@@ -130,30 +218,34 @@ export class ParticleSwarmRenderer {
     this.lastColorRefresh = timeSeconds;
   }
 
-  update(timeSeconds) {
+  update(timeSeconds, { updateController = true } = {}) {
     if (this.disposed) return false;
     if (!Number.isFinite(timeSeconds)) throw new TypeError('timeSeconds must be finite');
-    this.controller.update(timeSeconds);
+    if (updateController) this.controller.update(timeSeconds);
     this.lastTimeSeconds = timeSeconds;
+    this.syncGroups();
     if (this.controller.coordinator
       && timeSeconds - this.lastCoordinationSeconds >= this.coordinationInterval) {
       const graph = this.controller.coordinate();
       this.controller.applySteering({
         strength: this.steeringStrength,
-        maxStep: this.steeringMaxStep
+        maxStep: this.steeringMaxStep,
+        update: false
       });
       this.lastGraphStats = graph.stats;
       this.lastCoordinationSeconds = timeSeconds;
     }
 
     for (const { instance, handle } of this.handles) {
+      if (instance.retired) continue;
       const index = instance.index;
       const offset = index * 3;
       const object = handle.object;
+      const positions = this.controller.renderPositions ?? this.controller.positions;
       object.position.set(
-        this.controller.positions[offset],
-        this.controller.positions[offset + 1],
-        this.controller.positions[offset + 2]
+        positions[offset],
+        positions[offset + 1],
+        positions[offset + 2]
       );
       object.scale.set(
         this.controller.scales[offset],
@@ -179,6 +271,7 @@ export class ParticleSwarmRenderer {
     this.group.removeFromParent();
     for (const { handle } of this.handles) handle.dispose();
     this.handles.length = 0;
+    this.groupParents.clear();
     return true;
   }
 }

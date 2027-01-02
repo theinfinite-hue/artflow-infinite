@@ -3,8 +3,10 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { AudioEngine } from "./audio/AudioEngine.js";
 import { ParticleSwarmController } from "./visual/ParticleSwarmController.js";
 import { ParticleSwarmRenderer } from "./visual/ParticleSwarmRenderer.js";
+import { LivingParticleBridge } from "./visual/LivingParticleBridge.js";
 import { createDefaultParticleTemplateSet } from "./visual/ParticleTemplateCatalog.js";
 import { getParticleFeatureAddresses } from "./visual/ParticleSystemSpec.js";
+import { ParticleInterface, ParticleInterfaceRenderer } from "./visual/ParticleInterface.js";
 
 // ─────────────────────────────────────────────────────────────
 // Utilities
@@ -418,14 +420,24 @@ class VisualEngine {
   constructor(host) {
     this.host = host;
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#05080f');
+    this.scene.background = null;
     this.camera = new THREE.PerspectiveCamera(48, 1, 0.1, 120);
     this.camera.position.set(0, 0.6, 9);
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.8));
+    this.renderer.setClearColor(0x000000, 0);
+    this.renderer.autoClear = false;
+    this.renderer.domElement.classList.add('artflow-render-surface');
     host.appendChild(this.renderer.domElement);
+    this.interfaceScene = new THREE.Scene();
+    this.interfaceCamera = new THREE.OrthographicCamera(
+      0, Math.max(1, window.innerWidth), Math.max(1, window.innerHeight), 0, 0.1, 1000
+    );
+    this.interfaceCamera.position.z = 100;
+    this.particleInterfaceRenderer = null;
+    this.particlePopulationController = null;
 
-    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls = new OrbitControls(this.camera, host);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.enabled = false; // toggled by tool
@@ -448,9 +460,11 @@ class VisualEngine {
     requestAnimationFrame(this.animate);
 
     // pointer interactions
-    this.renderer.domElement.addEventListener('pointerdown', (e) => this.onPointerDown(e));
-    this.renderer.domElement.addEventListener('pointermove', (e) => this.onPointerMove(e));
-    this.renderer.domElement.addEventListener('pointerup', (e) => this.onPointerUp(e));
+    host.addEventListener('pointerdown', (e) => this.onPointerDown(e));
+    host.addEventListener('pointermove', (e) => this.onPointerMove(e));
+    host.addEventListener('pointerup', (e) => this.onPointerUp(e));
+    host.addEventListener('pointercancel', (e) => this.onPointerUp(e));
+    window.addEventListener('resize', () => this.resize(), { passive: true });
   }
 
   buildBackgroundParticles() {
@@ -471,19 +485,44 @@ class VisualEngine {
   }
 
   attachParticleSwarm(controller, options = {}) {
-    this.detachParticleSwarm();
+    if (this.particlePopulationController && controller !== this.particlePopulationController) {
+      throw new TypeError('Attach swarm renderers to the VisualEngine shared particle population');
+    }
+    this.particlePopulationController = this.particlePopulationController ?? controller;
+    if (this.particleSwarmRenderer) return this.particleSwarmRenderer;
     this.particleSwarmRenderer = new ParticleSwarmRenderer({
-      controller,
+      controller: this.particlePopulationController,
       parent: this.root,
       ...options
     });
+    this.livingParticleBridge?.setRenderer(this.particleSwarmRenderer);
     return this.particleSwarmRenderer;
   }
 
   detachParticleSwarm() {
     if (!this.particleSwarmRenderer) return false;
+    this.livingParticleBridge?.setRenderer(null);
     this.particleSwarmRenderer.dispose();
     this.particleSwarmRenderer = null;
+    return true;
+  }
+
+  attachParticleInterface(model, options = {}) {
+    this.detachParticleInterface();
+    this.particleInterfaceRenderer = new ParticleInterfaceRenderer({
+      model,
+      parent: this.interfaceScene,
+      controller: this.particlePopulationController,
+      ...options
+    });
+    this.particlePopulationController = this.particleInterfaceRenderer.controller;
+    return this.particleInterfaceRenderer;
+  }
+
+  detachParticleInterface() {
+    if (!this.particleInterfaceRenderer) return false;
+    this.particleInterfaceRenderer.dispose();
+    this.particleInterfaceRenderer = null;
     return true;
   }
 
@@ -586,9 +625,24 @@ class VisualEngine {
   }
 
   onPointerDown(e) {
-    const rect = this.renderer.domElement.getBoundingClientRect();
-    this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    if (e.target?.closest?.('button,input,select,textarea,a,[role="button"]')) return;
+    const rect = this.host.getBoundingClientRect();
+    this.pointer.x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+    this.pointer.y = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const touchPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+    const touchPoint = new THREE.Vector3();
+    if (this.raycaster.ray.intersectPlane(touchPlane, touchPoint)) {
+      this.particleSwarmRenderer?.applyTouchImpulseAtWorld(
+        touchPoint, 1.25, 12, {
+          // Interface glyphs live in viewport-pixel coordinates and receive
+          // their own screen-space impulse from ParticleInterfaceRenderer.
+          excludeGroupIds: [this.particleInterfaceRenderer?.groupId ?? 'interface-glyphs']
+        }
+      );
+    }
+    this._activePointerId = e.pointerId;
+    try { this.host.setPointerCapture(e.pointerId); } catch (_) {}
 
     if (state.tool === 'select' || state.tool === 'brush') {
       this.raycaster.setFromCamera(this.pointer, this.camera);
@@ -618,12 +672,29 @@ class VisualEngine {
   }
 
   onPointerMove(e) {
-    if (state.tool === 'draw' && this._drawing) {
-      this.addDrawPoint(e);
+    if (this._activePointerId === e.pointerId && this.particleSwarmRenderer) {
+      const rect = this.host.getBoundingClientRect();
+      this.pointer.x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+      this.pointer.y = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+      this.raycaster.setFromCamera(this.pointer, this.camera);
+      const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+      const point = new THREE.Vector3();
+      if (this.raycaster.ray.intersectPlane(plane, point)) {
+        this.particleSwarmRenderer.applyTouchImpulseAtWorld(point, 0.9, 4, {
+          excludeGroupIds: [this.particleInterfaceRenderer?.groupId ?? 'interface-glyphs']
+        });
+      }
     }
+    if (state.tool === 'draw' && this._drawing) this.addDrawPoint(e);
   }
 
-  onPointerUp() {
+  onPointerUp(e) {
+    if (this._activePointerId === e?.pointerId) {
+      this._activePointerId = null;
+      try {
+        if (this.host.hasPointerCapture(e.pointerId)) this.host.releasePointerCapture(e.pointerId);
+      } catch (_) {}
+    }
     if (state.tool === 'draw' && this._drawing) {
       this._drawing = false;
       this.finalizeDrawing();
@@ -631,9 +702,9 @@ class VisualEngine {
   }
 
   addDrawPoint(e) {
-    const rect = this.renderer.domElement.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    const y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    const rect = this.host.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+    const y = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
     this.raycaster.setFromCamera({ x, y }, this.camera);
     // project onto z=0 plane
     const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
@@ -741,9 +812,39 @@ class VisualEngine {
       this.bgParticles.material.opacity = 0.25 + bands.high * 0.35;
     }
 
-    this.particleSwarmRenderer?.update(t);
+    // VisualEngine owns the simulation clock. Deduplicate controllers so a
+    // future shared interface/organism population advances exactly once.
+    const frameControllers = new Set([
+      this.particleSwarmRenderer?.controller,
+      this.particleInterfaceRenderer?.controller
+    ].filter(Boolean));
+    for (const controller of frameControllers) controller.update(t);
+    // Render projections consume the already-advanced population; they never
+    // advance simulation state from their own update path in this frame.
+    this.particleSwarmRenderer?.update(t, { updateController: false });
+    this.particleInterfaceRenderer?.update(t, { updateController: false });
     this.controls.update();
+
+    // One WebGL context, one renderer, one frame owner: render the 3D stage
+    // into its viewport, then render semantic particle glyphs over the UI.
+    const viewportWidth = Math.max(1, window.innerWidth);
+    const viewportHeight = Math.max(1, window.innerHeight);
+    const stageRect = this.host.getBoundingClientRect();
+    const left = Math.max(0, Math.round(stageRect.left));
+    const bottom = Math.max(0, Math.round(viewportHeight - stageRect.bottom));
+    const width = Math.max(1, Math.round(stageRect.width));
+    const height = Math.max(1, Math.round(stageRect.height));
+    this.renderer.setScissorTest(false);
+    this.renderer.setViewport(0, 0, viewportWidth, viewportHeight);
+    this.renderer.clear(true, true, true);
+    this.renderer.setScissorTest(true);
+    this.renderer.setViewport(left, bottom, width, height);
+    this.renderer.setScissor(left, bottom, width, height);
     this.renderer.render(this.scene, this.camera);
+    this.renderer.setScissorTest(false);
+    this.renderer.clearDepth();
+    this.renderer.setViewport(0, 0, viewportWidth, viewportHeight);
+    this.renderer.render(this.interfaceScene, this.interfaceCamera);
 
     // readouts (shared)
     const lowEl = $('low-readout');
@@ -755,9 +856,17 @@ class VisualEngine {
   resize() {
     const w = Math.max(1, this.host.clientWidth);
     const h = Math.max(1, this.host.clientHeight);
+    const viewportWidth = Math.max(1, window.innerWidth);
+    const viewportHeight = Math.max(1, window.innerHeight);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(w, h, false);
+    this.interfaceCamera.left = 0;
+    this.interfaceCamera.right = viewportWidth;
+    this.interfaceCamera.top = viewportHeight;
+    this.interfaceCamera.bottom = 0;
+    this.interfaceCamera.updateProjectionMatrix();
+    this.renderer.setSize(viewportWidth, viewportHeight, false);
+    this.particleInterfaceRenderer?.refresh(this.clock.elapsedTime);
   }
 
   screenshot() {
@@ -1378,6 +1487,7 @@ function attachLivingSystem(visualEngine) {
     });
     form.baseScale = entry.baseScale || entry.mesh.scale.x || 1;
     living.forms.push(form);
+    visualEngine.livingParticleBridge?.register(form);
     if (living.cultivate) {
       living.autonomyBeforeCultivate.set(form.id, form.autonomy);
       form.autonomy = Math.min(1, form.autonomy + 0.25);
@@ -1390,6 +1500,7 @@ function attachLivingSystem(visualEngine) {
     if (!entry) return;
     const form = visualEngine.livingFormsByShapeId.get(entry.id);
     if (!form) return;
+    visualEngine.livingParticleBridge?.unregister(form);
     visualEngine.livingFormsByShapeId.delete(entry.id);
     living.autonomyBeforeCultivate.delete(form.id);
     const index = living.forms.indexOf(form);
@@ -1422,13 +1533,149 @@ function attachLivingSystem(visualEngine) {
       template,
       count: countPerFamily
     }));
+    const population = visualEngine.particlePopulationController;
+    if (population) {
+      const defaultFormation = controllerOptions.formation ?? {
+        type: 'ring', radius: 2.15, spacing: 0.42
+      };
+      for (let index = 0; index < swarmMembers.length; index += 1) {
+        const member = swarmMembers[index];
+        const groupId = member.id ?? ('group-' + index);
+        if (population.groups.some((group) => group.id === groupId)) continue;
+        population.addGroup({
+          ...member,
+          id: groupId,
+          formation: member.formation ?? defaultFormation
+        });
+      }
+      if (controllerOptions.connection) population.setConnection(controllerOptions.connection);
+      if (controllerOptions.color) population.setColorMode(controllerOptions.color);
+      if (controllerOptions.palette) population.setPalette(controllerOptions.palette);
+      if (controllerOptions.breathing) {
+        population.breathing = { ...population.breathing, ...controllerOptions.breathing };
+      }
+      return population;
+    }
     return new ParticleSwarmController({
       ...controllerOptions,
       members: swarmMembers
     });
   };
+  const particleInterface = new ParticleInterface();
+  const registerParticleControl = (id, element, role = 'button', labelOverride = null) => {
+    if (!element) return false;
+    const existing = particleInterface.controls.get(id);
+    if (existing && (existing.element === element || existing.element?.isConnected)) return false;
+    if (existing) particleInterface.unregisterControl(id, { silent: true });
+    if (element.dataset?.particleInterfaceId) return false;
+    const label = labelOverride || element.getAttribute('aria-label')
+      || element.getAttribute('title') || element.textContent?.trim();
+    if (!label) return false;
+    const displayText = role === 'region' || role === 'surface' ? '' : (element.textContent?.trim()
+      || (element.classList?.contains('step') ? '' : label));
+    particleInterface.registerControl({ id, label, displayText, role, element, silent: true });
+    return true;
+  };
+  const registerParticleControls = () => {
+    const appRoot = document.getElementById('app') || document.body;
+    let changed = false;
+    for (const [id, control] of particleInterface.controls) {
+      if (control.element && control.element.isConnected === false) {
+        particleInterface.unregisterControl(id, { silent: true });
+        changed = true;
+      }
+    }
+    const add = (...args) => { changed = registerParticleControl(...args) || changed; };
+    for (const [id, selector] of [
+      ['transport.play', '#play'], ['transport.record', '#record'],
+      ['panel.toggle', '#toggle-panel'], ['display.fullscreen', '#fullscreen'],
+      ['panel.close', '#close-rack'], ['scene.clear', '#clear-scene'],
+      ['scene.randomize', '#randomize'], ['cultivate.toggle', '#btn-cultivate'],
+      ['swarm.toggle', '#btn-particle-swarm'], ['language.open', '#btn-language'],
+      ['organism.export', '#btn-export-organism'], ['organism.import', '#btn-import-organism'],
+      ['sequencer.extend', '#btn-extend'], ['sequencer.clear', '#clear'],
+      ['sequencer.generate', '#random'], ['sequencer.toggle', '#toggle-seq'],
+      ['selection.delete', '#sel-delete']
+    ]) add(id, appRoot.querySelector(selector));
+    appRoot.querySelectorAll('.shape-grid button').forEach((element, index) => {
+      add('shape.' + (element.dataset.shape || index), element);
+    });
+    appRoot.querySelectorAll('.tool-row .tool').forEach((element, index) => {
+      add('tool.' + (element.dataset.tool || index), element);
+    });
+    for (const [id, selector] of [
+      ['status.mode', '#mode-label'], ['status.live', '#fps-label'],
+      ['status.shape-count', '#shape-count']
+    ]) add(id, appRoot.querySelector(selector), 'status');
+    for (const [id, selector, label] of [
+      ['region.stage', '#stage-wrap', '3D stage'],
+      ['surface.toolbox', '#toolbox', 'Toolbox panel'],
+      ['surface.rack', '#rack', 'Control rack'],
+      ['region.sequencer', '#sequencer-bar', 'Sequencer panel'],
+      ['surface.header', 'header.chrome', 'Application header'],
+      ['surface.footer', 'footer.chrome', 'Application footer']
+    ]) add(id, appRoot.querySelector(selector), id.startsWith('surface.') ? 'surface' : 'region', label);
+
+    // Extend the same model to all visible action surfaces and text leaves.
+    appRoot.querySelectorAll('button,a,[role="button"],.track-name,.sample-item').forEach((element, index) => {
+      const id = element.id ? 'control.' + element.id
+        : element.dataset.shape ? 'shape.' + element.dataset.shape
+        : element.dataset.tool ? 'tool.' + element.dataset.tool
+        : element.dataset.track !== undefined && element.dataset.step !== undefined
+          ? 'sequencer.step.' + element.dataset.track + '.' + element.dataset.step
+        : element.classList.contains('track-name') ? 'sequencer.track.' + index
+        : element.classList.contains('sample-item') ? 'sample.item.' + index
+        : 'control.element.' + index;
+      add(id, element, element.tagName === 'A' ? 'link' : 'button');
+    });
+    appRoot.querySelectorAll('h1,h2,h3,h4,h5,h6,p,label,small,strong,em,b,i,abbr,code,cite,span,li,dt,dd,summary,legend,output,.section-label').forEach((element, index) => {
+      const tag = element.tagName.toLowerCase();
+      const blockText = /^h[1-6]$/.test(tag) || ['p', 'li', 'dt', 'dd', 'summary', 'legend', 'output'].includes(tag);
+      if (element.dataset?.particleInterfaceId
+        || element.closest('button,a,[role="button"],.track-name,.sample-item')
+        || (element.children.length > 0 && tag !== 'label' && !blockText)
+        || (tag !== 'label' && element.closest('label'))
+        || (tag !== 'label' && element.closest('p,h1,h2,h3,h4,h5,h6,li,dt,dd,summary,legend,output') !== element
+          && element.closest('p,h1,h2,h3,h4,h5,h6,li,dt,dd,summary,legend,output'))
+        || (tag === 'label' && element.querySelector('input,textarea,select'))
+        || (blockText && element.querySelector('button,a,input,select,textarea,[role="button"]'))) return;
+      const label = element.textContent?.trim();
+      if (!label) return;
+      const role = /^h[1-6]$/.test(tag) ? 'heading'
+        : (element.classList.contains('status') || element.hasAttribute('aria-live') ? 'status' : 'text');
+      add('text.' + (element.id || tag + '.' + index), element, role, label);
+    });
+    if (changed) particleInterface.notify();
+  };
+
+  // Late-created actions join the same semantic registry.
+  visualEngine.particleInterfaceObserver = new MutationObserver(registerParticleControls);
+  visualEngine.particleInterfaceObserver.observe(document.body, { subtree: true, childList: true });
+  visualEngine.attachParticleInterface(particleInterface);
+  // One shared simulation population, with distinct interface and organism projections.
+  if (!visualEngine.particleSwarmRenderer) {
+    visualEngine.attachParticleSwarm(visualEngine.particlePopulationController, {
+      maxParticles: 512,
+      maxVertexCount: 500000
+    });
+  }
+  const livingOrbTemplate = createDefaultParticleTemplateSet()
+    .find((template) => template.family === 'orb');
+  visualEngine.livingParticleBridge = new LivingParticleBridge({
+    controller: visualEngine.particlePopulationController,
+    renderer: visualEngine.particleSwarmRenderer,
+    template: livingOrbTemplate,
+    particlesPerForm: 4,
+    radius: 0.48
+  });
+  visualEngine.livingParticleBridge.sync(living.forms);
+  document.addEventListener('pointerdown', (event) => {
+    visualEngine.particleInterfaceRenderer?.applyTouchAt(event.clientX, event.clientY);
+  }, { passive: true });
+
   window.__artflow = {
     visual: visualEngine,
+    interface: particleInterface,
     createParticleSwarm,
     attachParticleSwarm: (controller, options = {}) => (
       visualEngine.attachParticleSwarm(controller, options)

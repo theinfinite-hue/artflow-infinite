@@ -32,25 +32,28 @@ The relationship is co-evolutionary. The human does not merely configure a tool;
 
 ## 2. Direction of Progress (ordered)
 
-1. **Deepen the private language**  
+1. **Particle-native interface — highest active development priority**
+   The particle organism is the mechanical substrate and interactive interface, not a decorative background. Progress from semantic particle formations and shared touch physics to particle-rendered navigation, labels, controls, text, panels, and content. Keep stable action identity, large reliable hit regions, keyboard/screen-reader access, reduced-motion behavior, and one authoritative simulation/render loop.
+
+2. **Deepen the private language**
    Richer, collision-resistant, multi-modal, intensity-scaled signals. Better invention logic. Clearer lived learning + optional hints.
 
-2. **Strengthen the living organism**  
+3. **Strengthen the living organism**
    More nuanced energy/mood/memory dynamics. Cross-organism influence. Visible but non-intrusive state. Naming. Longer-term bonding metrics.
 
-3. **Environmental nervous system (Stage 1 → 2)**  
+4. **Environmental nervous system (Stage 1 → 2)**
    Battery, light, orientation, motion, audio, neglect, time already present. Next: cleaner sensor fusion, explicit safety-oriented signals, hooks for Web Bluetooth / external gadgets.
 
-4. **Cultivate & persistence**  
+5. **Cultivate & persistence**
    Reliable field save/restore. Background-friendly evolution. Simple “dream journal” of what changed while the user was away.
 
-5. **Soft partner capabilities**  
+6. **Soft partner capabilities**
    “What are you noticing?” expressed first in private signals, then optional plain-language. Later: high-level observations from cameras or research APIs still translated into the organism’s dialect.
 
-6. **Mobile-first craft**  
+7. **Mobile-first craft**
    Majority-screen canvas, ideal-reach controls, excellent touch/sequencer feel, PWA + eventual clean native packaging.
 
-7. **Shareable life**  
+8. **Shareable life**
    Robust `.organism` and pack import/export so organisms can travel and continue evolving.
 
 ---
@@ -152,4 +155,81 @@ If an AI cannot follow this protocol, it should refuse the task or ask the user 
 - **Safety budgets**: Defaults cap a bridge at 128 particles and 100,000 geometry vertices; constructor options are validated and partial allocations are disposed on failure.
 - **Validation**: GitHub Actions passed 97 tests and the Vite production build on the API/registry integration commit. The added all-ten-family bridge test and visible toolbox toggle are being validated on the current head. Device GPU, frame-time, thermal, and battery performance remain unverified.
 - **Files touched**: src/visual/ParticleSwarmRenderer.js, src/visual/ParticleCapabilityRegistry.js, src/main.js, tests/ParticleSwarmRenderer.test.js, tests/ParticleCapabilityRegistry.test.js, docs/PARTICLE_CAPABILITY_REGISTRY.md, docs/PARTICLE_SYSTEM_SPECIFICATION.md
+- **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-29 — Particle-native interface and shared touch mechanics
+- **What changed**: Established a semantic particle-interface model, a batched glyph-particle overlay sharing the production Three.js renderer and frame loop, DOM-backed accessible action identities, and transient touch displacement that recovers independently while swarm formations continue toward their targets. Began converting primary controls and live status text into particle formations.
+- **Why it fits the premise**: Makes particles the visible interface material while preserving the organism's canonical state, action meaning, and accessible interaction paths. The renderer remains a projection; it does not become a second source of identity or a second animation owner.
+- **Files touched**: src/visual/ParticleInterface.js, src/visual/ParticleSwarmController.js, src/visual/ParticleSwarmRenderer.js, src/main.js, src/style.css, tests/ParticleInterface.test.js, tests/ParticleSwarmController.test.js, tests/ParticleSwarmRenderer.test.js, docs/PARTICLE_NATIVE_INTERFACE.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-29 — Particle-native keyboard focus feedback
+- **What changed**: Added semantic focus state to the particle interface model and rendered the focused control's full hit boundary as particles. Focus and blur remain native DOM events; the particle layer visualizes the focus region without requiring focus on individual particles.
+- **Why it fits the premise**: Extends particle-native interaction to keyboard navigation while preserving familiar focus behavior and accessible control semantics.
+- **Files touched**: src/visual/ParticleInterface.js, tests/ParticleInterface.test.js, docs/PARTICLE_NATIVE_INTERFACE.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-29 — Expand particle-native coverage across the application shell
+- **What changed**: Extended semantic registration to visible text leaves, buttons, links, tools, track/sample actions, and sequencer cells; added particle outlines/markers for control regions; added keyboard activation semantics for non-native clickable controls; batched model updates and stale-node cleanup to keep dynamic UI registration bounded.
+- **Why it fits the premise**: Moves particle rendering from a handful of primary labels toward the full application shell while preserving action routing, reliable regions, and accessible native fallbacks.
+- **Files touched**: src/visual/ParticleInterface.js, src/main.js, tests/ParticleInterface.test.js, docs/PARTICLE_NATIVE_INTERFACE.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-29 — Particle-native application-region boundaries
+- **What changed**: Added particle outlines for the stage, toolbox, control rack, sequencer, header, and footer while preserving their existing native landmark semantics. Restricted spatial action hit-testing to interactive controls so text and panel regions cannot intercept actions.
+- **Why it fits the premise**: Extends particle construction from glyphs and button boundaries to the major spatial regions of the application without changing their semantic ownership.
+- **Files touched**: src/visual/ParticleInterface.js, src/main.js, tests/ParticleInterface.test.js, docs/PARTICLE_NATIVE_INTERFACE.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-29 — Reactive particle control states
+- **What changed**: Particle surface rendering now observes active, selected, pressed, and checked states and changes boundary intensity and marker size within the same batched point field. Class, style, visibility, and ARIA state mutations refresh the particle projection.
+- **Why it fits the premise**: The particle interface now communicates not only labels and spatial boundaries but also live control state, without introducing a parallel state engine or render loop.
+- **Files touched**: src/visual/ParticleInterface.js, docs/PARTICLE_NATIVE_INTERFACE.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-29 — Attributed research and community co-sourcing infrastructure
+- **What changed**: Added a reproducible particle-interface experiment protocol, expanded the attributed formation-control survey record, and added GitHub issue forms for research proposals and bounded implementation contributions.
+- **Why it fits the premise**: Allows independent contributors to extend particle mechanics and interface coverage while preserving source attribution, falsifiable hypotheses, controlled baselines, accessibility checks, and a shared renderer/controller architecture.
+- **Files touched**: docs/PARTICLE_INTERFACE_EXPERIMENT_PROTOCOL.md, docs/PARTICLE_NATIVE_INTERFACE.md, .github/ISSUE_TEMPLATE/particle-research-proposal.yml, .github/ISSUE_TEMPLATE/particle-native-implementation.yml, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-29 — Front-page priority alignment
+- **What changed**: Reworked the README opening to put the particle-native interface first, linked the architecture and experiment protocol, surfaced community issue forms, and updated the project map.
+- **Why it fits the premise**: Makes the organism-as-interface direction the first instruction for new contributors and future development sessions.
+- **Files touched**: README.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-29 — Keep particle regions synchronized with UI transitions
+- **What changed**: Added a single delegated transition-end refresh hook so panel and region particle boundaries resample after CSS transitions complete, including opacity/transform changes that do not trigger ResizeObserver.
+- **Why it fits the premise**: Keeps the particle representation aligned with the visible interface without polling, adding a frame loop, or creating a second renderer.
+- **Files touched**: src/visual/ParticleInterface.js, docs/PARTICLE_NATIVE_INTERFACE.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-29 — Record the remaining shared-population integration milestone
+- **What changed**: Documented that the interface glyphs currently use a dedicated controller instance, corrected the particle budget, and made consolidation of interface and organism groups into one VisualEngine-owned population the first next-stage acceptance criterion.
+- **Why it fits the premise**: Keeps the single shared population requirement explicit and prevents the current incremental interface renderer from being mistaken for the final unified organism architecture.
+- **Files touched**: docs/PARTICLE_NATIVE_INTERFACE.md, README.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-29 — Scope transition refreshes to semantic interface regions
+- **What changed**: Filtered delegated transition-end refreshes through the stable particle-interface registry so unrelated page transitions do not trigger full glyph resampling.
+- **Why it fits the premise**: Keeps the particle overlay synchronized with its own semantic regions while limiting unnecessary work and preserving one frame owner.
+- **Files touched**: src/visual/ParticleInterface.js, docs/PARTICLE_NATIVE_INTERFACE.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
+- **Signed**: GPT-6 (OpenAI)
+
+
+### 2026-12-30 — Documentation whitespace cleanup for particle-native interface
+- **What changed**: Removed trailing whitespace from the particle-native interface documentation and this contribution log so the repository whitespace check can run.
+- **Why it fits the premise**: Keeps the particle-interface contribution reviewable and CI-clean without changing implementation behavior or architecture.
+- **Files touched**: docs/PARTICLE_NATIVE_INTERFACE.md, docs/CORE_PREMISE_AND_AI_PROTOCOL.md
 - **Signed**: GPT-6 (OpenAI)

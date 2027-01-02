@@ -501,3 +501,314 @@ test('feature palette editing validates particle and concrete feature addresses'
     { at: 0.5, color: '#fff000' }, { at: 0.5, color: '#000000' }
   ]), /unique, ascending/);
 });
+
+
+test('touch impulses are local and recover while a new formation continues converging', () => {
+  const template = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'touch', template, count: 2 }],
+    formation: { type: 'points', points: new Float32Array([0, 0, 0, 3, 0, 0]) },
+    connection: { enabled: false },
+    breathing: { amplitude: 0, frequency: 0 }
+  });
+  const affected = swarm.applyTouchImpulseAt({ x: 0, y: 0, z: 0 }, 0.5, 18);
+  assert.equal(affected, 1);
+  assert.ok(Math.hypot(swarm.touchVelocities[0], swarm.touchVelocities[1], swarm.touchVelocities[2]) > 0);
+  assert.equal(Math.hypot(swarm.touchVelocities[3], swarm.touchVelocities[4], swarm.touchVelocities[5]), 0);
+
+  swarm.setGroupFormationFromPoints('touch', new Float32Array([2, 0, 0, 5, 0, 0]), {
+    duration: 0.45, timeSeconds: 0
+  });
+  for (let frame = 1; frame <= 180; frame += 1) swarm.update(frame / 60);
+  assert.ok(Math.abs(swarm.positions[0] - 2) < 1e-5);
+  assert.ok(Math.abs(swarm.renderPositions[0] - 2) < 0.03);
+  assert.ok(Math.abs(swarm.renderPositions[1]) < 0.03);
+  assert.ok(Math.abs(swarm.touchOffsets[0]) < 0.03);
+});
+
+test('touch impulse input rejects invalid geometry without mutating buffers', () => {
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'touch', template: makeTemplates().orb, count: 1 }],
+    connection: { enabled: false }
+  });
+  const before = swarm.touchVelocities.slice();
+  assert.equal(swarm.applyTouchImpulseAt({ x: NaN, y: 0, z: 0 }, 1, 1), 0);
+  assert.equal(swarm.applyTouchImpulseAt({ x: 0, y: 0, z: 0 }, 0, 1), 0);
+  assert.deepEqual(swarm.touchVelocities, before);
+});
+
+
+test('dynamic group registration appends stable particle indices and grows every simulation channel', () => {
+  const templates = makeTemplates();
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'orbs', template: templates.orb, count: 2 }],
+    formation: { type: 'line', spacing: 0.4 },
+    breathing: { amplitude: 0.1, frequency: 0.5 }
+  });
+  const originalPositions = swarm.positions;
+  const originalFirst = swarm.getParticle('orbs:0').position;
+  swarm.setGroupFormation('orbs', { type: 'ring', radius: 1.5 }, {
+    duration: 2, timeSeconds: 0
+  });
+  swarm.update(0.5);
+  const beforeAppend = swarm.getParticle('orbs:0').position;
+  const appended = swarm.addGroup({
+    id: 'interface-glyphs',
+    template: templates.orb,
+    count: 3,
+    formation: { type: 'grid', spacing: 0.2 }
+  });
+
+  assert.deepEqual(appended, {
+    id: 'interface-glyphs',
+    startIndex: 2,
+    endIndex: 5,
+    count: 3,
+    particleIds: ['interface-glyphs:0', 'interface-glyphs:1', 'interface-glyphs:2']
+  });
+  assert.equal(swarm.count, 5);
+  assert.notEqual(swarm.positions, originalPositions);
+  assert.deepEqual(swarm.getParticle('orbs:0').position, beforeAppend);
+  assert.equal(swarm.indexById.get('interface-glyphs:2'), 4);
+  for (const name of [
+    'targetPositions', 'positions', 'touchOffsets', 'touchVelocities',
+    'renderPositions', 'scales', 'baseScales'
+  ]) assert.equal(swarm[name].length, 15, name);
+  for (const name of [
+    'palettePhaseOffsets', 'breathPhaseOffsets', 'effectScaleMultiplier',
+    'effectAlpha', 'effectEmission', 'effectPalettePhase',
+    'effectRotationX', 'effectRotationY', 'effectRotationZ',
+    'effectMorphAmount', 'effectTrailAmount'
+  ]) assert.equal(swarm[name].length, 5, name);
+  assert.ok(Array.from(swarm.renderPositions).every(Number.isFinite));
+  assert.equal(swarm.getParticle('interface-glyphs:1').groupId, 'interface-glyphs');
+});
+
+test('dynamic group registration rejects duplicate IDs, invalid layouts and unsafe capacity growth', () => {
+  const orb = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'orbs', template: orb, count: 2 }]
+  });
+  assert.throws(() => swarm.addGroup({ id: 'orbs', template: orb, count: 1 }), /Duplicate swarm group/);
+  assert.throws(() => swarm.addGroup({
+    id: 'bad-layout', template: orb, count: 2,
+    formation: { type: 'points', points: [{ x: 0, y: 0, z: 0 }] }
+  }), /exactly 2 positions/);
+  assert.throws(() => swarm.addGroup({
+    id: 'orbs', template: orb, count: 1
+  }), /Duplicate swarm group/);
+});
+
+
+test('touch impulses can be scoped to one group in a shared population', () => {
+  const orb = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [
+      { id: 'stage', template: orb, count: 1, formation: { type: 'points', points: [{ x: 0, y: 0, z: 0 }] } },
+      { id: 'interface', template: orb, count: 1, formation: { type: 'points', points: [{ x: 0, y: 0, z: 0 }] } }
+    ],
+    connection: { enabled: false }
+  });
+  const affected = swarm.applyTouchImpulseAt({ x: 0, y: 0, z: 0 }, 1, 5, { groupId: 'interface' });
+  assert.equal(affected, 1);
+  assert.equal(swarm.touchVelocities[1], 0);
+  assert.notEqual(swarm.touchVelocities[4], 0);
+});
+
+
+test('touch impulses can exclude render groups with independent coordinate spaces', () => {
+  const orb = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [
+      { id: 'organism', template: orb, count: 1, formation: { type: 'points', points: [{ x: 0, y: 0, z: 0 }] } },
+      { id: 'interface-glyphs', template: orb, count: 1, formation: { type: 'points', points: [{ x: 0, y: 0, z: 0 }] } }
+    ],
+    connection: { enabled: false }
+  });
+  const affected = swarm.applyTouchImpulseAt(
+    { x: 0, y: 0, z: 0 }, 1, 5, { excludeGroupIds: ['interface-glyphs'] }
+  );
+  assert.equal(affected, 1);
+  assert.notEqual(swarm.touchVelocities[1], 0);
+  assert.equal(swarm.touchVelocities[4], 0);
+});
+
+test('connection settings can be enabled on an existing shared population', () => {
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'interface', template: makeTemplates().orb, count: 1 }],
+    connection: { enabled: false }
+  });
+  assert.equal(swarm.coordinator, null);
+  assert.equal(swarm.setConnection({
+    enabled: true, neighborRadius: 1.5, maxNeighbors: 4
+  }), swarm);
+  assert.ok(swarm.coordinator);
+  assert.equal(swarm.connection.neighborRadius, 1.5);
+  assert.equal(swarm.connection.maxNeighbors, 4);
+  swarm.setConnection({ enabled: false });
+  assert.equal(swarm.coordinator, null);
+});
+
+
+test('connection domains prevent links across interface and organism coordinate spaces', () => {
+  const template = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [
+      { id: 'organism', template, count: 1, connectionDomain: 'world',
+        formation: { type: 'points', points: [{ x: 0, y: 0, z: 0 }] } },
+      { id: 'interface', template, count: 1, connectionDomain: 'interface',
+        formation: { type: 'points', points: [{ x: 0.1, y: 0, z: 0 }] } }
+    ],
+    connection: { enabled: true, neighborRadius: 1, maxNeighbors: 4 }
+  });
+  const graph = swarm.coordinate();
+  assert.equal(graph.edges.length, 0);
+  assert.deepEqual(graph.neighbors.get('organism:0'), []);
+  assert.deepEqual(graph.neighbors.get('interface:0'), []);
+  assert.equal(graph.stats.particleCount, 2);
+  assert.equal(swarm.setGroupConnectionDomain('interface', 'world'), swarm);
+  const unified = swarm.coordinate();
+  assert.equal(unified.edges.length, 1);
+  assert.deepEqual(unified.neighbors.get('organism:0'), ['interface:0']);
+});
+
+
+test('retiring a group tombstones stable identities and never reuses its indices', () => {
+  const template = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [
+      { id: 'keep', template, count: 1, formation: { type: 'points', points: [{ x: 0, y: 0, z: 0 }] } },
+      { id: 'retire-me', template, count: 2, formation: { type: 'points', points: [{ x: 0.1, y: 0, z: 0 }, { x: 0.2, y: 0, z: 0 }] } }
+    ],
+    connection: { enabled: true, neighborRadius: 1, maxNeighbors: 4 }
+  });
+  const originalIndex = swarm.indexById.get('retire-me:0');
+  assert.equal(swarm.coordinate().edges.length, 3);
+  assert.equal(swarm.retireGroup('retire-me'), true);
+  assert.equal(swarm.retireGroup('retire-me'), false);
+  assert.equal(swarm.count, 3);
+  assert.equal(swarm.activeCount, 1);
+  assert.equal(swarm.indexById.get('retire-me:0'), originalIndex);
+  assert.equal(swarm.getParticle('retire-me:0').retired, true);
+  assert.equal(swarm.getParticle('keep:0').retired, false);
+  assert.equal(swarm.coordinate().edges.length, 0);
+  assert.equal(swarm.applyTouchImpulseAt({ x: 0.1, y: 0, z: 0 }, 1, 10, { groupId: 'retire-me' }), 0);
+  assert.deepEqual(Array.from(swarm.scales.slice(originalIndex * 3, originalIndex * 3 + 3)), [0, 0, 0]);
+  assert.throws(() => swarm.addGroup({ id: 'retire-me', template, count: 1 }), /Duplicate swarm group/);
+  assert.throws(() => swarm.setGroupFormation('retire-me', { type: 'ring' }), /retired/);
+  assert.throws(() => swarm.setGroupConnectionDomain('retire-me', 'world'), /retired/);
+  const appended = swarm.addGroup({ id: 'replacement', template, count: 1 });
+  assert.equal(appended.startIndex, 3);
+  assert.equal(swarm.activeCount, 2);
+  assert.equal(swarm.indexById.get('replacement:0'), 3);
+  assert.throws(() => swarm.retireGroup('missing'), /Unknown swarm group/);
+});
+
+test('retired particles stay frozen while active particles continue transitions', () => {
+  const template = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [
+      { id: 'live', template, count: 1, formation: { type: 'points', points: [{ x: 0, y: 0, z: 0 }] } },
+      { id: 'old', template, count: 1, formation: { type: 'points', points: [{ x: 2, y: 0, z: 0 }] } }
+    ],
+    connection: { enabled: false }
+  });
+  swarm.retireGroup('old');
+  const oldIndex = swarm.getParticle('old:0').index;
+  const oldOffset = oldIndex * 3;
+  const frozen = swarm.positions.slice(oldOffset, oldOffset + 3);
+  swarm.setGroupFormationFromPoints('live', [{ x: 4, y: 0, z: 0 }], { duration: 1, timeSeconds: 0 });
+  for (let time = 0.1; time <= 1; time += 0.1) swarm.update(time);
+  assert.notEqual(swarm.getParticle('live:0').position.x, 0);
+  assert.deepEqual(swarm.positions.slice(oldOffset, oldOffset + 3), frozen);
+  assert.deepEqual(swarm.renderPositions.slice(oldOffset, oldOffset + 3), frozen);
+});
+
+
+// Both groups inherit the controller formation so the global transition moves both.
+test('living pulse persists for every shared group while idle, transitioning, and settled', () => {
+  const template = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [
+      { id: 'interface', template, count: 2 },
+      { id: 'living-form', template, count: 2 }
+    ],
+    breathing: { amplitude: 0.08, frequency: 0.42 },
+    connection: { enabled: false }
+  });
+
+  const assertPulseAt = (timeSeconds) => {
+    swarm.update(timeSeconds);
+    for (const instance of swarm.instances) {
+      if (instance.retired) continue;
+      const offset = instance.index * 3;
+      const phase = timeSeconds * swarm.breathing.frequency * Math.PI * 2
+        + swarm.breathPhaseOffsets[instance.index];
+      const expected = 1 + swarm.breathing.amplitude * Math.sin(phase);
+      for (let axis = 0; axis < 3; axis += 1) {
+        assert.ok(Math.abs(swarm.scales[offset + axis]
+          - swarm.baseScales[offset + axis] * expected) < 1e-6);
+      }
+    }
+  };
+
+  assertPulseAt(0.25); // visible idle
+  const idleScales = swarm.scales.slice();
+  assertPulseAt(0.5);
+  assert.notDeepEqual(swarm.scales, idleScales);
+
+  swarm.setFormationFromPoints(new Float32Array([
+    2, 0, 0, 3, 0, 0, 2, 2, 0, 3, 2, 0
+  ]), { duration: 1, timeSeconds: 0.5 });
+  assertPulseAt(0.75); // transition in progress
+  assert.ok(swarm.transition);
+  assert.ok(swarm.positions[0] > 0);
+  assertPulseAt(1.5); // destination settled
+  assert.equal(swarm.transition, null);
+  assert.ok(Math.abs(swarm.positions[0] - 2) < 1e-5);
+});
+
+// A per-group formation override would intentionally win over the global transition.
+test('touch during a live formation transition deflects locally without stopping convergence', () => {
+  const template = makeTemplates().orb;
+  const swarm = new ParticleSwarmController({
+    members: [{ id: 'living-form', template, count: 1 }],
+    connection: { enabled: false },
+    breathing: { amplitude: 0.08, frequency: 0.42 }
+  });
+
+  swarm.setFormationFromPoints([{ x: 4, y: 0, z: 0 }], {
+    duration: 1, timeSeconds: 0
+  });
+  swarm.update(0.4);
+  const canonicalBeforeTouch = swarm.positions[0];
+  assert.ok(canonicalBeforeTouch > 0 && canonicalBeforeTouch < 4);
+
+  assert.equal(swarm.applyTouchImpulseAt({
+    x: swarm.renderPositions[0],
+    y: swarm.renderPositions[1],
+    z: swarm.renderPositions[2]
+  }, 1, 30), 1);
+
+  swarm.update(0.42);
+  assert.ok(swarm.transition, 'touch must not cancel the active formation transition');
+  assert.ok(swarm.positions[0] > canonicalBeforeTouch,
+    'canonical position must continue toward its destination');
+  assert.ok(Math.hypot(
+    swarm.renderPositions[0] - swarm.positions[0],
+    swarm.renderPositions[1] - swarm.positions[1],
+    swarm.renderPositions[2] - swarm.positions[2]
+  ) > 0.05, 'rendered particle must be locally displaced from its canonical trajectory');
+
+  const intermediate = swarm.positions[0];
+  swarm.update(0.8);
+  assert.ok(swarm.positions[0] > intermediate,
+    'formation convergence must continue while touch recovery is active');
+  swarm.update(1.2);
+  assert.equal(swarm.transition, null);
+  assert.ok(Math.abs(swarm.positions[0] - 4) < 1e-5);
+
+  for (let frame = 1; frame <= 180; frame += 1) swarm.update(1.2 + frame / 60);
+  assert.ok(Math.abs(swarm.renderPositions[0] - 4) < 0.03,
+    'touch displacement must settle at the completed destination');
+});
