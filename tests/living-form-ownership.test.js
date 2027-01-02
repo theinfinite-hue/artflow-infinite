@@ -20,6 +20,17 @@ test('LivingForm advances domain state without mutating its mesh', () => {
   assert.ok(form.energy > 0);
 });
 
+test('VisualEngine applies restored position and rotation during LivingForm registration', async () => {
+  const source = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
+  const start = source.indexOf('visualEngine.registerLivingShape =');
+  const end = source.indexOf('visualEngine.unregisterLivingShape =', start);
+  const registration = source.slice(start, end);
+  assert.match(registration, /if \(form\.restoreTransform\?\.position\)/);
+  assert.match(registration, /entry\.mesh\.position\.set\(position\.x, position\.y, position\.z\)/);
+  assert.match(registration, /entry\.mesh\.rotation\.set\(rotation\.x, rotation\.y, rotation\.z\)/);
+  assert.match(registration, /form\.restoreTransform = null/);
+});
+
 test('VisualEngine composes each LivingForm once with bounded frame delta', async () => {
   const source = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.match(source, /const expression = form\?\.tick\(dt, bands, state\.pulse\)/);
@@ -34,7 +45,7 @@ test('VisualEngine composes each LivingForm once with bounded frame delta', asyn
 
 test('starter, palette, drawing, and restored shapes share one registration path',async()=>{const s=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(s,/const restoreStatus = restoreLivingField\(visual\);[\s\S]{0,180}visual\.addShape\('metatron'\)/);assert.match(s,/visualEngine\.addShape = function\(type, savedRecord = null\)/);assert.match(s,/LivingForm\.fromJSON\(savedRecord, \(\) => entry\.mesh\)/);assert.match(s,/this\.registerLivingShape\?\.\(entry\);\s*this\.persistLivingField\?\.\(\)/);assert.match(s,/this\.unregisterLivingShape\?\.\(removed\)/);assert.match(s,/visualEngine\.livingFormsByShapeId\.set\(entry\.id, form\)/);});
 test('mobile background transitions checkpoint the field',async()=>{const s=await readFile(new URL('../src/main.js',import.meta.url),'utf8');assert.match(s,/document\.addEventListener\('visibilitychange',[\s\S]{0,150}document\.visibilityState === 'hidden'[\s\S]{0,80}saveLivingField\(\)/);assert.match(s,/window\.addEventListener\('pagehide', saveLivingField\)/);assert.match(s,/setInterval\(saveLivingField, 30000\)/);});
-test('drawn organism paths survive LivingForm serialization and restoration',()=>{
+test('drawn organism paths and restore transforms survive serialization without LivingForm mesh writes',()=>{
  const points=[{x:0,y:0,z:0},{x:1,y:2,z:0},{x:2,y:0,z:1}];
  const mesh=createMesh(); mesh.position.set(1,2,3); mesh.rotation.set(.1,.2,.3);
  const form=new LivingForm({mesh}); form.id='org_drawing_roundtrip'; form.drawingPoints=points;
@@ -44,10 +55,12 @@ test('drawn organism paths survive LivingForm serialization and restoration',()=
   setItem(){}
  };
  try {
-  const restored=LivingForm.fromJSON(form.toJSON(),()=>createMesh());
+  const restoredMesh=createMesh();
+  const restored=LivingForm.fromJSON(form.toJSON(),()=>restoredMesh);
   assert.deepEqual(restored.drawingPoints,points);
-  assert.deepEqual(restored.mesh.position,{x:1,y:2,z:3,set:restored.mesh.position.set});
-  assert.deepEqual({x:restored.mesh.rotation.x,y:restored.mesh.rotation.y,z:restored.mesh.rotation.z},{x:.1,y:.2,z:.3});
+  assert.deepEqual(restored.restoreTransform,{position:{x:1,y:2,z:3},rotation:{x:.1,y:.2,z:.3}});
+  assert.deepEqual(restored.mesh.position,{x:0,y:0,z:0,set:restored.mesh.position.set});
+  assert.deepEqual({x:restored.mesh.rotation.x,y:restored.mesh.rotation.y,z:restored.mesh.rotation.z},{x:0,y:0,z:0});
   assert.equal(restored.id,form.id);
  } finally {
   if(previousStorage===undefined) delete globalThis.localStorage;
