@@ -6,6 +6,7 @@ import { ParticleSwarmRenderer } from "./visual/ParticleSwarmRenderer.js";
 import { createDefaultParticleTemplateSet } from "./visual/ParticleTemplateCatalog.js";
 import { getParticleFeatureAddresses } from "./visual/ParticleSystemSpec.js";
 import { readLivingField, writeLivingField } from "./visual/LivingFieldStore.js";
+import { composeVisualTransform } from "./visual/transformComposer.js";
 
 // ─────────────────────────────────────────────────────────────
 // Utilities
@@ -743,19 +744,25 @@ class VisualEngine {
     const pulse = state.visualMode === 'audio' && active ? 0 : Math.sin(t * Math.PI * 2 * state.pulse);
     const audioExpand = active ? bands.bass * state.bassMap : 0;
 
-    // LivingForm is the sole transform owner for registered organisms.
+    // Every visible transform is composed and applied once by VisualEngine.
     this.shapes.forEach((s, i) => {
-      if (s.livingId && this.livingFormsByShapeId?.has(s.id)) return;
       const mesh = s.mesh;
-      const scale = s.baseScale * (1 + audioExpand * 0.45 + pulse * 0.03 * state.depth);
-      mesh.scale.setScalar(scale);
-      mesh.rotation.y += dt * (0.06 + bands.mid * state.midMap * 0.7) * state.rotation * (i % 2 ? 1 : -0.85);
-      mesh.rotation.x += dt * (0.03 + bands.high * state.highMap * 0.35);
-      mesh.rotation.z = Math.sin(t * 0.11 + i) * 0.1 * state.depth;
+      const form = this.livingFormsByShapeId?.get(s.id);
+      const expression = form?.tick(dt, bands, state.pulse);
+      const transform = composeVisualTransform({
+        baseScale: s.baseScale,
+        audioScale: 1 + audioExpand * 0.45 + pulse * 0.03 * state.depth,
+        organismScale: expression?.scaleMultiplier ?? 1,
+        rotation: mesh.rotation,
+        rotationDelta: expression?.rotationDelta,
+        rotationZ: Math.sin(t * 0.11 + i) * 0.1 * state.depth,
+        position: mesh.position,
+        positionDelta: expression?.positionDelta
+      });
+      mesh.scale.setScalar(transform.scale);
+      mesh.rotation.set(transform.rotation.x, transform.rotation.y, transform.rotation.z);
+      mesh.position.set(transform.position.x, transform.position.y, transform.position.z);
     });
-
-    // One authoritative simulation step per rendered frame, using the real capped frame delta.
-    this.livingFormsByShapeId?.forEach((form) => form.tick(dt, bands, state.pulse));
 
     if (this.bgParticles) {
       this.bgParticles.rotation.y -= dt * 0.02;
@@ -1402,6 +1409,16 @@ function attachLivingSystem(visualEngine) {
     });
     if (living.forms.some((existing) => existing.id === form.id)) throw new Error('Duplicate LivingForm identity: ' + form.id);
     form.mesh = entry.mesh;
+    // VisualEngine is the only owner that applies restored mesh transforms.
+    if (form.restoreTransform?.position) {
+      const position = form.restoreTransform.position;
+      entry.mesh.position.set(position.x, position.y, position.z);
+    }
+    if (form.restoreTransform?.rotation) {
+      const rotation = form.restoreTransform.rotation;
+      entry.mesh.rotation.set(rotation.x, rotation.y, rotation.z);
+    }
+    form.restoreTransform = null;
     entry.mesh.scale.setScalar(form.baseScale);
     entry.color1 = form.color1; entry.color2 = form.color2; entry.baseScale = form.baseScale;
     form.drawingPoints = entry.drawingPoints || form.drawingPoints || null;
