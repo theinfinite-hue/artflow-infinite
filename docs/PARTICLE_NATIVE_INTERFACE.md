@@ -17,7 +17,7 @@ The interface migration is incremental. Existing DOM controls remain the semanti
 - `ParticleInterfaceRenderer` projects a bounded subarray view for the interface group into one batched `THREE.Points` draw call. `ParticleSwarmRenderer` projects organism groups while excluding the interface glyph group; neither renderer owns simulation state.
 - Renderer projections rebind when the shared controller grows its typed-array buffers. The organism renderer discovers groups appended after attachment and adds bounded geometry handles without replacing existing handles.
 - Each group carries a semantic `connectionDomain`. The interface glyph group is isolated in the `interface` domain; organism groups default to `world`. The coordinator builds independent neighbor graphs per domain, preventing geometrically overlapping screen-space and world-space particles from bonding or steering one another. Domains can be reassigned deliberately through `setGroupConnectionDomain()`.
-- `VisualEngine` owns the only Three.js renderer and animation loop. The 3D organism scene is rendered into the stage viewport; the semantic particle interface is rendered as a transparent orthographic overlay in the same WebGL context.
+- `VisualEngine` owns the only Three.js renderer and animation loop. The 3D organism scene is rendered into the stage viewport; the semantic particle interface is rendered as a transparent orthographic overlay in the same WebGL context. The LivingParticleBridge is lifecycle-only: it registers, parents, and retires particle groups, but never ticks LivingForms or writes mesh transforms. The VisualEngine-only transform-composition contract is being established separately in PR #53, stacked on the current persistence recovery PR #38; these branches must be integrated before claiming the final ownership invariant.
 - The overlay canvas uses `pointer-events: none`. Real DOM controls remain clickable, keyboard accessible, and screen-reader discoverable. Their click handlers are routed through the stable semantic control identity.
 - Class, style, visibility, ARIA, and completed transitions on registered interface regions refresh the same particle projection; active, selected, pressed, and checked states alter particle-boundary intensity and markers.
 - The registered surface includes visible text leaves, buttons, links, tools, shape palette, track/sample actions, sequencer controls and cell markers, selection actions, live status labels, and particle outlines for the stage, toolbox, control rack, sequencer, header, and footer. Existing banner, contentinfo, and complementary landmarks are preserved.
@@ -48,7 +48,7 @@ The same controller-level touch mechanism is available to every group. Touch imp
 - The initial interface glyph swarm is bounded to 1,536 particles and rendered in one point-sprite draw call.
 - The renderer is transparent and shares the existing WebGL context.
 - Simulation and renderer updates occur inside `VisualEngine.animate()`.
-- No second `requestAnimationFrame`, worker, WebGL context, or independent transform owner is introduced.
+- No second `requestAnimationFrame`, worker, or WebGL context is introduced. The particle bridge does not own transforms; final single-owner transform composition depends on integrating PR #53 with PR #38.
 - Particle text is sampled from the DOM at layout/text changes, not re-rasterized as a separate per-frame animation.
 
 ## Research provenance and transfer limits
