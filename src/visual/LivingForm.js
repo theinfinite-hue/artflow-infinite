@@ -141,12 +141,12 @@ export class LivingForm {
       : null;
     if (meshFactory) {
       form.mesh = meshFactory(form.type, form.color1, form.color2);
-      if (data.position && form.mesh) {
-        form.mesh.position.set(data.position.x, data.position.y, data.position.z);
-      }
-      if (data.rotation && form.mesh) {
-        form.mesh.rotation.set(data.rotation.x, data.rotation.y, data.rotation.z);
-      }
+      // Restore data is retained as domain metadata; VisualEngine applies
+      // the projection when it registers this form with the active scene.
+      form.restoreTransform = {
+        position: data.position ? { x: data.position.x, y: data.position.y, z: data.position.z } : null,
+        rotation: data.rotation ? { x: data.rotation.x, y: data.rotation.y, z: data.rotation.z } : null
+      };
     }
     form.initLanguage();
     return form;
