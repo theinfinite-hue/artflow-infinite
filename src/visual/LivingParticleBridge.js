@@ -1,7 +1,8 @@
 /**
- * Lifecycle adapter between LivingForm instances and the shared particle
- * population. LivingForm remains the transform/animation owner; particle nodes
- * are rendered in the organism's local space and retired with its lifecycle.
+ * Lifecycle-only adapter between LivingForm instances and the shared particle
+ * population. It registers, parents, and retires particle groups; it never
+ * advances LivingForm state or writes organism transforms. Transform ownership
+ * is defined by the VisualEngine frame-composition contract.
  */
 export class LivingParticleBridge {
   constructor({ controller, renderer, template, particlesPerForm = 4, radius = 0.48 } = {}) {
