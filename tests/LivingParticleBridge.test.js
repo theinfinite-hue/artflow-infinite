@@ -86,6 +86,29 @@ test('bridge rebinds existing organism projections after renderer recreation', (
   replacement.dispose();
 });
 
+test('bridge lifecycle never ticks LivingForm or mutates organism transforms', () => {
+  const { bridge } = makeBridge();
+  const mesh = new THREE.Group();
+  mesh.position.set(3, 4, 5);
+  mesh.rotation.set(0.1, 0.2, 0.3);
+  mesh.scale.setScalar(1.25);
+  const before = {
+    position: mesh.position.toArray(),
+    rotation: mesh.rotation.toArray(),
+    scale: mesh.scale.toArray()
+  };
+  const form = {
+    id: 'org_7_wxyz',
+    mesh,
+    tick() { throw new Error('bridge must not advance LivingForm'); }
+  };
+  bridge.register(form);
+  assert.deepEqual(mesh.position.toArray(), before.position);
+  assert.deepEqual(mesh.rotation.toArray(), before.rotation);
+  assert.deepEqual(mesh.scale.toArray(), before.scale);
+  bridge.unregister(form);
+});
+
 test('bridge rejects unsafe IDs and invalid render parents', () => {
   const { bridge } = makeBridge();
   assert.throws(() => bridge.register({ id: '../escape', mesh: new THREE.Group() }), /stable, safe ID/);
