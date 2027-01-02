@@ -1409,6 +1409,16 @@ function attachLivingSystem(visualEngine) {
     });
     if (living.forms.some((existing) => existing.id === form.id)) throw new Error('Duplicate LivingForm identity: ' + form.id);
     form.mesh = entry.mesh;
+    // VisualEngine is the only owner that applies restored mesh transforms.
+    if (form.restoreTransform?.position) {
+      const position = form.restoreTransform.position;
+      entry.mesh.position.set(position.x, position.y, position.z);
+    }
+    if (form.restoreTransform?.rotation) {
+      const rotation = form.restoreTransform.rotation;
+      entry.mesh.rotation.set(rotation.x, rotation.y, rotation.z);
+    }
+    form.restoreTransform = null;
     entry.mesh.scale.setScalar(form.baseScale);
     entry.color1 = form.color1; entry.color2 = form.color2; entry.baseScale = form.baseScale;
     form.drawingPoints = entry.drawingPoints || form.drawingPoints || null;
